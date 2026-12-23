@@ -11,8 +11,7 @@ public final class GitHubHttpsRedirectPolicySelfTest {
         allow("https://api.github.com/repos/owner/repo/releases/latest");
         allow("https://release-assets.githubusercontent.com/path/file.zip");
         allow("https://objects.githubusercontent.com/path/file.zip");
-        allow("https://private-user-content.github.com/path/file.zip");
-        allow("https://githubusercontent.com/path/file.zip");
+        allow("https://private-user-images.githubusercontent.com/path/file.zip");
 
         deny("http://github.com/owner/repo/file.zip");
         deny("https://evil.example/file.zip");
