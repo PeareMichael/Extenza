@@ -12,6 +12,7 @@ The prototype is deliberately limited to:
 - Search/address input (DuckDuckGo is a provisional search endpoint).
 - HTTP and HTTPS page rendering.
 - Back, forward, reload, and stop.
+- Predictive back handling on Android 13+ and legacy back-key handling on earlier versions.
 - Rejection of non-HTTP(S) navigation.
 - TLS certificate errors cancelled by default.
 - File/content URL access disabled.
@@ -33,7 +34,7 @@ Open the repository in a compatible Android Studio installation or build with Gr
 
     gradle :app:assembleDebug
 
-A Gradle wrapper has not yet been committed. The existing GitHub Actions workflow has completed Android debug APK assembly once, but the combined lint step failed on a predictive-back lint error. A targeted source fix and Stop control are committed; a new run is still required to verify them. Build reproducibility and CI acceptance remain pending.
+A Gradle wrapper has not yet been committed. GitHub Actions run 26 passed both Android debug APK assembly and lint: https://github.com/PeareMichael/Extenza/actions/runs/51413174677. The debug APK artifact was uploaded successfully. The build is not yet device-tested, and a pinned Gradle Wrapper is still pending.
 
 ## Security note
 
