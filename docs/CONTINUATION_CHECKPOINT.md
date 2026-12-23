@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** a3f27f4f6c4976f90b60b881ead251ddf758cfaf  
-**Status:** Native Android prototype with engine adapter, tested URL resolver, and HTTP security indicator; CI build/lint passed  
+**Latest source commit:** dd0ee972af7a983e2d8b4b88e2e20ac968d96769  
+**Status:** Native Android browser prototype with isolated rendering adapter, shared navigation policy, tested URL resolver, and HTTP security indicator; CI passed  
 **Current phase:** Phase 1 — independent Android browser foundation
 
 ## Resume command
@@ -42,18 +42,13 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 
 ## Current work item
 
-The native Android browser now has an engine-neutral BrowserEngine contract, a WebView-only adapter, and an independent pure-Java AddressInputResolver. The resolver distinguishes search input from HTTP(S) navigation, handles IDNs, bracketed IPv6 and host/port inputs, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK harness passes 38 assertions in CI. The browser status line distinguishes secure HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning. WebView remains provisional; the final rendering engine is not selected.
+The native Android browser has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java AddressInputResolver, and a shared HTTP(S) navigation policy used by both the address bar and connection-status UI. The resolver distinguishes search input from navigation, normalises IDNs, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK test harness passes 44 assertions. The browser status line distinguishes HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning. WebView remains provisional; the final rendering engine is not selected.
 
-Latest implementation commit: a3f27f4f6c4976f90b60b881ead251ddf758cfaf. CI run 51418600713 passed resolver tests, Android debug assembly, and lint.
+Latest implementation commit: dd0ee972af7a983e2d8b4b88e2e20ac968d96769. CI run 51419124810 passed all 44 resolver assertions, Android debug assembly, and lint.
 
 ## Next exact action
 
-1. Install the latest debug APK on a real Android device and confirm normal HTTPS browsing and the visible HTTP warning.
-2. Record device model, Android version, WebView provider/version, and actual smoke-test results.
-3. Expand controlled security/functional coverage for redirects, TLS failures, unsafe schemes, local-resource access, downloads, popups, site permissions, and renderer recovery.
-4. Measure startup, memory, scrolling, loading, and package footprint on representative hardware.
-5. Make the final WebView/GeckoView decision only after the evaluation evidence is recorded.
-6. Keep plugin execution out of scope until isolation, permission-broker enforcement, package validation, and recovery can be tested.
+Continue implementation and controlled validation of the Android browser core: explicit safe policies for popups, file chooser, downloads, and site permissions; lifecycle/recovery and accessibility hardening; and documented engine acceptance coverage. Keep plugin execution isolated from website content. Defer asking the user to install or test an intermediate APK; real-device and performance validation should happen at the integrated acceptance gate.
 
 ## Interruption protocol
 
@@ -105,6 +100,16 @@ Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read 
 - The test runner uses the JDK compiler/runtime only. A prior JUnit attempt failed because Maven Central returned HTTP 429; JUnit was removed rather than adding an unnecessary external dependency.
 - Added explicit connection-state messaging: HTTPS is labelled secure; HTTP is labelled "Not secure · HTTP" in amber. TLS and page failures are shown in an error colour.
 - CI run 51418600713 passed resolver tests, :app:assembleDebug, and :app:lintDebug: https://github.com/PeareMichael/Extenza/actions/runs/51418600713
-- Debug artifact ext enza-debug-apk, ID 17698652465, 877,906 bytes, expires 2026-12-30. ZIP digest: sha256:dc4a84681b5af51657f5326ef036570399c226f5fdd73ed50f4f19bd06326449 (archive digest, not APK hash).
+- Debug artifact extenza-debug-apk, ID 17698652465, 877,906 bytes, expires 2026-12-30. ZIP digest: sha256:dc4a84681b5af51657f5326ef036570399c226f5fdd73ed50f4f19bd06326449 (archive digest, not APK hash).
 - No real-device installation, functional test, security test, or performance measurement has been performed.
 - No plugin runtime, website JavaScript bridge, paid service, or cloud dependency has been added.
+
+
+## Verified continuation — shared navigation policy — 2026-12-23
+
+- Latest implementation commit: dd0ee972af7a983e2d8b4b88e2e20ac968d96769.
+- Moved HTTP(S) destination validation and HTTPS identification into AddressInputResolver so the address bar, browser navigation policy, and transport indicator share one policy.
+- Removed the Android Uri dependency from MainActivity's URL policy; the shared resolver remains pure Java and independently testable.
+- Expanded dependency-free test coverage to 44 passing assertions, including shared navigation-policy checks for HTTP, HTTPS, unsafe schemes, credentials, and HTTPS identification.
+- CI run 51419124810 passed: AddressInputResolver 44 assertions, :app:assembleDebug, and :app:lintDebug. https://github.com/PeareMichael/Extenza/actions/runs/51419124810
+- No real-device installation or performance measurement has been performed; defer these until the integrated acceptance gate.

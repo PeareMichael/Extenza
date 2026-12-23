@@ -1,6 +1,6 @@
 # EXTENZA — Android Prototype Implementation Notes
 
-**Status:** Native Android prototype with engine adapter, tested URL resolver, and HTTP security indicator; CI build/lint passed  
+**Status:** Native Android browser prototype with engine adapter, shared HTTP(S) policy, tested URL resolver, and HTTP security indicator; CI passed  
 **Date:** 2026-12-23
 
 ## Chosen evaluation baseline
@@ -22,7 +22,7 @@
 - Renderer recovery replaces the adapter and reattaches its view through the same interface.
 - The adapter is an architectural seam, not evidence that WebView has been selected as the final engine.
 - `AddressInputResolver` is a pure Java component that distinguishes search input from HTTP(S) navigation, normalises internationalised domains, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports.
-- A dependency-free JDK test harness runs 38 resolver assertions in CI; no JUnit or other test-library dependency is required.
+- A dependency-free JDK test harness runs 44 resolver/navigation-policy assertions in CI; no JUnit or other test-library dependency is required.
 - The browser status line distinguishes HTTPS from unencrypted HTTP, using a warning colour and explicit `Not secure · HTTP` text for HTTP pages.
 - No privileged JavaScript bridge is registered; arbitrary websites remain untrusted.
 

@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** a3f27f4f6c4976f90b60b881ead251ddf758cfaf  
+**Latest implementation commit:** dd0ee972af7a983e2d8b4b88e2e20ac968d96769  
 **Current phase:** Phase 1 — independent Android browser foundation  
 **Overall status:** In progress — native Android browser and plugin-ready architecture foundations  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
@@ -19,12 +19,15 @@
 - [x] Engine-neutral BrowserEngine interface separates the app shell from rendering-engine implementation.
 - [x] WebView-specific implementation is isolated in WebViewBrowserEngine; WebView remains provisional.
 - [x] Pure-Java AddressInputResolver handles HTTP(S), search text, IDNs, bracketed IPv6, host/port inputs, and invalid/unsafe inputs.
-- [x] Dependency-free resolver test harness passes 38 assertions.
+- [x] Address entry and browser navigation share the same HTTP(S) validation policy.
+- [x] Dependency-free resolver test harness passes 44 assertions.
 - [x] Browser status line identifies HTTPS and explicitly warns "Not secure · HTTP" for unencrypted pages.
 - [x] CI validates the Gradle Wrapper, builds the debug APK, runs resolver tests, and runs Android lint.
-- [x] CI run 51418600713 passed resolver tests, :app:assembleDebug, and :app:lintDebug.
-- [ ] Install and test the APK on a real Android device; record device, Android version, WebView provider/version, and actual results.
+- [x] CI run 51419124810 passed 44 resolver assertions, :app:assembleDebug, and :app:lintDebug.
 - [ ] Complete controlled browser functional/security tests, including redirects, TLS failures, unsafe schemes, local-resource access, downloads, popups, permissions, and renderer recovery.
+- [ ] Implement explicit safe policies for popups, file chooser, downloads, and site permissions.
+- [ ] Complete lifecycle/recovery and accessibility hardening.
+- [ ] At the integrated acceptance gate, install and test the APK on a real Android device; record device, Android version, WebView provider/version, and actual results.
 - [ ] Measure startup, memory, scrolling, page loading, and package footprint on representative hardware.
 - [ ] Compare GeckoView only if mandatory WebView requirements fail or measured trade-offs justify it.
 - [ ] Select and document the rendering engine and minimum supported API using evidence.
@@ -37,17 +40,16 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 ## Current implementation
 
-The browser shell uses the engine-neutral BrowserEngine interface and the provisional WebViewBrowserEngine implementation. AddressInputResolver is independent of Android and has 38 passing automated assertions. The status line distinguishes HTTPS from HTTP and visibly labels unencrypted HTTP as not secure.
+The browser shell uses the engine-neutral BrowserEngine interface and the provisional WebViewBrowserEngine implementation. AddressInputResolver is independent of Android and has 44 passing automated assertions. Address entry, browser navigation validation, and HTTPS identification use the same URL policy. The status line distinguishes HTTPS from HTTP and visibly labels unencrypted HTTP as not secure.
 
 The app is not release-ready. No real-device installation, browser functional/security test, or performance measurement is verified. WebView is not the final engine decision. Plugin execution is not implemented.
 
 ## Build and verification evidence
 
 - Gradle Wrapper: 9.6.0; distribution SHA-256: bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01.
-- Successful CI run 51418600713 on commit a3f27f4f6c4976f90b60b881ead251ddf758cfaf: https://github.com/PeareMichael/Extenza/actions/runs/51418600713
-- Verified: AddressInputResolver: 38 assertions passed, :app:assembleDebug, and :app:lintDebug.
-- Debug artifact ext enza-debug-apk, ID 17698652465, 877,906 bytes; expires 2026-12-30.
-- Artifact archive digest: sha256:dc4a84681b5af51657f5326ef036570399c226f5fdd73ed50f4f19bd06326449. This digest covers the ZIP archive, not the extracted APK.
+- Successful CI run 51419124810 on commit dd0ee972af7a983e2d8b4b88e2e20ac968d96769: https://github.com/PeareMichael/Extenza/actions/runs/51419124810
+- Verified: AddressInputResolver 44 assertions passed, :app:assembleDebug, and :app:lintDebug.
+- The latest debug APK artifact is available from the successful run. Earlier artifact IDs expire and should not be treated as the latest app build.
 - No real-device installation, browser functional/security test, or performance measurement is verified.
 
 ## Constraints and approval boundaries
@@ -60,4 +62,4 @@ The app is not release-ready. No real-device installation, browser functional/se
 
 ## Next exact action
 
-Perform real-device smoke testing with the current APK, confirm HTTPS and HTTP connection indicators, record device/provider details, then continue controlled browser security and functional acceptance work. Do not claim device testing until it has actually been performed.
+Continue hardening the browser core and its safe handling of popups, downloads, file chooser requests, site permissions, lifecycle recovery, and accessibility. Defer user device testing until the integrated acceptance gate.
