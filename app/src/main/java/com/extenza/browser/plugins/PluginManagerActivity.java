@@ -46,6 +46,7 @@ public final class PluginManagerActivity extends Activity {
     private PluginPackageRegistry packageRegistry;
     private PluginCapabilityRegistry capabilityRegistry;
     private FilePluginGrantStore grantStore;
+    private PluginNamespaceStore namespaceStore;
     private LinearLayout content;
     private TextView status;
 
@@ -71,8 +72,10 @@ public final class PluginManagerActivity extends Activity {
         File packageRoot = new File(getFilesDir(), "plugins");
         packageStore = new PluginPackageStore(packageRoot, validator);
         packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier);
+        AndroidKeystorePluginGrantIntegrity integrity = new AndroidKeystorePluginGrantIntegrity();
         grantStore = new FilePluginGrantStore(new File(getFilesDir(), "plugin-grants"),
-                capabilityRegistry, new AndroidKeystorePluginGrantIntegrity());
+                capabilityRegistry, integrity);
+        namespaceStore = new PluginNamespaceStore(new File(getFilesDir(), "plugin-data"), integrity);
     }
 
     private void buildUi() {
@@ -413,6 +416,7 @@ public final class PluginManagerActivity extends Activity {
                     try {
                         // Remove grants first so reinstalling the same ID/version cannot resurrect consent.
                         grantStore.revokeAllForPlugin(id);
+                        namespaceStore.clearPlugin(id);
                         packageRegistry.uninstall(id);
                         runOnUiThread(() -> {
                             showStatus("Plugin removed: " + id, false);

@@ -202,3 +202,14 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Critical remaining lifecycle gap: install records and recovered package objects always report `enabled=false`; the Plugins manager has no enable/start/stop control and runtime is not wired into the app. This is an intentional fail-closed state, not a defect to bypass. A separate authenticated enablement/lifecycle store and explicit user control are prerequisites.
 - Next exact action: design and implement authenticated plugin lifecycle state and safe disable/revocation behaviour; then implement allowlisted native capability handlers and plugin-scoped storage. Keep plugin execution disabled until these controls and regression tests are in place.
 - No physical-device runtime validation or release APK has been completed.
+
+
+## Native capability dispatcher and plugin namespace storage — 2026-12-23
+
+- Added `PluginCapabilityDispatcher` for the allowlisted navigation-origin and plugin-owned storage capabilities. It rejects inactive/untrusted sessions, undeclared capability IDs, and payloads with missing or unexpected fields.
+- Navigation metadata is reduced to HTTP(S) origin plus a secure-transport boolean; URL path, query, fragment, cookies, and page content are not exposed.
+- Added `PluginNamespaceStore` with per-plugin files, Android Keystore HMAC integrity, atomic replacement, strict UTF-8 decoding, bounded entry/value/store quotas, and fail-closed tamper/key mismatch handling.
+- Plugin uninstall now clears its namespace data in addition to revoking all grants; other plugin namespaces remain intact.
+- Added signed-session tests for the dispatcher and dependency-free persistence, isolation, quota, tamper, key mismatch, origin-only disclosure, and uninstall-cleanup tests. CI script includes the new sources and test class.
+- Lifecycle-state foundation has also landed in commits `832d06d` through `fa868a6`; it provides authenticated identity-bound enabled state but is not yet integrated into manager controls or runtime orchestration.
+- Next: validate this batch in CI, then connect lifecycle state and capability dispatcher to the isolated runtime with explicit enable/disable controls and immediate stop on trust revocation.

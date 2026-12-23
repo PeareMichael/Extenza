@@ -109,3 +109,12 @@
 - [ ] Implement separate integrity-protected enablement/lifecycle state, including atomic disable/revocation behaviour, before connecting the runtime to the UI.
 - [ ] Implement allowlisted native capability handlers and plugin-scoped storage with strict quotas and integrity protection.
 - [ ] Add runtime protocol, capability dispatch, enable/disable, timeout, publisher revocation, and recovery regression tests.
+
+
+### Native capability and plugin-owned storage implementation — 2026-12-23
+
+- [x] Implement a native allowlisted dispatcher for `browser.navigation.read`, `storage.plugin.read`, and `storage.plugin.write`; navigation discloses only HTTP(S) origin and secure-transport status.
+- [x] Add per-plugin isolated key/value storage authenticated with the Android Keystore-backed HMAC provider, atomic replacement, strict key/value/entry/store quotas, and fail-closed corruption handling.
+- [x] Clear plugin-owned storage during uninstall so reinstalling the same plugin ID cannot recover stale private data.
+- [x] Add dependency-free regression tests for persistence, namespace isolation, bounds, tampering, wrong-key detection, capability declaration/payload checks, origin-only navigation data, and uninstall cleanup.
+- [ ] Validate this source batch in CI. The dispatcher is not yet connected to the sandbox runtime; no plugins are enabled.
