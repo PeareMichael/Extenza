@@ -223,7 +223,8 @@ public final class PluginPackageStore {
         if (publisherVerified) {
             File signedArchive = new File(staging, ".extenza-signed-package");
             record.append("archiveBytes=").append(signedArchive.length()).append('\n')
-                    .append("archiveSha256=").append(sha256File(signedArchive)).append('\n');
+                    .append("archiveSha256=").append(sha256File(signedArchive)).append('\n')
+                    .append("publisherFingerprint=").append(result.getPublisherKeyFingerprint()).append('\n');
         }
         int index = 0;
         for (PluginPackageValidator.FileRecord item : result.getFiles()) {

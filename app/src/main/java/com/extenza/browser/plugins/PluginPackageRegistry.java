@@ -22,15 +22,23 @@ public final class PluginPackageRegistry {
     private final Path root;
     private final PluginPackageValidator validator;
     private final PluginPackageSignatureVerifier signatureVerifier;
+    private final PluginLifecycleStore lifecycleStore;
 
     public PluginPackageRegistry(File privateRoot) throws IOException {
-        this(privateRoot, null, null);
+        this(privateRoot, null, null, null);
     }
 
     public PluginPackageRegistry(File privateRoot, PluginPackageValidator validator,
                                  PluginPackageSignatureVerifier signatureVerifier)
             throws IOException {
-        if ((validator == null) != (signatureVerifier == null)) {
+        this(privateRoot, validator, signatureVerifier, null);
+    }
+
+    public PluginPackageRegistry(File privateRoot, PluginPackageValidator validator,
+                                 PluginPackageSignatureVerifier signatureVerifier,
+                                 PluginLifecycleStore lifecycleStore) throws IOException {
+        if ((validator == null) != (signatureVerifier == null)
+                || (lifecycleStore != null && (validator == null || signatureVerifier == null))) {
             throw new IllegalArgumentException("Validator and signature verifier must be supplied together");
         }
         if (privateRoot == null || Files.isSymbolicLink(privateRoot.toPath())) {
@@ -43,6 +51,7 @@ public final class PluginPackageRegistry {
         root = privateRoot.getCanonicalFile().toPath();
         this.validator = validator;
         this.signatureVerifier = signatureVerifier;
+        this.lifecycleStore = lifecycleStore;
     }
 
     public ScanResult scan() throws IOException {
@@ -82,6 +91,7 @@ public final class PluginPackageRegistry {
             } catch (AtomicMoveNotSupportedException exception) {
                 throw new IOException("Atomic removal unavailable", exception);
             }
+            if (lifecycleStore != null) lifecycleStore.remove(id, item.version);
             deleteTree(tombstone);
         }
     }
@@ -163,7 +173,7 @@ public final class PluginPackageRegistry {
             }
             sum += size;
         }
-        int expectedRecordFields = signedInstall ? 13 + count : 11 + count;
+        int expectedRecordFields = signedInstall ? 14 + count : 11 + count;
         if (record.size() != expectedRecordFields || sum != expanded
                 || !expected.containsKey(entry)) {
             throw new IOException("Inventory totals/fields mismatch");
@@ -200,27 +210,33 @@ public final class PluginPackageRegistry {
         if (!actual.equals(expected.keySet())) throw new IOException("Unexpected package files");
 
         boolean publisherVerified = false;
+        boolean enabled = false;
         PluginPackageValidator.Result recoveredPackage = null;
+        String archiveHash = "";
+        String publisherFingerprint = "";
         Path signedArchive = directory.resolve(SIGNED_ARCHIVE);
         if (!signedInstall && Files.exists(signedArchive, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Unsigned install contains a signed source archive");
         }
-        if (signedInstall && attestPublisher) {
+        if (signedInstall) {
             if (Files.isSymbolicLink(signedArchive) || !Files.isRegularFile(signedArchive)) {
                 throw new IOException("Signed source archive is missing or unsafe");
             }
             long archiveBytes = number(required(record, "archiveBytes"));
-            String archiveHash = required(record, "archiveSha256");
-            if (archiveBytes < 1 || archiveBytes > PluginPackageValidator.MAX_ARCHIVE_BYTES
+            archiveHash = required(record, "archiveSha256");
+            publisherFingerprint = required(record, "publisherFingerprint");
+            if (!HASH.matcher(publisherFingerprint).matches()
+                    || archiveBytes < 1 || archiveBytes > PluginPackageValidator.MAX_ARCHIVE_BYTES
                     || !HASH.matcher(archiveHash).matches()
                     || Files.size(signedArchive) != archiveBytes
                     || !hash(signedArchive).equals(archiveHash)) {
-                throw new IOException("Signed source archive integrity mismatch");
+                throw new IOException("Signed source archive identity/integrity mismatch");
             }
-            if (signatureVerifier == null) {
-                throw new IOException("Publisher trust services are unavailable for signed package recovery");
-            }
-            {
+            if (validator == null) {
+                if (attestPublisher || lifecycleStore != null) {
+                    throw new IOException("Package validator is required for signed package recovery");
+                }
+            } else {
                 final PluginPackageValidator.Result signedPackage;
                 try (InputStream input = new FileInputStream(signedArchive.toFile())) {
                     signedPackage = validator.validate(input);
@@ -233,6 +249,7 @@ public final class PluginPackageRegistry {
                         || !name.equals(signedPackage.getName())
                         || !publisherName.equals(signedPackage.getPublisherName())
                         || !entry.equals(signedPackage.getEntryPath())
+                        || !publisherFingerprint.equals(signedPackage.getPublisherKeyFingerprint())
                         || signedPackage.getFileCount() != expected.size()) {
                     throw new IOException("Signed archive identity differs from install record");
                 }
@@ -248,19 +265,30 @@ public final class PluginPackageRegistry {
                 if (signedPayloadBytes != expanded) {
                     throw new IOException("Signed archive payload size differs from install record");
                 }
-                PluginPackageSignatureVerifier.Result verification =
-                        signatureVerifier.verify(signedPackage);
-                if (!verification.isVerified()) {
-                    throw new IOException("Publisher signature is not currently trusted: "
-                            + verification.getStatus().name());
+                if (attestPublisher) {
+                    if (signatureVerifier == null) {
+                        throw new IOException("Publisher trust services are unavailable for signed package recovery");
+                    }
+                    PluginPackageSignatureVerifier.Result verification =
+                            signatureVerifier.verify(signedPackage);
+                    if (!verification.isVerified()) {
+                        throw new IOException("Publisher signature is not currently trusted: "
+                                + verification.getStatus().name());
+                    }
+                    publisherVerified = true;
+                    recoveredPackage = signedPackage;
                 }
-                publisherVerified = true;
-                recoveredPackage = signedPackage;
+            }
+            if (lifecycleStore != null) {
+                PluginLifecycleStore.LifecycleRecord lifecycle = lifecycleStore.find(
+                        id, version, publisherFingerprint, archiveHash);
+                enabled = lifecycle != null && lifecycle.isEnabled();
             }
         }
 
         return new InstalledPackage(id, version, name, publisher, publisherName,
-                entry, count, expanded, directory.toFile(), publisherVerified, recoveredPackage);
+                entry, count, expanded, directory.toFile(), publisherVerified, enabled,
+                publisherFingerprint, archiveHash, recoveredPackage);
     }
 
     private boolean safePath(String value) {
@@ -380,13 +408,16 @@ public final class PluginPackageRegistry {
         private final int count;
         private final long bytes;
         private final File directory;
-        private final boolean enabled = false;
+        private final boolean enabled;
         private final boolean verified;
+        private final String publisherFingerprint;
+        private final String archiveSha256;
         private final PluginPackageValidator.Result validatedPackage;
 
         InstalledPackage(String id, String version, String name, String publisherId,
                          String publisherName, String entry, int count, long bytes,
-                         File directory, boolean verified,
+                         File directory, boolean verified, boolean enabled,
+                         String publisherFingerprint, String archiveSha256,
                          PluginPackageValidator.Result validatedPackage) {
             this.id = id;
             this.version = version;
@@ -398,6 +429,9 @@ public final class PluginPackageRegistry {
             this.bytes = bytes;
             this.directory = directory;
             this.verified = verified;
+            this.enabled = enabled;
+            this.publisherFingerprint = publisherFingerprint;
+            this.archiveSha256 = archiveSha256;
             this.validatedPackage = validatedPackage;
         }
         public String getId() { return id; }
@@ -410,6 +444,8 @@ public final class PluginPackageRegistry {
         public long getExpandedBytes() { return bytes; }
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return enabled; }
+        public String getPublisherFingerprint() { return publisherFingerprint; }
+        public String getArchiveSha256() { return archiveSha256; }
         public boolean isPublisherVerified() { return verified; }
         public PluginPackageValidator.Result getValidatedPackage() {
             if (!verified || validatedPackage == null) {

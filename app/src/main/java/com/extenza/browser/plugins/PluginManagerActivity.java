@@ -47,6 +47,7 @@ public final class PluginManagerActivity extends Activity {
     private PluginCapabilityRegistry capabilityRegistry;
     private FilePluginGrantStore grantStore;
     private PluginNamespaceStore namespaceStore;
+    private FilePluginLifecycleStore lifecycleStore;
     private LinearLayout content;
     private TextView status;
 
@@ -76,6 +77,10 @@ public final class PluginManagerActivity extends Activity {
         grantStore = new FilePluginGrantStore(new File(getFilesDir(), "plugin-grants"),
                 capabilityRegistry, integrity);
         namespaceStore = new PluginNamespaceStore(new File(getFilesDir(), "plugin-data"), integrity);
+        lifecycleStore = new FilePluginLifecycleStore(new File(getFilesDir(), "plugin-lifecycle"),
+                new AndroidKeystorePluginLifecycleIntegrity());
+        packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier,
+                lifecycleStore);
     }
 
     private void buildUi() {
@@ -136,7 +141,8 @@ public final class PluginManagerActivity extends Activity {
                     ? "Publisher signature verified" : "Unverified · quarantined";
             TextView details = text(item.getName() + "  " + item.getVersion()
                     + "\n" + item.getPublisherName() + " · " + item.getPublisherId()
-                    + "\n" + trust + " · Disabled", 14, Color.WHITE);
+                    + "\n" + trust + " · " + (item.isEnabled() ? "Enabled" : "Disabled"),
+                    14, Color.WHITE);
             panel.addView(details);
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
