@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 8e7bdf78ac7409d411d6173d10e812638fd5dc0d
+**Latest implementation commit:** dc6ea30819d515fef4b0dd0eff636a40e3817314
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype; persistent publisher trust, Android Keystore authentication, and trusted-signature package admission implemented. Latest CI tests, debug APK assembly, lint, and artifact upload passed.
+**Overall status:** In progress — native Android browser prototype; persistent publisher trust, trusted-signature package admission, and isolated JavaScript runtime foundations committed. Runtime hardening CI pending; plugins remain disabled pending native trust/permission UI and end-to-end acceptance.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -47,7 +47,8 @@
 - [x] Implement persistent HMAC-authenticated publisher key pins with a dedicated Android Keystore key, explicit fingerprint enrollment, old-key-authorised rotation, revocation tombstones, and fail-closed key-loss/corruption handling.
 - [x] Add a trusted package-admission path that verifies signatures against active enrolled publisher keys on the staged archive before installation. Packages remain disabled and registry records remain conservatively unverified until activation policy is completed.
 - [x] Add AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed feature probe for heap limit, termination, and MessagePort support. CI validation pending.
-- [ ] Integrate one-plugin-at-a-time JavaScriptSandbox sessions, bounded heap/evaluation, session termination, and a strict MessagePort protocol routed through PluginPermissionBroker.
+- [x] Add one-plugin-at-a-time JavaScriptSandbox runtime with bounded heap/source/messages, startup deadlines, host request deadlines, MessagePort protocol, and broker authorization. Runtime hardening CI pending.
+- [ ] Persist and revalidate publisher signature state during registry recovery; add native import and exact-fingerprint trust review.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
 - [ ] Keep plugin execution disabled until runtime and end-to-end security acceptance checks pass.
 
@@ -60,7 +61,8 @@
 
 ### Validation and remaining work
 
-- [x] CI run 51432079494 passed the dependency-free test harnesses, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`.
+- [x] CI run 51432079494 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`.
+- [ ] CI run 51433238330 is validating the JavaScript runtime, verified publisher sessions, signed-entry source matching, and timeout termination on commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
 - [x] Latest debug APK artifact: `extenza-debug-apk`, ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9` (expires 2026-12-30).
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [ ] Integrate serialized one-plugin-at-a-time JavaScriptSandbox sessions, heap/time limits, session termination, and bounded MessagePort routing through PluginPermissionBroker.

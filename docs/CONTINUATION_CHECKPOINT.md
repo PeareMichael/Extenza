@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest repository HEAD:** 8e7bdf78ac7409d411d6173d10e812638fd5dc0d
-**Latest source implementation:** 8e7bdf78ac7409d411d6173d10e812638fd5dc0d
-**Status:** Native Android browser prototype; persistent publisher trust store with Android Keystore authentication, signed key rotation/revocation, and trusted-signature package admission are committed. CI tests, debug APK assembly, lint, and artifact upload passed for the latest implementation.
+**Latest repository HEAD:** dc6ea30819d515fef4b0dd0eff636a40e3817314
+**Latest source implementation:** dc6ea30819d515fef4b0dd0eff636a40e3817314
+**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, and a one-plugin-at-a-time JavaScriptSandbox runtime are committed. Runtime sessions now require a currently trusted publisher signature and signed entry-point source. Latest runtime hardening CI is pending.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -30,7 +30,9 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - Disabled-only package store copies imports into bounded private staging, validates the staged copy, extracts only manifest-listed payload files, rechecks sizes and hashes, writes a host-owned installation record, and atomically publishes the package. Replacement is disabled.
 - Persistent package registry reconstructs installed packages from host-owned records and verifies exact payload inventory, sizes, and SHA-256 hashes. Tampered packages are reported and not recovered as valid installed packages.
 - Uninstall atomically moves a verified package out of the live registry and removes it. Installed package files remain read-only during normal operation.
-- All installed plugins remain disabled and publisher-unverified. No plugin JavaScript is executed.
+- Installed packages remain disabled until explicit user enablement and permission approval. No production plugin has been enabled or accepted through an end-to-end UI flow.
+- `PluginJavaScriptRuntime` uses a single legacy isolated sandbox process and one isolate at a time; it enforces a 16 MiB heap, bounded source/message/response sizes, 10-second startup evaluation deadlines, 15-second host request deadlines, rate limiting, MessagePort-only communication, and a 30-minute session expiry.
+- `PluginSession` can only be marked publisher-verified when its manifest signature verifies against an active enrolled publisher key. Runtime admission also checks that the exact JavaScript source matches the signed entry-point inventory hash. Timed-out host capability requests terminate the session.
 - Added AndroidX JavaScriptEngine 1.1.1 and a fail-closed PluginRuntimeGate probe. It checks sandbox availability and mandatory heap-limit, termination, and MessagePort features, then closes the sandbox. It does not create an isolate or execute plugin code; runtime integration remains incomplete.
 - Added optional P-256 ECDSA/SHA-256 signature metadata to the strict manifest parser, a deterministic canonical signature payload, and a fail-closed verifier that checks publisher/key identity, enrolled-key state, P-256 curve, fingerprint, and signature. Added a trust-store interface and dependency-free signed-package tests. This is backed by a persistent app-private trust store authenticated with a dedicated Android Keystore HMAC-SHA-256 key. Explicit fingerprint enrolment, signed key rotation, and revocation tombstones are implemented. The Android Keystore key is not silently recreated if missing; trust-store verification fails closed. This does not enable plugins or prove real-world publisher identity.
 
@@ -39,13 +41,15 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - `FilePluginPublisherTrustStore` persists publisher key pins with a sorted, bounded, atomically replaced record set authenticated on every read using HMAC-SHA-256.
 - `AndroidKeystorePluginPublisherTrustIntegrity` supplies a dedicated Android Keystore HMAC key; `PluginPublisherTrustStores` creates the app-private trust store.
 - Publisher enrolment requires exact SHA-256 fingerprint confirmation. A publisher may have only one active key; rotation requires a valid P-256 ECDSA authorisation signed by the old key. Revoked/rotated keys remain tombstoned and cannot be re-enrolled.
-- `PluginPackageStore.installTrusted` validates the staged archive and requires a valid signature from an active enrolled publisher key before admission. The existing untrusted/quarantine install path remains separate. Both paths keep plugins disabled; install records remain conservatively unverified until persistent registry attestation and runtime activation policy are complete.
-- Next exact implementation phase: complete the persistent trust/registry attestation and safe user-facing publisher fingerprint confirmation flow; then build the one-plugin-at-a-time JavaScriptSandbox runtime with strict message routing through PluginPermissionBroker. No plugin execution is enabled.
+- `PluginPackageStore.installTrusted` validates the staged archive and requires a valid signature from an active enrolled publisher key before admission. Packages remain disabled after installation.
+- `PluginJavaScriptRuntime` provides the isolated runtime, but must only be called with a verified `PluginSession` and the exact signed entry source. No production plugin has been enabled through a native trust/permission UI yet.
+- Next exact implementation phase: complete publisher trust attestation across registry recovery, build the native import/fingerprint-confirmation/permission UI, and connect the verified package to the runtime. Then complete browser download, permission, lifecycle, accessibility, and security hardening.
 
 ## Latest validation evidence
 
-- Latest repository/source HEAD: `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`.
-- CI run **51432079494** completed its test, Android debug APK assembly, lint, and artifact upload steps successfully against this exact commit. GitHub Actions was still completing post-job cleanup at the last status read; all substantive build steps were green.
+- Latest source implementation: `dc6ea30819d515fef4b0dd0eff636a40e3817314` (main branch may also contain documentation-only commits).
+- CI run **51432079494** completed successfully against source commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`, including tests, Android debug APK assembly, lint, and artifact upload.
+- Latest runtime hardening source commit: `dc6ea30819d515fef4b0dd0eff636a40e3817314`. CI run `51433238330` is pending/in progress; do not claim that the new signed-entry-source check and timeout termination have passed until it completes.
 - Earlier CI run **51431047983** completed successfully against `98c4d03db24532266cbec569b8ff17a796751c81`, validating the persistent publisher trust-store implementation and tests.
 - Latest debug APK artifact: `extenza-debug-apk`, artifact ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9`. Temporary GitHub artifact expires 2026-12-30.
 - Workflow: https://github.com/PeareMichael/Extenza/actions/runs/51432079494
@@ -103,3 +107,12 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - Added a publisher trust-store interface with explicit fingerprint confirmation for enrollment and a dependency-free signed-package test harness. Persistent key-store implementation and runtime activation integration remain outstanding.
 - CI run 51429572789 failed on the first compile attempt because the new signature field was missing from the Manifest constructor parameters. This was corrected in source commit 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010.
 - CI run 51429757115 is currently validating the corrected source plus AndroidX JavaScriptEngine 1.1.1 dependency and PluginRuntimeGate. Do not claim success until it completes.
+
+
+## Latest runtime hardening checkpoint — 2026-12-23
+
+- Added one-plugin-at-a-time isolated JavaScript runtime using AndroidX JavaScriptEngine 1.1.1, a 16 MiB heap limit, bounded source and MessagePort messages, strict request schema validation, host-side permission-broker authorization, per-minute request rate limiting, 15-second capability deadlines, and a 30-minute maximum session lifetime.
+- Runtime requires a PluginSession whose publisher signature was verified against an active enrolled key. It now checks that the supplied entry source matches the signed inventory hash and terminates the sandbox on a timed-out capability request.
+- The manifest runtime uses a classic JavaScript entry script (not ES-module exports); the test fixture has been changed accordingly.
+- Latest source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`; CI run `51433238330` is pending/in progress.
+- Next exact action: validate the runtime hardening in CI, then add a test for signed entry-source mismatch and move MessagePort rate limiting ahead of parsing. Next build persistent registry re-attestation and native publisher fingerprint confirmation UI before allowing execution.
