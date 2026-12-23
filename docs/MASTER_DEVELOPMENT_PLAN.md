@@ -1,5 +1,5 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.2  
+**Version:** 2.3  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
@@ -82,18 +82,19 @@ Keep the system separated into independently testable layers:
 
 Define interfaces between these layers before allowing implementation details to become tightly coupled. The browser and plugin engine must be independently testable and have clear failure boundaries.
 
-### 4.1 Hybrid implementation model
+### 4.1 Native Android application implementation model
 
-EXTENZA will use a hybrid architecture: web technologies provide the primary interface layer and the initial plugin authoring/runtime format, while a native Android application shell owns browser lifecycle, navigation policy, rendering-engine integration, platform security, and the permission broker.
+EXTENZA will be built directly as an Android application. Do not build a separate web app first, and do not use a hybrid web-interface/native-shell architecture for the browser application.
 
-- Build the interface and suitable plugin-facing UI with HTML, CSS, and JavaScript/TypeScript for rapid iteration and future reuse.
-- The Android application remains the actual browser. It provides address/search input and embeds the selected browser engine to load arbitrary HTTP(S) websites. A normal website opened inside Chrome or another browser is not the browser product and cannot replace this native shell.
-- Keep untrusted website content separate from privileged application and plugin contexts. Do not expose privileged native bridges to arbitrary websites.
-- Package plugins independently from the browser UI. Plugin code runs only in a deliberately isolated runtime and communicates through versioned, permission-checked host APIs; using JavaScript does not let plugins automatically control websites or bypass browser-origin security.
-- Preserve engine-neutral domain interfaces and platform adapters so suitable interface, plugin, and domain components can be reused in future desktop shells without assuming Android APIs exist.
-- A web/PWA demonstration may be used for interface prototyping, but it does not prove browser-engine behaviour, native security, plugin isolation, or the Android product.
+- The Android application is the product from the first implementation milestone. Its native application structure owns lifecycle, address/search entry, essential navigation, rendering-engine integration, platform permissions, downloads, external-intent policy, and browser security.
+- Use a suitable native Android UI toolkit for the browser shell and essential controls. Select the toolkit and build stack through practical compatibility, maintainability, accessibility, and device-performance evaluation.
+- Keep the browser domain engine-neutral behind a rendering adapter so WebView and GeckoView can be evaluated without coupling the rest of the app to one engine.
+- HTML, CSS, and JavaScript/TypeScript remain valid technologies for website content and the separately isolated plugin ecosystem where appropriate; they are not the primary browser-app UI architecture and do not imply a web-first build.
+- Keep arbitrary website content, trusted application UI, and each plugin execution context strictly separated. Never expose privileged native APIs to arbitrary websites.
+- Future desktop or web editions may reuse suitable domain logic and plugin contracts, but each requires its own platform shell, adapters, and security review. They are not part of the initial Android build.
 
-This hybrid model is approved. It does not change the minimal-core/plugin-first product scope or make cloud services/accounts mandatory.
+This route avoids building a separate web product and later converting it. Prioritise a working, independently functioning Android browser before expanding the plugin ecosystem.
+
 ## 5. Universal plugin engine
 
 The plugin engine is a foundational priority and must be designed before broad plugin feature development.
