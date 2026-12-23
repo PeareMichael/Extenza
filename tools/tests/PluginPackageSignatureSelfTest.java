@@ -83,14 +83,30 @@ public final class PluginPackageSignatureSelfTest {
             equal(false, installed.isEnabled(), "trusted installation still disabled");
             equal(true, installed.isPublisherVerified(), "trusted install marked verified");
 
+            PluginLifecycleStore lifecycle = new MemoryLifecycleStore();
             PluginPackageRegistry trustedRegistry =
-                    new PluginPackageRegistry(trustedRoot, validator, verifier);
+                    new PluginPackageRegistry(trustedRoot, validator, verifier, lifecycle);
             PluginPackageRegistry.ScanResult recovered = trustedRegistry.scan();
             equal(1, recovered.getInstalled().size(), "trusted package survives registry recovery");
             equal(0, recovered.getIssues().size(), "trusted recovery has no issues");
             PluginPackageRegistry.InstalledPackage recoveredPackage =
                     recovered.getInstalled().get(0);
             equal(true, recoveredPackage.isPublisherVerified(), "recovered signature remains trusted");
+            equal(false, recoveredPackage.isEnabled(), "new package has no enablement consent");
+            lifecycle.setEnabled(recoveredPackage.getId(), recoveredPackage.getVersion(),
+                    recoveredPackage.getPublisherFingerprint(), recoveredPackage.getArchiveSha256(),
+                    true, 2);
+            PluginPackageRegistry.ScanResult enabledScan = trustedRegistry.scan();
+            equal(true, enabledScan.getInstalled().get(0).isEnabled(),
+                    "registry recovers authenticated enablement state");
+            assertions++;
+            try {
+                trustedRegistry.uninstall(installed.getId());
+                throw new AssertionError("Enabled plugin must be stopped before uninstall");
+            } catch (IOException expected) { }
+            lifecycle.setEnabled(recoveredPackage.getId(), recoveredPackage.getVersion(),
+                    recoveredPackage.getPublisherFingerprint(), recoveredPackage.getArchiveSha256(),
+                    false, 3);
             PluginSession recoveredSession =
                     new PluginSession(recoveredPackage.getValidatedPackage(), verifier, true);
             equal("plugin/main.js", recoveredSession.getEntryPath(), "signed entry path restored");
@@ -106,6 +122,9 @@ public final class PluginPackageSignatureSelfTest {
             trustedRegistry.uninstall(installed.getId());
             equal(0, trustedRegistry.scan().getInstalled().size(),
                     "verified disabled package can be uninstalled");
+            equal(null, lifecycle.find(recoveredPackage.getId(), recoveredPackage.getVersion(),
+                    recoveredPackage.getPublisherFingerprint(), recoveredPackage.getArchiveSha256()),
+                    "uninstall removes lifecycle consent");
             trustedStore.installTrusted(archive, verifier);
             equal(PluginPackageSignatureVerifier.Status.VERIFIED,
                     verifier.verify(valid).getStatus(), "enrolled key verifies signature");
@@ -113,7 +132,7 @@ public final class PluginPackageSignatureSelfTest {
             equal(false, verifiedSession.isPublisherVerified(),
                     "existing session observes publisher-key revocation");
             PluginPackageRegistry revokedRegistry = new PluginPackageRegistry(
-                    trustedRoot, validator, verifier);
+                    trustedRoot, validator, verifier, lifecycle);
             PluginPackageRegistry.ScanResult revoked = revokedRegistry.scan();
             equal(0, revoked.getInstalled().size(),
                     "revoked publisher package is not recovered");
@@ -148,6 +167,27 @@ public final class PluginPackageSignatureSelfTest {
         if (children != null) for (File child : children) deleteTree(child);
         if (!file.delete()) throw new IOException("Cannot clean test directory");
     }
+    private static final class MemoryLifecycleStore implements PluginLifecycleStore {
+        private final Map<String, LifecycleRecord> records = new HashMap<>();
+        private String key(String id, String version) { return id + "|" + version; }
+        @Override public LifecycleRecord find(String id, String version,
+                String fingerprint, String archiveHash) {
+            LifecycleRecord record = records.get(key(id, version));
+            if (record == null || !record.getPublisherFingerprint().equals(fingerprint)
+                    || !record.getArchiveSha256().equals(archiveHash)) return null;
+            return record;
+        }
+        @Override public void setEnabled(String id, String version, String fingerprint,
+                String archiveHash, boolean enabled, long changedAt) {
+            records.put(key(id, version), new LifecycleRecord(id, version,
+                    fingerprint, archiveHash, enabled, changedAt));
+        }
+        @Override public void remove(String id, String version) { records.remove(key(id, version)); }
+        @Override public void removeAllForPlugin(String id) {
+            records.entrySet().removeIf(entry -> entry.getValue().getPluginId().equals(id));
+        }
+    }
+
     private static void equal(Object expected,Object actual,String label){
         assertions++;if(!expected.equals(actual))throw new AssertionError(label+": "+actual);
     }
