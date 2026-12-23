@@ -36,6 +36,9 @@ public final class PluginCapabilityRegistry {
         register(values, new Definition("ui.toast.show", 1,
                 "Show a brief in-app status message while this plugin is active.",
                 Scope.CURRENT_SESSION, Risk.LOW, false));
+        register(values, new Definition("ui.panel.show", 1,
+                "Show a bounded, host-rendered native information panel.",
+                Scope.CURRENT_SESSION, Risk.MEDIUM, false));
         definitions = Collections.unmodifiableMap(values);
     }
 

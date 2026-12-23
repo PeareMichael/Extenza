@@ -1,8 +1,12 @@
 package com.extenza.browser.plugins;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
 import java.net.URI;
@@ -16,8 +20,10 @@ public final class PluginHostCapabilityHandler
     private final PluginNamespaceStore storage;
     private final PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot;
     private final Context applicationContext;
+    private final Activity hostActivity;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final Map<String, Long> LAST_TOAST = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_PANEL = new java.util.concurrent.ConcurrentHashMap<>();
 
     public PluginHostCapabilityHandler(PluginNamespaceStore storage) {
         this(storage, () -> null, null);
@@ -36,6 +42,7 @@ public final class PluginHostCapabilityHandler
         this.storage = storage;
         this.navigationSnapshot = navigationSnapshot;
         this.applicationContext = context == null ? null : context.getApplicationContext();
+        this.hostActivity = context instanceof Activity ? (Activity) context : null;
     }
 
     @Override
@@ -51,6 +58,12 @@ public final class PluginHostCapabilityHandler
             if ("browser.navigation.read".equals(capabilityId)) {
                 requireKeys(payload);
                 callback.onResult(navigationResult(navigationSnapshot.currentUrl()));
+                return;
+            }
+            if ("ui.panel.show".equals(capabilityId)) {
+                requireKeys(payload, "title", "message");
+                showPanel(session.getPluginId(), requirePanelText(payload.get("title"), 60),
+                        requirePanelText(payload.get("message"), 1200), callback);
                 return;
             }
             if ("ui.toast.show".equals(capabilityId)) {
@@ -93,6 +106,53 @@ public final class PluginHostCapabilityHandler
             }
         }
         return message;
+    }
+
+
+    private String requirePanelText(Object value, int maximum) throws IOException {
+        if (!(value instanceof String)) throw new IOException("Panel content must be text");
+        String text = ((String) value).trim();
+        if (text.isEmpty() || text.length() > maximum) {
+            throw new IOException("Panel content length is invalid");
+        }
+        for (int index = 0; index < text.length(); index++) {
+            char c = text.charAt(index);
+            if (Character.isISOControl(c) && c != '\n' && c != '\t') {
+                throw new IOException("Panel content contains control characters");
+            }
+        }
+        return text;
+    }
+
+    private void showPanel(String pluginId, String title, String message,
+            PluginJavaScriptRuntime.CapabilityResultCallback callback) {
+        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            callback.onError("host-ui-unavailable");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long previous = LAST_PANEL.get(pluginId);
+        if (previous != null && now - previous < 10_000L) {
+            callback.onError("panel-rate-limited");
+            return;
+        }
+        LAST_PANEL.put(pluginId, now);
+        mainHandler.post(() -> {
+            if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                callback.onError("host-ui-unavailable");
+                return;
+            }
+            TextView body = new TextView(hostActivity);
+            body.setText(message);
+            body.setTextColor(Color.rgb(225, 233, 246));
+            body.setTextSize(14);
+            new AlertDialog.Builder(hostActivity)
+                    .setTitle(title)
+                    .setView(body)
+                    .setPositiveButton("Close", (dialog, which) -> { })
+                    .show();
+            callback.onResult(Collections.<String, Object>singletonMap("shown", true));
+        });
     }
 
     private void showToast(String pluginId, String message,

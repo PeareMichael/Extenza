@@ -253,10 +253,12 @@ public final class PluginManagerActivity extends Activity {
         CheckBox storageRead = check("Read plugin's private storage", false);
         CheckBox storageWrite = check("Write plugin's private storage", true);
         CheckBox toast = check("Show brief status messages", true);
+        CheckBox panel = check("Show host-rendered information panels", false);
         form.addView(navigation);
         form.addView(storageRead);
         form.addView(storageWrite);
         form.addView(toast);
+        form.addView(panel);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -276,6 +278,8 @@ public final class PluginManagerActivity extends Activity {
                             "storage.plugin.write", 1, "Save this plugin's private settings."));
                     if (toast.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
                             "ui.toast.show", 1, "Show brief status messages while running."));
+                    if (panel.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                            "ui.panel.show", 1, "Show bounded native information panels."));
                     String pluginId = id.getText().toString().trim();
                     String pluginName = name.getText().toString().trim();
                     String pluginVersion = version.getText().toString().trim();
@@ -640,7 +644,7 @@ public final class PluginManagerActivity extends Activity {
                 PluginPermissionBroker broker = new PluginPermissionBroker(
                         capabilityRegistry, grantStore);
                 PluginHostCapabilityHandler handler = new PluginHostCapabilityHandler(
-                        namespaceStore, PluginNavigationState::currentUrl, getApplicationContext());
+                        namespaceStore, PluginNavigationState::currentUrl, this);
                 PluginJavaScriptRuntime.start(getApplicationContext(), session, broker,
                         source, RUNTIME_CALLBACKS, handler)
                         .whenComplete((runtime, failure) -> {
