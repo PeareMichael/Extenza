@@ -225,3 +225,10 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Added host capability dispatch for `storage.plugin.read` and `storage.plugin.write`; other capabilities remain unavailable until an explicit safe implementation exists.
 - Added dependency-free tests for plugin namespace isolation, persistence, JSON validation, quotas, deletion and tamper detection.
 - Next: validate this source batch in CI. Then connect authenticated lifecycle state to explicit manager enable/disable/start/stop controls, integrate runtime and permission broker, and provide a safe browser navigation snapshot. Keep plugins disabled until those paths are complete and device-validated.
+
+
+## CI runner permission correction — 2026-12-23
+
+- Run `51437062770` for `16ce05c4df7ece2a524ce23c2513fce56dced865` failed at the first command: `./scripts/test-address-resolver.sh: Permission denied` (exit 126). No tests or Android tasks ran.
+- Corrective action: preserve script content and restore executable Git mode `100755`.
+- Next: inspect new CI run; only diagnose/fix issues evidenced by its logs.

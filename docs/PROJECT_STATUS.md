@@ -129,3 +129,10 @@
 - [x] Added dependency-free tests for namespace isolation, persistence, JSON validation, quotas, deletion, and tamper detection.
 - [ ] Validate the storage batch in CI. The handler is not yet connected to plugin activation; all plugins remain disabled.
 - [ ] Add a browser navigation snapshot provider and connect the lifecycle store, manager controls, runtime, permission broker, and capability handler behind explicit user approval.
+
+
+### CI correction — executable test runner — 2026-12-23
+
+- The workflow for commit `16ce05c4df7ece2a524ce23c2513fce56dced865` failed before test execution because `scripts/test-address-resolver.sh` was committed without its executable bit (exit 126, permission denied).
+- This is a repository file-mode issue, not a test or application compile result.
+- Corrected the tracked mode to executable (`100755`) without changing its content. Awaiting rerun evidence.
