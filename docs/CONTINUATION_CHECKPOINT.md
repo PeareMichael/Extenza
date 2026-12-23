@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** 8a7ab02b172019a510e919a8bb9ff468c3ec2561  
-**Status:** Native Android browser prototype with isolated rendering adapter, shared navigation policy, tested URL resolver, HTTP security indicator, and explicit deny-by-default site capability handling; CI passed  
+**Latest source commit:** a1d48c28773a8151bc00badec059f7debc673b91  
+**Status:** Native Android browser with isolated rendering adapter, tested URL policy, safe site defaults, strict plugin package validator, and initial capability registry; CI passed  
 **Current phase:** Phase 1 — independent Android browser foundation
 
 ## Resume command
@@ -42,19 +42,24 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 
 ## Current work item
 
-The native Android browser has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java AddressInputResolver, and a shared HTTP(S) navigation policy. The resolver distinguishes search input from navigation, normalises IDNs, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK harness passes 44 assertions. The browser status line distinguishes HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning.
+The Android browser core has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java URL resolver, shared HTTP(S) navigation policy, visible HTTP security warning, and explicit deny-by-default policies for popups, file chooser, and site permissions.
 
-The WebView adapter now explicitly blocks popup windows, cancels file chooser requests, denies all WebView device permission requests, and denies geolocation prompts. Downloads remain disabled. These are deliberate deny-by-default policies until safe user-controlled flows are implemented. WebView remains provisional; the final rendering engine is not selected.
+The first plugin foundation is implemented:
+- StrictJsonParser rejects duplicate keys, malformed JSON, excessive nesting, too many values, oversized strings, invalid escapes, and invalid Unicode.
+- PluginPackageValidator validates the ZIP signature, manifest v1 schema, plugin/publisher IDs, stable semantic versions, runtime/API compatibility, declared capabilities/dependencies/files, exact archive inventory, and SHA-256 file hashes.
+- ZIP constraints: 20 MiB compressed archive, 50 MiB expanded total, 10 MiB per payload file, 256 entries, 64 KiB manifest, and maximum path depth of 8. Paths are ASCII-only, relative, and traversal/collision checked. Directory entries are rejected.
+- PluginCapabilityRegistry initially allows only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capabilities and unsupported versions are rejected.
+- Successful validation is structural only. Publisher signature verification, explicit trust UI, atomic installation, registry/lifecycle, permission broker, and isolated execution are not implemented. Validated packages remain untrusted and must never be activated.
 
-Latest implementation commit: 8a7ab02b172019a510e919a8bb9ff468c3ec2561. CI run 51419580539 passed all 44 resolver assertions, Android debug assembly, and lint.
+Latest implementation commit: a1d48c28773a8151bc00badec059f7debc673b91. CI run 51421477872 passed 44 URL assertions, 22 plugin validation/capability assertions, Android debug assembly, and lint.
 
 ## Next exact action
 
-1. Review the existing plugin security threat model and API contract against the implemented browser boundary.
-2. Implement the plugin foundation in safe layers: strict package/manifest validation, plugin registry/lifecycle model, capability registry, and a broker-enforced permission model.
-3. Keep plugin execution separate from arbitrary website content; do not expose WebView or Android internals to plugins.
-4. Continue browser core acceptance work for downloads, permission UX, accessibility, and recovery.
-5. Defer real-device and performance validation until the integrated acceptance gate; do not ask the user to test intermediate APKs.
+1. Implement a host-owned plugin grant model and permission broker that checks plugin identity, exact manifest declaration, capability version, scope, expiry, lifecycle state, and revocation on every operation.
+2. Keep grant persistence behind a fail-closed store interface; test unavailable/corrupt storage and revocation.
+3. Add an atomic app-private package installation and disabled-plugin registry only after package trust policy is defined.
+4. Do not implement plugin execution until the runtime isolation choice can enforce the broker boundary and resource limits.
+5. Continue browser core hardening; defer real-device testing until the integrated acceptance gate.
 
 ## Interruption protocol
 

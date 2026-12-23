@@ -1,7 +1,7 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Phase 0 engineering specification; not implemented or independently audited  
+**Status:** Design baseline; initial package validator and capability allowlist implemented; installer, broker, runtime, and independent audit not yet implemented  
 **Date:** 2026-12-23  
 **Branch:** main
 
@@ -19,6 +19,22 @@ Security objectives:
 7. Package tampering, path traversal, dependency confusion, downgrade, and interrupted updates are detected or contained.
 8. Permission prompts are host-owned, understandable, scoped, and revocable.
 9. Diagnostics avoid collecting page contents, credentials, or full browsing histories by default.
+
+## Implementation status — 2026-12-23
+
+The first structural package-validation layer is implemented in the Android Java source:
+
+- StrictJsonParser rejects duplicate object keys, malformed JSON, invalid escapes/Unicode, excessive nesting, excessive node counts, and oversized strings.
+- PluginPackageValidator accepts manifest version 1 and the initial extenza-js runtime API version 1 only.
+- It checks plugin/publisher IDs, stable semantic versions, API compatibility ranges, capability declarations, dependencies, entry path, exact payload inventory, and SHA-256 hashes.
+- ZIP bounds currently enforced: 20 MiB compressed archive, 50 MiB expanded total, 10 MiB per file, 256 entries, 64 KiB manifest, and path depth 8.
+- Package paths are ASCII-only and relative. Absolute paths, traversal segments, backslashes, colon, non-NFC paths, case-insensitive collisions, unexpected root paths, duplicate paths, and directory entries are rejected.
+- PluginCapabilityRegistry initially supports only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capability IDs and unsupported versions are rejected.
+- CI run 51421477872 passed 22 package/capability assertions, 44 URL assertions, Android debug assembly, and lint.
+- The validator does not verify publisher signatures, establish publisher identity, extract/install packages, persist registry state, or execute plugin code. A successful result explicitly reports publisher unverified and requires explicit user trust. Do not treat it as an install or execution approval.
+- The current validator package layout is manifest.json plus declared payload files under plugin/. Signature/integrity metadata is not implemented.
+
+Remaining security gates: publisher signing/trust and revocation, atomic app-private installation, dependency resolution, persistent plugin registry/lifecycle, host-owned permission broker, isolated runtime/resource controls, and full hostile-package/broker/isolation tests. The package validator is not independently audited.
 
 ## 2. Assets and impact
 
