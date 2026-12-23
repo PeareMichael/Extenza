@@ -24,6 +24,8 @@ public final class PluginSession {
     private final String pluginVersion;
     private final Map<String, Integer> declaredCapabilities;
     private final boolean publisherVerified;
+    private final PluginPackageValidator.Result signedPackage;
+    private final PluginPackageSignatureVerifier signatureVerifier;
     private final String entryPath;
     private final long entrySize;
     private final String entrySha256;
@@ -40,6 +42,10 @@ public final class PluginSession {
             throw new IllegalArgumentException("Explicit publisher trust is required");
         }
         publisherVerified = false;
+        signedPackage = null;
+        signatureVerifier = null;
+        signedPackage = validatedPackage;
+        signatureVerifier = verifier;
         pluginId = validatedPackage.getPluginId();
         pluginVersion = validatedPackage.getVersion();
         Map<String, Integer> declarations = new HashMap<>();
@@ -85,7 +91,13 @@ public final class PluginSession {
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
 
-    public boolean isPublisherVerified() { return publisherVerified; }
+    /** Rechecks the live trust pin so revocation stops subsequent host calls. */
+    public boolean isPublisherVerified() {
+        return publisherVerified && signedPackage != null && signatureVerifier != null
+                && signatureVerifier.verify(signedPackage).isVerified();
+    }
+
+    public String getEntryPath() { return entryPath; }
 
     boolean matchesSignedEntry(String source) {
         if (source == null || source.isEmpty()) return false;

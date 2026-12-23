@@ -232,7 +232,12 @@ public final class PluginJavaScriptRuntime {
         }
 
         void onMessage(Message message) {
-            if (closed.get() || message == null || message.getType() != Message.TYPE_STRING) return;
+            if (closed.get()) return;
+            if (!pluginSession.isPublisherVerified()) {
+                close();
+                return;
+            }
+            if (message == null || message.getType() != Message.TYPE_STRING) return;
             String raw;
             try { raw = message.getString(); }
             catch (RuntimeException exception) { return; }

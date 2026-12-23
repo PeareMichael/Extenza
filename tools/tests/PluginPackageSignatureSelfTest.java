@@ -70,20 +70,52 @@ public final class PluginPackageSignatureSelfTest {
             store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
             PluginSession verifiedSession = new PluginSession(valid, verifier, true);
             equal(true, verifiedSession.isPublisherVerified(), "session requires trusted signature");
-            PluginPackageStore trustedStore = new PluginPackageStore(
-                    new File(temp, "trusted"), validator);
+            File trustedRoot = new File(temp, "trusted");
+            PluginPackageStore trustedStore = new PluginPackageStore(trustedRoot, validator);
             PluginPackageStore.InstalledPlugin installed =
                     trustedStore.installTrusted(archive, verifier);
             equal("com.example.reading-tools", installed.getId(), "trusted package admitted");
             equal(false, installed.isEnabled(), "trusted installation still disabled");
-            equal(false, installed.isPublisherVerified(),
-                    "install record remains conservatively unverified pending runtime review");
+            equal(true, installed.isPublisherVerified(), "trusted install marked verified");
+
+            PluginPackageRegistry trustedRegistry =
+                    new PluginPackageRegistry(trustedRoot, validator, verifier);
+            PluginPackageRegistry.ScanResult recovered = trustedRegistry.scan();
+            equal(1, recovered.getInstalled().size(), "trusted package survives registry recovery");
+            equal(0, recovered.getIssues().size(), "trusted recovery has no issues");
+            PluginPackageRegistry.InstalledPackage recoveredPackage =
+                    recovered.getInstalled().get(0);
+            equal(true, recoveredPackage.isPublisherVerified(), "recovered signature remains trusted");
+            PluginSession recoveredSession =
+                    new PluginSession(recoveredPackage.getValidatedPackage(), verifier, true);
+            equal("plugin/main.js", recoveredSession.getEntryPath(), "signed entry path restored");
+            String source = new String(PluginPackageValidatorSelfTest.payload().get("plugin/main.js"),
+                    StandardCharsets.UTF_8);
+            equal(true, recoveredSession.matchesSignedEntry(source), "runtime source matches signed hash");
+            equal(false, recoveredSession.matchesSignedEntry(source + "//tampered"),
+                    "runtime source substitution rejected");
+
+            PluginPackageRegistry legacyRegistry = new PluginPackageRegistry(trustedRoot);
+            equal(0, legacyRegistry.scan().getInstalled().size(),
+                    "trusted package is not recovered without trust services");
+            trustedRegistry.uninstall(installed.getId());
+            equal(0, trustedRegistry.scan().getInstalled().size(),
+                    "verified disabled package can be uninstalled");
+            trustedStore.installTrusted(archive, verifier);
         } finally {
             deleteTree(temp);
         }
         equal(PluginPackageSignatureVerifier.Status.VERIFIED,
                 verifier.verify(valid).getStatus(), "enrolled key verifies signature");
         store.revoke("com.example", fingerprint, 2);
+        equal(false, verifiedSession.isPublisherVerified(),
+                "existing session observes publisher-key revocation");
+        PluginPackageRegistry revokedRegistry = new PluginPackageRegistry(
+                new File(temp, "trusted"), validator, verifier);
+        equal(0, revokedRegistry.scan().getInstalled().size(),
+                "revoked publisher package is not recovered");
+        equal(1, revokedRegistry.scan().getIssues().size(),
+                "revoked package is reported during recovery");
         assertions++;
         try {
             new PluginSession(valid, verifier, true);
