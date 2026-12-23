@@ -161,7 +161,7 @@ public final class FilePluginLifecycleStore implements PluginLifecycleStore {
 
     private void write(Map<String, LifecycleRecord> records) throws IOException {
         if (records.size() > MAX_RECORDS) throw new IOException("Lifecycle record limit exceeded");
-        StringBuilder body = new StringBuilder("EXTENZA-PLUGIN-LIFECYCLE-V1\\n");
+        StringBuilder body = new StringBuilder("EXTENZA-PLUGIN-LIFECYCLE-V1\n");
         for (LifecycleRecord record : new TreeMap<>(records).values()) {
             body.append(record.getPluginId()).append('|')
                     .append(record.getPluginVersion()).append('|')
@@ -173,8 +173,8 @@ public final class FilePluginLifecycleStore implements PluginLifecycleStore {
         byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
         byte[] mac = integrity.sign(payload);
         if (mac == null || mac.length != 32) throw new IOException("Lifecycle authenticator returned invalid MAC");
-        String envelope = "EXTENZA-PLUGIN-LIFECYCLE-ENVELOPE-1\\npayload="
-                + encode64(payload) + "\\nmac=" + encode64(mac) + "\\n";
+        String envelope = "EXTENZA-PLUGIN-LIFECYCLE-ENVELOPE-1\npayload="
+                + encode64(payload) + "\nmac=" + encode64(mac) + "\n";
         byte[] bytes = envelope.getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_STORE_BYTES) throw new IOException("Lifecycle store size limit exceeded");
         Path temporary = directory.resolve(".lifecycle-" + UUID.randomUUID() + ".tmp");
@@ -226,13 +226,13 @@ public final class FilePluginLifecycleStore implements PluginLifecycleStore {
 
     private String key(String id, String version) { return id + "|" + version; }
 
-    private String parseLong(String value) throws IOException {
+    private long parseLong(String value) throws IOException {
         try {
             if (value.isEmpty() || value.length() > 19
                     || value.length() > 1 && value.charAt(0) == '0') throw new NumberFormatException();
             long parsed = Long.parseLong(value);
             if (parsed < 0) throw new NumberFormatException();
-            return Long.toString(parsed);
+            return parsed;
         } catch (NumberFormatException exception) {
             throw new IOException("Lifecycle timestamp is invalid");
         }
