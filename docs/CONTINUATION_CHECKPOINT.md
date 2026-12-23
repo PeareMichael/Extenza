@@ -121,7 +121,7 @@ User confirmed that the first handoff must be both visually refined and ready to
 
 ## Latest branch build read-back — 2026-12-23
 
-- Latest branch head: `1e0f0521ba14f1b0e5da4368e74b9bcb68033ca0` on `feature/github-link-plugin-install`; PR #1 remains draft/open and unmerged; `main` remains unchanged.
+- Latest app-code commit covered by CI: `1e0f0521ba14f1b0e5da4368e74b9bcb68033ca0`. Latest branch head after this documentation-only checkpoint update: `e8651ad90a38a6e0eba3f6ba6444df4a5e560774`. PR #1 remains draft/open and unmerged; `main` remains unchanged.
 - Verified latest-head GitHub Actions run: [51450544418](https://github.com/PeareMichael/Extenza/actions/runs/51450544418), run #137, completed successfully. The single job completed dependency-free tests, Android debug assembly, lint, and debug artifact upload.
 - Latest artifact: `extenza-debug-apk`, ID `17711567460`, ZIP size 2,451,121 bytes, SHA-256 `4d27f1a787293bf3196855581df1a5645591ae1a1046f87efb1dc8465862da80`. Archive was downloaded and inspected; it contains `app-debug.apk` (2,487,924 bytes). This is a debug-signed install candidate only, not a final release or device-accepted build.
 - No physical Samsung Galaxy A14 acceptance has been performed. No production signing identity/keystore has been supplied or configured.
