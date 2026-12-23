@@ -3,8 +3,22 @@ name: Android prototype build
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'app/**'
+      - '**/*.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew*'
+      - 'gradle.properties'
   pull_request:
     branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'app/**'
+      - '**/*.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew*'
+      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:

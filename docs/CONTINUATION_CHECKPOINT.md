@@ -36,7 +36,7 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 - Workflow run 26: https://github.com/PeareMichael/Extenza/actions/runs/51413174677; job 158862420292 completed successfully. Both :app:assembleDebug and :app:lintDebug passed.
 - Uploaded debug artifact ID 17695354049 (extenza-debug-apk). Extracted APK SHA-256: 3ab2e299fefd189f14b56af69bc335471c315d2c400f2f5bd992907f618e2ab3.
 - Debug APK artifact was uploaded successfully and retrieved. No device installation, browser functional test, security test, or performance measurement is verified.
-- No Gradle wrapper is committed.
+- A Gradle 9.6.0 Wrapper is committed at `gradlew`, `gradlew.bat`, and `gradle/wrapper/`; its distribution SHA-256 is pinned and the Wrapper validation action passed in workflow run 51414992806.
 - The engine is not selected; WebView remains the provisional evaluation candidate.
 - The source is not release-ready. No dedicated rendering-engine adapter or clear insecure-HTTP indication is present, and URL parsing needs dedicated tests. Stop-loading control has now been added.
 
@@ -46,7 +46,7 @@ Verify and repair the existing Android prototype rather than recreating it. Keep
 
 ## Next exact action
 
-Add a pinned Gradle Wrapper and update CI to use it. Then install the debug APK on a real Android device and perform a smoke test of address/search, HTTP(S) loading, back/forward/reload/stop, TLS failure handling, and renderer recovery. Record exact device/OS/WebView provider and results. Do not claim device tests until performed.
+Install the current debug APK on a real Android device and perform a smoke test of address/search, HTTP(S) loading, back/forward/reload/stop, TLS failure handling, and renderer recovery. Record exact device/OS/WebView provider and results. Do not claim device tests until performed. In parallel after device smoke testing, add a dedicated rendering-engine adapter and URL/security tests before selecting WebView as final.
 
 ## Open decisions
 
@@ -72,3 +72,15 @@ Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read 
 - Verified resource-conservation rule remains present at docs/RESOURCE_CONSERVATION_RULE.md (blob 41c92c1046bb819e8c7d3874018891499eab7c7a).
 - No build or GitHub Actions run was triggered during recovery. No Android source changes were made.
 - Next action remains: add a pinned Gradle Wrapper and update CI to use it; then perform documented real-device smoke testing. Wrapper generation is not yet complete.
+
+
+## Verified continuation update — 2026-12-23
+
+- Gradle Wrapper added from the official Gradle v9.6.0 release source. Wrapper JAR validation passed using `gradle/actions/wrapper-validation@v4`.
+- `gradle/wrapper/gradle-wrapper.properties` pins `gradle-9.6.0-bin.zip` and the official SHA-256 checksum `bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01`.
+- Android CI now invokes `./gradlew --no-daemon :app:assembleDebug :app:lintDebug`.
+- Workflow run 51414992806 passed: Wrapper validation, Gradle setup, `:app:assembleDebug`, `:app:lintDebug`, and debug APK upload. Run: https://github.com/PeareMichael/Extenza/actions/runs/51414992806
+- Debug artifact `extenza-debug-apk`, artifact ID 17695459282, size 872,947 bytes, expires 2026-12-30. Artifact archive digest: `sha256:5f574c839959f394a54ce14f33c29ad459c1e50fd1c2015ea4ad040e904a6388`. This is the ZIP artifact digest, not the APK file hash.
+- Wrapper and CI commit: `433811e8da1c526ad073b25c2f002e83c417bc49`.
+- No real-device installation or browser functional/security/performance test has been performed.
+- Resource-conservation rule remains authoritative: docs-only changes should not trigger Android CI; build/test changes should be validated at meaningful gates.
