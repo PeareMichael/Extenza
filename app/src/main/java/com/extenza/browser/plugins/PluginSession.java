@@ -149,15 +149,15 @@ public final class PluginSession {
         if (state == State.DISABLED || state == State.STOPPED) state = State.ACTIVE;
     }
 
-    void disable() {
+    synchronized void disable() {
         state = State.DISABLED;
     }
 
-    void stop() {
+    synchronized void stop() {
         state = State.STOPPED;
     }
 
-    void quarantine() {
+    synchronized void quarantine() {
         state = State.QUARANTINED;
     }
 }
