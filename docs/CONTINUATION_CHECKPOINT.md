@@ -196,3 +196,12 @@ User confirmed that the first handoff must be both visually refined and ready to
 - No app source was changed in this continuation and no new CI run was triggered. The last app-source commit remains `a8d4a5c1e0df0275983ab006906e8355a0e63df9`, whose CI run `51451091344` passed. Latest branch head after documentation updates: `a8051e93354476c5e3db1ce45a4da38bebeb0279`.
 - Still open: Samsung Galaxy A14 real-device acceptance, plugin end-to-end UI flow on that device, Keystore persistence/behaviour, and user-controlled production signing followed by signed APK verification. No final release APK exists yet.
 - PR #1 remains draft, open and unmerged. Keep `main` unchanged until review/approval.
+
+
+## Plugin authoring workflow decision — 2026-12-23
+
+- Accepted workflow: develop plugin source collaboratively in ChatGPT; keep each plugin's source in its own GitHub repository; publish the EXTENZA-signed ZIP as a GitHub Release asset; install through EXTENZA's GitHub-link installer.
+- ChatGPT is the collaborative authoring workspace, not a signing authority. Private keys and keystore passwords remain under the user's/publisher's control and must never be committed or pasted into chat.
+- EXTENZA retains explicit publisher fingerprint trust and per-capability permission review. No silent trust, auto-install, auto-activation, or automatic permission grants.
+- Added docs/PLUGIN_AUTHORING_WORKFLOW.md and linked it from README.
+- This records the intended ecosystem workflow; it does not claim plugins are automatically created, signed, published, or tested by ChatGPT.
