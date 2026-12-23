@@ -222,3 +222,14 @@ The dated checklist sections below record earlier intermediate development state
 - [ ] Physical-device acceptance and Android Keystore invalidation tests.
 - [ ] Production release signing/package after acceptance.
 - [ ] Minimal Admin, Testing & Diagnostics sample-plugin skeleton and developer handoff workflow.
+
+
+### Admin Diagnostics sample-plugin framework — 2026-12-23
+
+- [x] Dedicated repository located and access verified: https://github.com/PeareMichael/-Adim-diagnostics-plugin.
+- [x] Read back README, manifest, isolated JavaScript entry point, and UI placeholder.
+- [x] Manifest payload inventory integrity verified independently: declared byte sizes and SHA-256 hashes match both sample payload files.
+- [x] Confirmed minimal skeleton only; no full diagnostics suite, privileged bridge, telemetry, or fabricated signing material.
+- [ ] Formal lifecycle callback dispatch and trusted host-rendered plugin UI contribution are not yet supported by EXTENZA host.
+- [ ] Developer package/signing workflow and trusted sample package validation remain.
+- [ ] Physical-device browser acceptance and Android Keystore behavior remain unverified.
