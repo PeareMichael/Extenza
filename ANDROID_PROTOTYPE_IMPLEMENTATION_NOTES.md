@@ -1,3 +1,11 @@
+
+## GitHub release downloader hardening — CI accepted — 2026-12-23
+
+- GitHubReleasePackageDownloader disables automatic HTTP redirects and follows a maximum of five hops manually.
+- Each destination is checked before connection: HTTPS only; GitHub, api.github.com, release-assets.githubusercontent.com, objects.githubusercontent.com, or GitHubusercontent subdomains; no user-info, non-standard port, or fragment.
+- GitHubHttpsRedirectPolicySelfTest adds 19 dependency-free assertions covering trusted destinations, spoofed hosts, scheme and authority tricks, and relative/absolute redirects.
+- CI run 51453110317 (#151) passed the complete dependency-free suite, Android debug assembly, lint, and APK artifact upload on source commit 3f08b600646104914b47be2cb54fbcafa634798b.
+- Artifact ext​enza-debug-apk ID 17712862377, ZIP SHA-256 65f980bb7be51d6dfdbae50e877859121bd31ca1bc6b6ec6d498ed48df298bf2. This is a debug candidate only, not final release evidence.
 # EXTENZA — Android Browser Implementation and Verification Notes
 
 **Status:** Native Android browser prototype implemented; automated build and static/unit validation passing. Physical-device and production-release acceptance remain open.
