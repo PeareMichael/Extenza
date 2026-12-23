@@ -264,11 +264,10 @@ User confirmed that the first handoff must be both visually refined and ready to
 - [x] Plugin runtime and lifecycle foundations
 - [ ] Final plugin integration diagnostics — **deferred until after APK delivery**
 
-## Production APK release
+## Personal APK build and delivery
 - [ ] Final source and security review
 - [ ] Release build configuration
-- [ ] Production signing identity setup
-- [ ] Build production APK
+- [ ] Build the complete personal-use APK with a locally generated signing key
 - [ ] Verify APK signature and integrity
 - [ ] Deliver download link
 
@@ -283,11 +282,11 @@ User confirmed that the first handoff must be both visually refined and ready to
 
 ## Continuation rules
 - This is the exact user-approved checklist and sequence. Preserve its headings, order, and wording; update completion only when supported by evidence.
-- The immediate deliverable is a directly downloadable and installable production-signed Android APK. Google Play Store readiness is explicitly out of scope for this milestone.
+- The immediate deliverable is a directly downloadable and installable full personal-use Android APK. Sign it locally with a generated personal-use key; no permanent production signing identity or public release setup is required. Retain that key securely if future in-place app updates are wanted. Google Play Store readiness is explicitly out of scope.
 - The existing GitHub-link plugin installation capability is included in the delivered app. Do not silently install or trust plugins; publisher trust and permission decisions remain explicit.
 - Do not delay APK delivery for Admin Diagnostics or plugin integration diagnostics. Perform those after the user receives the APK.
 - Do not give the user a debug APK as the final deliverable.
-- Never commit production keystores, passwords, or signing secrets. Use a signing identity controlled by the user.
+- Never commit keystores, passwords, or signing secrets. The personal-use APK can be signed with a locally generated key; keep the key private and retain it for future updates.
 - Last verified source checkpoint: `feature/github-link-plugin-install` at `e25d1722b9fbe39ce6a9e06ead86c3a349b47d46`; CI run #170 passed dependency-free tests, Android debug assembly, lint, and artifact upload. This is not production-signing or device-acceptance evidence.
 - PR #1 remains draft/open/unmerged; `main` remains unchanged.
 
