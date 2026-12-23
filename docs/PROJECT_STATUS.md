@@ -1,3 +1,14 @@
+## GitHub-link installer implementation — 2026-12-23
+
+- Feature branch: feature/github-link-plugin-install; draft PR: https://github.com/PeareMichael/Extenza/pull/1.
+- Added Plugins → Install from GitHub link. It accepts a public repository URL (latest release), a tagged/latest release URL, or a direct GitHub release asset URL.
+- The installer downloads only .zip release assets, enforces HTTPS and a 20 MiB compressed-size ceiling, uses bounded timeouts, and rejects redirects outside GitHub's trusted HTTPS asset hosts.
+- Downloaded packages enter the existing signed-package validation and publisher fingerprint review flow. They remain disabled until the user explicitly reviews and saves permissions. No silent publisher trust or execution.
+- Public GitHub repositories only. Private-repository authentication and automatic updates are not part of this change.
+- README now documents the supported links and release-asset format.
+- Validation is still pending: the GitHub Actions check-run endpoint currently reports zero checks for the feature commit. No successful build/test/lint result has been observed for this branch yet.
+- Still required before final handoff: successful CI build/test/lint, end-to-end sample plugin build/sign/install/trust/permission/run/stop/uninstall, target-device browser and plugin-runtime acceptance, and final APK production/verification. Do not mark finished or claim a release APK until these pass.
+
 # EXTENZA — Project Status
 
 **Last updated:** 2026-12-23
