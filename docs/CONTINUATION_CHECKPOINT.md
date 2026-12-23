@@ -218,3 +218,14 @@ User confirmed that the first handoff must be both visually refined and ready to
 - PR #1 remains draft/open/unmerged; main remains unchanged.
 
 **Next exact action:** continue source-level review of package install/trust and capability dispatch failure paths, adding focused regression coverage where useful. Then complete the target-device browser and plugin acceptance sequence. PR #1 remains draft/open/unmerged; main remains unchanged.
+
+
+## Publisher first-use review UX — validation pending — 2026-12-23
+
+- Source commits: 3329ccc97b6e24edea31b91fcf7d794ce6cf6224 and 85ecd48592e3409aae2008dd7fed6beb8be7bc74.
+- First-use publisher trust review now displays plugin ID, package identity, valid-signature/untrusted-key status, and every requested capability with its host purpose, risk classification, and publisher-provided reason before the user trusts the key.
+- The review is scrollable for longer capability lists. The zero-capability status now accurately explains that the plugin remains disabled until the user explicitly chooses Enable & run.
+- Read-back confirmed the updated PluginManagerActivity source on feature/github-link-plugin-install.
+- CI run #165 (51456289482) passed the prior shutdown-race source batch at 2bec8f7f72a199a2c5393db1b7b07b979593dbde. No matching workflow run has yet been returned for the later publisher-review UI commits; do not treat those later changes as CI-accepted until verified.
+
+**Next exact action:** obtain a successful CI run for latest source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74; then continue source review and device acceptance. PR #1 remains draft/open/unmerged; main remains unchanged.
