@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Native handler for the initial plugin storage API; unknown capabilities fail closed. */
+/** Native handler for bounded browser-navigation and plugin-scoped storage capabilities. */
 public final class PluginHostCapabilityHandler
         implements PluginJavaScriptRuntime.CapabilityHandler {
     private final PluginNamespaceStore storage;
@@ -29,8 +29,9 @@ public final class PluginHostCapabilityHandler
     public void handle(PluginSession session, String capabilityId,
                        Map<String, Object> payload,
                        PluginJavaScriptRuntime.CapabilityResultCallback callback) {
-        if (session == null || !session.isActive() || callback == null) {
-            if (callback != null) callback.onError("invalid-session");
+        if (session == null || !session.isActive() || !session.isPublisherVerified()
+                || callback == null) {
+            if (callback != null) callback.onError("inactive-or-untrusted-session");
             return;
         }
         try {

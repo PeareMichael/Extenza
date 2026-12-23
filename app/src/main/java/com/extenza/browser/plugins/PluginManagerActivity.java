@@ -471,6 +471,13 @@ public final class PluginManagerActivity extends Activity {
         }
         String key = runtimeKey(item);
         if (isRuntimeActive(item) || !PENDING_STARTS.add(key)) return;
+        for (String pending : PENDING_STARTS) {
+            if (!pending.equals(key)) {
+                PENDING_STARTS.remove(key);
+                showStatus("Only one plugin runtime can start at a time.", true);
+                return;
+            }
+        }
         for (Map.Entry<String, PluginJavaScriptRuntime.RuntimeSession> active
                 : ACTIVE_SESSIONS.entrySet()) {
             if (!active.getValue().isClosed() && !active.getKey().equals(key)) {
@@ -561,11 +568,23 @@ public final class PluginManagerActivity extends Activity {
                 || !Files.isRegularFile(entry)) {
             throw new IOException("Signed plugin entry path is unsafe");
         }
-        long size = Files.size(entry);
+        Path realBase = base.toRealPath();
+        Path realEntry = entry.toRealPath();
+        if (!realEntry.startsWith(realBase)) {
+            throw new IOException("Signed plugin entry resolved outside its package");
+        }
+        Path cursor = realBase;
+        for (Path segment : realBase.relativize(realEntry)) {
+            cursor = cursor.resolve(segment);
+            if (Files.isSymbolicLink(cursor)) {
+                throw new IOException("Signed plugin entry contains a symbolic link");
+            }
+        }
+        long size = Files.size(realEntry);
         if (size < 1 || size > 512L * 1024L) {
             throw new IOException("Signed plugin entry exceeds runtime limit");
         }
-        byte[] bytes = Files.readAllBytes(entry);
+        byte[] bytes = Files.readAllBytes(realEntry);
         try {
             return StandardCharsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
@@ -609,6 +628,14 @@ public final class PluginManagerActivity extends Activity {
         }
     }
 
+    private void stopAllRuntimeSessions() {
+        PENDING_STARTS.clear();
+        for (PluginJavaScriptRuntime.RuntimeSession runtime : ACTIVE_SESSIONS.values()) {
+            if (runtime != null) runtime.close();
+        }
+        ACTIVE_SESSIONS.clear();
+    }
+
     private void confirmPublisherRevocation(PluginPackageRegistry.InstalledPackage item) {
         PluginPackageValidator.Result validated = item.getValidatedPackage();
         new AlertDialog.Builder(this)
@@ -618,10 +645,12 @@ public final class PluginManagerActivity extends Activity {
                         + ". All packages signed by this key will fail trusted recovery and cannot start.")
                 .setPositiveButton("Revoke key", (dialog, which) -> IO.execute(() -> {
                     try {
-                        stopRuntimeForPlugin(item.getId());
-                        lifecycleStore.removeAllForPlugin(item.getId());
+                        stopAllRuntimeSessions();
+                        long revokedAt = System.currentTimeMillis();
+                        lifecycleStore.disableAllForPublisher(
+                                validated.getPublisherKeyFingerprint(), revokedAt);
                         publisherTrust.revoke(validated.getPublisherId(),
-                                validated.getPublisherKeyFingerprint(), System.currentTimeMillis());
+                                validated.getPublisherKeyFingerprint(), revokedAt);
                         runOnUiThread(() -> {
                             showStatus("Publisher key revoked. Signed packages are quarantined.", true);
                             refresh();

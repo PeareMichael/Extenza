@@ -23,6 +23,7 @@ public final class FilePluginLifecycleStoreSelfTest {
         persistsEnablementAndBindsPackageIdentity();
         disablePersistsAndCannotMoveTimestampBackwards();
         uninstallRemovesAllVersionsOnlyForTargetPlugin();
+        publisherRevocationDisablesEveryMatchingPlugin();
         invalidIdentitiesAreRejected();
         corruptAuthenticationFailsClosed();
         changedAuthenticationKeyFailsClosed();
@@ -87,6 +88,32 @@ public final class FilePluginLifecycleStoreSelfTest {
                     "com.example.other", "1.2.0", FINGERPRINT, ARCHIVE_HASH);
             equal(true, other != null && other.isEnabled(),
                     "unrelated plugin preserved");
+        } finally { deleteTree(directory); }
+    }
+
+    private static void publisherRevocationDisablesEveryMatchingPlugin() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-lifecycle-revoke-");
+        try {
+            FilePluginLifecycleStore lifecycle = store(directory, AUTH);
+            lifecycle.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
+            lifecycle.setEnabled("com.example.writer", "2.0.0",
+                    FINGERPRINT, repeat('c', 64), true, NOW + 1);
+            lifecycle.setEnabled("com.example.other", "1.0.0",
+                    repeat('d', 64), repeat('e', 64), true, NOW + 2);
+            lifecycle.disableAllForPublisher(FINGERPRINT, NOW + 3);
+            PluginLifecycleStore.LifecycleRecord reader = lifecycle.find(
+                    "com.example.reader", "1.2.0", FINGERPRINT, ARCHIVE_HASH);
+            PluginLifecycleStore.LifecycleRecord writer = lifecycle.find(
+                    "com.example.writer", "2.0.0", FINGERPRINT, repeat('c', 64));
+            PluginLifecycleStore.LifecycleRecord other = lifecycle.find(
+                    "com.example.other", "1.0.0", repeat('d', 64), repeat('e', 64));
+            equal(true, reader != null && !reader.isEnabled(),
+                    "revocation disables first publisher package");
+            equal(true, writer != null && !writer.isEnabled(),
+                    "revocation disables second publisher package");
+            equal(true, other != null && other.isEnabled(),
+                    "revocation preserves unrelated publisher package");
         } finally { deleteTree(directory); }
     }
 

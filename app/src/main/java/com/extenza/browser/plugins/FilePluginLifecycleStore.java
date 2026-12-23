@@ -99,6 +99,34 @@ public final class FilePluginLifecycleStore implements PluginLifecycleStore {
         });
     }
 
+    @Override public void disableAllForPublisher(String publisherFingerprint,
+                                                   long changedAtEpochMillis) throws IOException {
+        if (publisherFingerprint == null || !HASH.matcher(publisherFingerprint).matches()
+                || changedAtEpochMillis <= 0) {
+            throw new IOException("Publisher lifecycle identity or timestamp is invalid");
+        }
+        withLock(() -> {
+            Map<String, LifecycleRecord> records = load();
+            boolean changed = false;
+            for (Map.Entry<String, LifecycleRecord> entry
+                    : new java.util.ArrayList<>(records.entrySet())) {
+                LifecycleRecord record = entry.getValue();
+                if (publisherFingerprint.equals(record.getPublisherFingerprint())
+                        && record.isEnabled()) {
+                    if (changedAtEpochMillis < record.getChangedAtEpochMillis()) {
+                        throw new IOException("Lifecycle timestamp cannot move backwards");
+                    }
+                    records.put(entry.getKey(), new LifecycleRecord(record.getPluginId(),
+                            record.getPluginVersion(), record.getPublisherFingerprint(),
+                            record.getArchiveSha256(), false, changedAtEpochMillis));
+                    changed = true;
+                }
+            }
+            if (changed) write(records);
+            return null;
+        });
+    }
+
     @Override public void removeAllForPlugin(String pluginId) throws IOException {
         if (pluginId == null || !ID.matcher(pluginId).matches()) {
             throw new IOException("Plugin ID is invalid");

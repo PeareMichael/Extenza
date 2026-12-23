@@ -14,6 +14,8 @@ public interface PluginLifecycleStore {
     void remove(String pluginId, String pluginVersion) throws IOException;
 
     void removeAllForPlugin(String pluginId) throws IOException;
+    void disableAllForPublisher(String publisherFingerprint, long changedAtEpochMillis)
+            throws IOException;
 
     final class LifecycleRecord {
         private final String pluginId, pluginVersion, publisherFingerprint, archiveSha256;
