@@ -28,7 +28,7 @@ The current implementation includes:
 
 Only one plugin runtime is active at a time. A plugin must have a valid publisher signature and reviewed capability decisions before it can be started. Denied capabilities remain unavailable.
 
-**Current completion gate:** physical-device browser acceptance, Android Keystore behavior, and production release packaging. Plugin UI contributions, developer tooling, sample-plugin packaging, and distribution are deferred until the standalone browser is accepted.
+**Current completion gate:** deliver a refined, installable Android browser that is ready for plugin development and plugin installation from day one. This includes a consistent polished browser and Plugins manager UI, secure signed-package import/build, publisher trust and revocation, per-plugin permissions, isolated runtime, a documented and implemented host-rendered plugin UI contract, and a working sample plugin. Physical-device acceptance, Android Keystore behavior, and production release packaging must also pass before final handoff.
 
 ## Build
 
