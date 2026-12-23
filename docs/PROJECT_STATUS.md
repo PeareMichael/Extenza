@@ -286,3 +286,13 @@ The dated checklist sections below record earlier intermediate development state
 - Latest documentation checkpoint commit: `8fe9d19d076e9fae108af23dcd6190674e363791`; checkpoint was read back and verified.
 - Draft PR #1 remains open/unmerged. The feature branch is the only target for current work; main is unchanged.
 - Remaining release gates: plugin lifecycle acceptance on a real Android device, browser/device security and usability acceptance, Android Keystore validation, and production signing with a user-controlled keystore. No release APK is available yet.
+
+
+### Plugin authoring workflow — accepted 2026-12-23
+
+- [x] Record ChatGPT as the collaborative plugin authoring workspace.
+- [x] Keep each plugin's source in its own GitHub repository.
+- [x] Distribute installable signed ZIPs as public GitHub Release assets.
+- [x] Install through EXTENZA's GitHub-link flow, with explicit publisher trust and capability decisions.
+- [x] Documented in docs/PLUGIN_AUTHORING_WORKFLOW.md and linked from README.
+- [ ] Keep the workflow aligned with future host API versions and verify each plugin's repository, tests, signature and release evidence independently.
