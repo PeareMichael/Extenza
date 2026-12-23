@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23
 **Branch:** main
-**Latest browser implementation commit:** 19549a01b373200559bb3095008198f6a01d5bcf
+**Latest browser implementation commit:** 7a08eed73dc39d3faef14cb95ada6f8c11ff26fe
 **Current focus:** Phase 1 — standalone Android browser completion and acceptance
-**Overall status:** Browser features, visual identity, and core plugin security/runtime foundations are implemented. CI run 51442305107 passed tests, debug APK assembly, lint, and artifact upload. Physical-device acceptance, Android Keystore invalidation checks, and production release packaging remain. Sample-plugin development, Plugin Store, catalogue, and marketplace work are deliberately paused until the browser is accepted.
+**Overall status:** Browser features, visual identity, and core plugin security/runtime foundations are implemented. CI run 51444465192 passed tests, debug APK assembly, lint, and artifact upload. The refined debug APK is saved to `/EXTENZA/EXTENZA-0.1.0-debug.apk`. Physical-device acceptance, Android Keystore invalidation checks, and production release packaging remain. Sample-plugin development, Plugin Store, catalogue, and marketplace work are deliberately paused until the browser is accepted.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are retained as development history.
 
 ## Verified progress
@@ -209,3 +209,16 @@ The dated checklist sections below record earlier intermediate development state
 - [x] Refined native browser screen styling and Android theme palette committed to `main` (source: `41a56c08824a56ee0dd3be8cae339426a9a5e549`; theme: `19549a01b373200559bb3095008198f6a01d5bcf`).
 - [ ] Confirm CI build and lint on the latest theme commit.
 - [ ] Confirm actual appearance, touch targets, and WebView layout on the target Android device.
+
+
+## Refined browser APK handoff — 2026-12-23
+
+- [x] Refined professional/futuristic native Android browser appearance committed.
+- [x] Corrected API 26 theme lint compatibility without raising minimum Android version.
+- [x] CI run 51444465192 passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload on commit 7a08eed73dc39d3faef14cb95ada6f8c11ff26fe.
+- [x] APK artifact 17707779315 downloaded and archive integrity verified.
+- [x] Extracted APK size 2,480,536 bytes; SHA-256 22761461427152ce9b88ff7dc941a7c179713aa08bc46a6d8a081c65e5ccb468.
+- [x] Persistent Library copy verified at /EXTENZA/EXTENZA-0.1.0-debug.apk.
+- [ ] Physical-device acceptance and Android Keystore invalidation tests.
+- [ ] Production release signing/package after acceptance.
+- [ ] Minimal Admin, Testing & Diagnostics sample-plugin skeleton and developer handoff workflow.
