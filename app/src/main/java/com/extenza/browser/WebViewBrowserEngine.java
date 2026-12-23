@@ -172,7 +172,8 @@ public final class WebViewBrowserEngine implements BrowserEngine {
             }
         });
         view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
-                listener.onDownloadRequested());
+                listener.onDownloadRequested(url, userAgent, contentDisposition,
+                        mimeType, contentLength));
         return view;
     }
 }

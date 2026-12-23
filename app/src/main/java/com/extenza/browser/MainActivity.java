@@ -2,6 +2,11 @@ package com.extenza.browser;
 
 import android.app.Activity;
 import android.content.Context;
+import android.app.DownloadManager;
+import android.net.Uri;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -185,10 +190,9 @@ public final class MainActivity extends Activity {
             }
 
             @Override
-            public void onDownloadRequested() {
-                Toast.makeText(MainActivity.this,
-                        "Downloads are not enabled in this version",
-                        Toast.LENGTH_SHORT).show();
+            public void onDownloadRequested(String url, String userAgent,
+                    String contentDisposition, String mimeType, long contentLength) {
+                enqueueDownload(url, userAgent, contentDisposition, mimeType);
             }
 
             @Override
@@ -278,6 +282,50 @@ public final class MainActivity extends Activity {
         addressInput.setText(url);
         showTransportStatus(url, "Loading");
         browserEngine.loadUrl(url);
+    }
+
+    private void enqueueDownload(String rawUrl, String userAgent,
+                                  String contentDisposition, String mimeType) {
+        final Uri uri;
+        try {
+            uri = Uri.parse(rawUrl);
+        } catch (RuntimeException exception) {
+            Toast.makeText(this, "Download address is invalid", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String scheme = uri.getScheme();
+        if (uri.getHost() == null || scheme == null
+                || (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme))) {
+            Toast.makeText(this, "Only HTTP and HTTPS downloads are supported",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            String filename = URLUtil.guessFileName(rawUrl, contentDisposition, mimeType);
+            if (filename == null || filename.trim().isEmpty()) filename = "download";
+            filename = filename.replace('/', '_').replace('\\', '_').replaceAll("\\p{Cntrl}", "_");
+            if (filename.length() > 120) filename = filename.substring(0, 120);
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle(filename);
+            request.setDescription("Downloading with EXTENZA");
+            request.setNotificationVisibility(
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            if (mimeType != null && !mimeType.trim().isEmpty()) request.setMimeType(mimeType);
+            if (userAgent != null && !userAgent.trim().isEmpty()) {
+                request.addRequestHeader("User-Agent", userAgent);
+            }
+            String cookie = CookieManager.getInstance().getCookie(rawUrl);
+            if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service unavailable");
+            manager.enqueue(request);
+            Toast.makeText(this, "Download started · " + filename, Toast.LENGTH_SHORT).show();
+        } catch (RuntimeException exception) {
+            Toast.makeText(this, "Could not start download", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void recoverFromRendererExit() {

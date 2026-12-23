@@ -16,7 +16,8 @@ public interface BrowserEngine {
         void onMainFrameError();
         void onTlsError();
         void onRendererGone();
-        void onDownloadRequested();
+        void onDownloadRequested(String url, String userAgent, String contentDisposition,
+                                String mimeType, long contentLength);
         void onPopupBlocked(boolean userInitiated);
         void onFileChooserRequested();
     }
