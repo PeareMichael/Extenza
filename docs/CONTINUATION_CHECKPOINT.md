@@ -143,4 +143,18 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 5. Complete remaining browser security/functional acceptance, release signing, and final release APK.
 
 Resume with `/continue`. Do not enable plugin execution before the trust UI, permission UI, registry/runtime integration, and end-to-end acceptance are complete.
-\n\n## Latest publisher-key signature model — 2026-12-23\n\n- Signed plugin manifests now carry the publisher's X.509 P-256 public key. The verifier checks that its SHA-256 fingerprint matches the declared fingerprint, validates the curve, and verifies the package signature before returning UNKNOWN_KEY for a valid but unenrolled publisher. Existing trust pins must match the embedded key; revoked and inactive keys fail closed.\n- Native import UI is being integrated against this model: unknown-key first-use review will show the exact fingerprint and warn that embedded key material alone does not prove publisher identity. User confirmation is required before pin enrollment.\n
+
+
+## Latest publisher-key signature model — 2026-12-23
+
+- Signed plugin manifests now carry the publisher's X.509 P-256 public key. The verifier checks that its SHA-256 fingerprint matches the declared fingerprint, validates the curve, and verifies the package signature before returning UNKNOWN_KEY for a valid but unenrolled publisher. Existing trust pins must match the embedded key; revoked and inactive keys fail closed.
+- Native import UI is being integrated against this model: unknown-key first-use review will show the exact fingerprint and warn that embedded key material alone does not prove publisher identity. User confirmation is required before pin enrollment.
+
+
+## Native import UI integration update — 2026-12-23
+
+- Source commit `9e42d6b98319f90aebc8084fb6deacb2ef9e7cea` adds an Android document-picker import action, 20 MiB bounded archive copy, strict validation, signed-package verification, and first-use trust confirmation using the embedded P-256 public key and exact SHA-256 fingerprint.
+- Trust review warns that an embedded key is not proof of publisher identity. Explicit confirmation is required before the key is enrolled in the Android Keystore-backed trust store.
+- Successfully imported packages remain disabled. Capability grants, package management, and runtime activation are not yet implemented.
+- CI run `51435513242` is queued for this source commit; verify it before further source changes.
+- Next exact action: inspect CI run `51435513242`; correct only confirmed failures, then implement permission grant/revoke and installed-plugin management.
