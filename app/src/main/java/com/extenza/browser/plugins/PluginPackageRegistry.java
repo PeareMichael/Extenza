@@ -56,7 +56,7 @@ public final class PluginPackageRegistry {
   int count=integer(m.get("fileCount"));long expanded=number(m.get("expandedBytes"));
   if(count<1||count>PluginPackageValidator.MAX_ENTRIES||expanded<0||expanded>PluginPackageValidator.MAX_TOTAL_EXPANDED_BYTES)throw new IOException("Inventory bounds invalid");
   Map<String,Entry> expected=new HashMap<>();long sum=0;
-  for(int i=0;i<count;i++){String[] a=required(m,"file."+i).split("\\\\|",-1);if(a.length!=3)throw new IOException("Malformed inventory entry");
+  for(int i=0;i<count;i++){String[] a=required(m,"file."+i).split("\\|",-1);if(a.length!=3)throw new IOException("Malformed inventory entry");
    String path=decode(a[0]);long size=number(a[1]);if(!safePath(path)||size<0||size>PluginPackageValidator.MAX_FILE_BYTES||!HASH.matcher(a[2]).matches()||expected.put(path,new Entry(size,a[2]))!=null)throw new IOException("Invalid inventory entry");sum+=size;
   }
   if(m.size()!=11+count||sum!=expanded||!expected.containsKey(entry))throw new IOException("Inventory totals/fields mismatch");
@@ -68,7 +68,7 @@ public final class PluginPackageRegistry {
   if(!actual.equals(expected.keySet()))throw new IOException("Unexpected package files");
   return new InstalledPackage(id,version,name,publisher,publisherName,entry,count,expanded,dir.toFile());
  }
- private boolean safePath(String s){if(s==null||!s.startsWith("plugin/")||s.startsWith("/")||s.contains("\\\\")||s.contains(":"))return false;String[] p=s.split("/",-1);if(p.length<2||p.length>8)return false;for(String x:p){if(x.isEmpty()||x.equals(".")||x.equals(".."))return false;for(char c:x.toCharArray())if(!(c>='a'&&c<='z')&&!(c>='A'&&c<='Z')&&!(c>='0'&&c<='9')&&c!='.'&&c!='_'&&c!='-')return false;}return true;}
+ private boolean safePath(String s){if(s==null||!s.startsWith("plugin/")||s.startsWith("/")||s.contains("\\")||s.contains(":"))return false;String[] p=s.split("/",-1);if(p.length<2||p.length>8)return false;for(String x:p){if(x.isEmpty()||x.equals(".")||x.equals(".."))return false;for(char c:x.toCharArray())if(!(c>='a'&&c<='z')&&!(c>='A'&&c<='Z')&&!(c>='0'&&c<='9')&&c!='.'&&c!='_'&&c!='-')return false;}return true;}
  private boolean safeFile(Path base,Path file)throws IOException{Path p=base;for(Path part:base.relativize(file)){p=p.resolve(part);if(Files.isSymbolicLink(p))return false;}return Files.isRegularFile(file);}
  private String decode(String s)throws IOException{if(s==null)throw new IOException("Missing record field");try{return new String(Base64.getUrlDecoder().decode(s),StandardCharsets.UTF_8);}catch(IllegalArgumentException e){throw new IOException("Bad record encoding");}}
  private String required(Map<String,String> m,String k)throws IOException{String s=m.get(k);if(s==null)throw new IOException("Missing "+k);return s;}

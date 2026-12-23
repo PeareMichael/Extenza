@@ -38,8 +38,9 @@ public final class PluginPackageStoreSelfTest {
             registry.uninstall(installed.getId());
             equal(0, registry.scan().getInstalled().size(), "verified package uninstalls");
             installed = store.install(archive);
-            Files.write(new File(installed.getDirectory(), "plugin/main.js").toPath(),
-                    "tampered".getBytes(StandardCharsets.UTF_8));
+            File tamperedEntry = new File(installed.getDirectory(), "plugin/main.js");
+            tamperedEntry.setWritable(true, true);
+            Files.write(tamperedEntry.toPath(), "tampered".getBytes(StandardCharsets.UTF_8));
             equal(0, registry.scan().getInstalled().size(), "tampered package is not recovered");
             equal(1, registry.scan().getIssues().size(), "tampered package is reported");
             assertions++;
