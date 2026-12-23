@@ -1,4 +1,16 @@
 
+## GitHub release redirect hardening — CI accepted (2026-12-23)
+
+- Implemented manual, bounded HTTPS redirect handling in GitHubReleasePackageDownloader. Automatic redirect following is disabled; each redirect destination is checked before connecting against the explicit GitHub release/API asset host allowlist and GitHubusercontent subdomains. The chain is limited to five hops.
+- Rejected HTTP destinations, untrusted lookalike domains, user-info, non-standard ports, fragments, malformed locations, and excessive redirects.
+- Added GitHubHttpsRedirectPolicy and 19 dependency-free regression assertions; wired them into scripts/test-address-resolver.sh.
+- CI run 51453110317 (#151) passed on app-source commit 3f08b600646104914b47be2cb54fbcafa634798b: all dependency-free self-tests (including all 19 redirect-policy assertions), :app:assembleDebug, :app:lintDebug, and debug APK artifact upload.
+- Artifact ext​enza-debug-apk ID 17712862377, ZIP size 2,451,541 bytes, SHA-256 65f980bb7be51d6dfdbae50e877859121bd31ca1bc6b6ec6d498ed48df298bf2. This is a CI debug candidate only; it is not a production-signed release or physical-device-accepted build.
+- CI initially caught one stale call to the removed redirect validator; the call was removed and the corrected source passed run #151. The failed run was not treated as acceptance.
+- PR #1 remains draft/open/unmerged; main remains unchanged.
+
+**Next exact action:** continue implementation of the host/sample lifecycle and developer package workflow, then complete target-device browser/plugin/Keystore acceptance. Production signing and final APK remain gated on user-controlled signing material and acceptance evidence.
+
 ## GitHub release redirect hardening — 2026-12-23
 
 - Added a strict HTTPS destination policy for public GitHub release downloads. Every URL in the redirect chain is checked before a request is made; only GitHub's explicit release/API asset hosts and GitHubusercontent subdomains are accepted.
