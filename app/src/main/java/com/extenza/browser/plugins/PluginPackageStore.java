@@ -189,7 +189,7 @@ public final class PluginPackageStore {
                 .append("name64=").append(encodeRecordValue(result.getName())).append('\n')
                 .append("publisherName64=").append(encodeRecordValue(result.getPublisherName())).append('\n')
                 .append("entry64=").append(encodeRecordValue(result.getEntryPath())).append('\n')
-                .append("expandedBytes=").append(result.getExpandedBytes()).append('\n')
+                .append("expandedBytes=").append(payloadExpandedBytes(result)).append('\n')
                 .append("fileCount=").append(result.getFiles().size()).append('\n')
                 .append("publisherVerified=false\n").append("enabled=false\n");
         int index = 0;
@@ -204,6 +204,12 @@ public final class PluginPackageStore {
             out.flush();
             out.getFD().sync();
         }
+    }
+
+    private long payloadExpandedBytes(PluginPackageValidator.Result result) {
+        long total = 0;
+        for (PluginPackageValidator.FileRecord item : result.getFiles()) total += item.getSize();
+        return total;
     }
 
     private String encodeRecordValue(String value) {
