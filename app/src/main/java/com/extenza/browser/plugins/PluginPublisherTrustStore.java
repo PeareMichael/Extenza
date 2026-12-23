@@ -10,6 +10,11 @@ public interface PluginPublisherTrustStore {
     void enroll(String publisherId, byte[] x509PublicKey, String confirmedFingerprint,
                 long enrolledAtEpochMillis) throws IOException;
 
+    /** Rotate an active key only with an old-key signature and explicit new fingerprint confirmation. */
+    void rotate(String publisherId, String oldFingerprint, byte[] newX509PublicKey,
+                String confirmedNewFingerprint, byte[] oldKeyAuthorization,
+                long rotatedAtEpochMillis) throws IOException;
+
     /** User-initiated local revocation; does not require publisher cooperation. */
     void revoke(String publisherId, String keyFingerprint, long revokedAtEpochMillis)
             throws IOException;
