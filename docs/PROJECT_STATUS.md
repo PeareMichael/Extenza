@@ -46,7 +46,7 @@ The prototype is not release-ready. Workflow run 17 successfully completed :app:
 - Checkout, JDK 17, Android SDK 36, and Gradle 9.6 setup steps passed.
 - Workflow run 17 exposed the obsolete onBackPressed lint error; the targeted predictive-back repair and Stop control were committed.
 - Workflow run 26 (commit 63b46d37b32d636ac3fc6938c93758dd1f18904b) passed :app:assembleDebug and :app:lintDebug. Full run: https://github.com/PeareMichael/Extenza/actions/runs/51413174677.
-- Debug artifact extanza-debug-apk (artifact ID 17695354049) uploaded successfully. Extracted APK SHA-256: 3ab2e299fefd189f14b56af69bc335471c315d2c400f2f5bd992907f618e2ab3.
+- Debug artifact extenza-debug-apk (artifact ID 17695354049) uploaded successfully. Extracted APK SHA-256: 3ab2e299fefd189f14b56af69bc335471c315d2c400f2f5bd992907f618e2ab3.
 - No device installation, browser functional test, application security test, or performance measurement is verified.
 - WebView is only the provisional evaluation candidate; the final engine is not selected.
 
