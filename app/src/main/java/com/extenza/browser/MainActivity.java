@@ -23,6 +23,8 @@ public final class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(16, 18, 27);
     private static final int SURFACE = Color.rgb(29, 33, 47);
     private static final int ACCENT = Color.rgb(40, 200, 232);
+    private static final int WARNING = Color.rgb(235, 174, 73);
+    private static final int ERROR = Color.rgb(255, 112, 112);
 
     private EditText addressInput;
     private TextView statusText;
@@ -130,7 +132,7 @@ public final class MainActivity extends Activity {
         stopButton.setOnClickListener(view -> {
             if (browserEngine != null) {
                 browserEngine.stopLoading();
-                statusText.setText("Stopped");
+                showTransportStatus(lastUrl, "Stopped");
             }
         });
     }
@@ -157,24 +159,25 @@ public final class MainActivity extends Activity {
             public void onPageStarted(String url) {
                 lastUrl = url;
                 addressInput.setText(url);
-                statusText.setText("Loading…");
+                showTransportStatus(url, "Loading");
             }
 
             @Override
             public void onPageFinished(String url) {
                 lastUrl = url;
                 addressInput.setText(url);
-                statusText.setText("Ready");
+                showTransportStatus(url, "Ready");
             }
 
             @Override
             public void onMainFrameError() {
-                statusText.setText("Page failed to load · Check connection or address");
+                showTransportFailure(lastUrl);
             }
 
             @Override
             public void onTlsError() {
                 statusText.setText("Connection blocked · Certificate error");
+                statusText.setTextColor(ERROR);
             }
 
             @Override
@@ -201,6 +204,7 @@ public final class MainActivity extends Activity {
     private boolean handleNavigationRequest(String rawUrl) {
         if (isAllowedHttpUrl(rawUrl)) return true;
         statusText.setText("Blocked · Only HTTP and HTTPS pages are supported");
+        statusText.setTextColor(ERROR);
         Toast.makeText(this, "This address type is not supported", Toast.LENGTH_SHORT).show();
         return false;
     }
@@ -213,6 +217,7 @@ public final class MainActivity extends Activity {
         AddressInputResolver.Result resolution = addressResolver.resolve(input);
         if (resolution.getKind() == AddressInputResolver.Kind.INVALID) {
             statusText.setText("Blocked · Use a valid HTTP or HTTPS address");
+            statusText.setTextColor(ERROR);
             Toast.makeText(this, "Only HTTP and HTTPS addresses are allowed",
                     Toast.LENGTH_LONG).show();
             return;
@@ -235,11 +240,40 @@ public final class MainActivity extends Activity {
         return port == -1 || (port >= 1 && port <= 65535);
     }
 
+    private boolean isHttpsUrl(String raw) {
+        return isAllowedHttpUrl(raw)
+                && "https".equalsIgnoreCase(Uri.parse(raw).getScheme());
+    }
+
+    private void showTransportStatus(String url, String state) {
+        if (!isAllowedHttpUrl(url)) {
+            statusText.setText(state);
+            statusText.setTextColor(ACCENT);
+        } else if (isHttpsUrl(url)) {
+            statusText.setText(state + " · Secure HTTPS");
+            statusText.setTextColor(ACCENT);
+        } else {
+            statusText.setText(state + " · Not secure · HTTP");
+            statusText.setTextColor(WARNING);
+        }
+    }
+
+    private void showTransportFailure(String url) {
+        if (!isAllowedHttpUrl(url)) {
+            statusText.setText("Page failed to load · Check connection or address");
+        } else if (isHttpsUrl(url)) {
+            statusText.setText("Page failed to load · HTTPS");
+        } else {
+            statusText.setText("Page failed to load · Not secure · HTTP");
+        }
+        statusText.setTextColor(ERROR);
+    }
+
     private void loadAddress(String url) {
         if (browserEngine == null || !isAllowedHttpUrl(url)) return;
         lastUrl = url;
         addressInput.setText(url);
-        statusText.setText("Loading…");
+        showTransportStatus(url, "Loading");
         browserEngine.loadUrl(url);
     }
 
@@ -252,6 +286,7 @@ public final class MainActivity extends Activity {
         browserEngine = createBrowserEngine();
         attachBrowserView();
         statusText.setText("Browser renderer restarted");
+        statusText.setTextColor(ACCENT);
         if (isAllowedHttpUrl(restoreUrl)) loadAddress(restoreUrl);
     }
 

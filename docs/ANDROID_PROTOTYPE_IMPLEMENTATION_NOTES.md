@@ -1,6 +1,6 @@
 # EXTENZA — Android Prototype Implementation Notes
 
-**Status:** Native Android prototype with engine adapter implemented; build verification pending  
+**Status:** Native Android prototype with engine adapter, URL resolver, automated input tests, and transport indicator implemented  
 **Date:** 2026-12-23
 
 ## Chosen evaluation baseline
@@ -21,6 +21,9 @@
 - `MainActivity` now depends on the BrowserEngine contract rather than holding or calling a WebView directly.
 - Renderer recovery replaces the adapter and reattaches its view through the same interface.
 - The adapter is an architectural seam, not evidence that WebView has been selected as the final engine.
+- `AddressInputResolver` is a pure Java component that distinguishes search input from HTTP(S) navigation, normalises internationalised domains, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports.
+- A dependency-free JDK test harness runs 38 resolver assertions in CI; no JUnit or other test-library dependency is required.
+- The browser status line distinguishes HTTPS from unencrypted HTTP, using a warning colour and explicit `Not secure · HTTP` text for HTTP pages.
 - No privileged JavaScript bridge is registered; arbitrary websites remain untrusted.
 
 ## Implemented source-level safeguards
@@ -48,8 +51,7 @@
 
 ## Next verification actions
 
-1. Run the existing Android build and lint workflow once this coherent adapter change is committed.
-2. Add a dedicated URL resolver and focused automated tests.
-3. Install on a documented low/mid-range Android device and record WebView provider version.
-4. Exercise URL parsing, HTTPS/HTTP, redirects, unsafe schemes, TLS failures, file access, Safe Browsing, downloads, popups, and renderer recovery.
-5. Fix issues before deciding whether to retain WebView or prototype GeckoView.
+1. Install the latest debug APK on a real Android device and confirm the connection-status wording/colour for HTTP and HTTPS.
+2. Extend browser functional/security coverage for redirects, unsafe schemes, TLS failures, file access, Safe Browsing, popups, and renderer recovery.
+3. Record device, Android version, WebView provider/version, and repeatable performance measurements.
+4. Fix acceptance defects before deciding whether to retain WebView or prototype GeckoView.
