@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** a1d48c28773a8151bc00badec059f7debc673b91  
-**Current phase:** Phase 2 — plugin foundation and secure browser integration  
-**Overall status:** In progress — native Android browser with initial plugin validation/capability foundations  
+**Latest implementation/test commit:** bcc51f9ee328b700121a460a457a0eb9a12320fe  
+**Current phase:** Phase 2 — plugin security foundations  
+**Overall status:** In progress — native Android browser with package validation, capability allowlist, and tested permission broker  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -21,30 +21,32 @@
 - [x] No privileged JavaScript bridge exposed to arbitrary websites.
 - [x] Renderer exit recreates the adapter and restores the last allowed URL.
 - [x] Address entry and browser navigation share a pure-Java HTTP(S) validation policy.
-- [x] Dependency-free URL resolver tests pass 44 assertions.
+- [x] URL resolver tests pass 44 assertions.
 - [x] HTTPS is identified as secure transport; HTTP is visibly labelled "Not secure · HTTP".
 - [x] Popups blocked; file chooser requests cancelled; device and geolocation permissions denied by default.
 
-### Plugin foundation
+### Plugin security foundations
 
 - [x] Strict JSON parser rejects duplicate keys and bounds input size, depth, node count, string size, escapes, and Unicode.
 - [x] ZIP package validator checks ZIP signature, strict manifest v1 schema, package identity, runtime/API compatibility, dependencies, capabilities, file inventory, and SHA-256 hashes.
-- [x] Package limits enforced: 20 MiB compressed, 50 MiB expanded, 10 MiB per file, 256 entries, 64 KiB manifest, path depth 8.
+- [x] Package limits: 20 MiB compressed, 50 MiB expanded, 10 MiB per file, 256 entries, 64 KiB manifest, path depth 8.
 - [x] Path traversal, absolute paths, backslashes, unexpected root files, case collisions, duplicate paths, and directory entries are rejected.
-- [x] PluginCapabilityRegistry initially allows only browser.navigation.read, storage.plugin.read, and storage.plugin.write.
+- [x] PluginCapabilityRegistry initially enables only browser.navigation.read, storage.plugin.read, and storage.plugin.write.
 - [x] Unknown capability IDs and unsupported capability versions are rejected.
-- [x] Dependency-free plugin package/capability tests pass 22 assertions.
-- [ ] Define publisher signature/trust and key-revocation policy.
-- [ ] Implement host-owned grant records and a fail-closed permission broker.
-- [ ] Implement atomic app-private package staging/installation and disabled-plugin registry.
-- [ ] Implement plugin lifecycle, disable/quarantine, and safe-mode recovery.
-- [ ] Select and prove an isolated JavaScript runtime before any plugin code executes.
-- [ ] Add a sample plugin and verify it can be imported, reviewed, granted, run, disabled, updated, and removed without affecting browsing.
+- [x] PluginSession binds host-owned identity/version and declared capabilities; unverified publishers require explicit trust before session creation.
+- [x] PluginPermissionBroker enforces active session, exact declaration/version, exact identity, scope, grant decision, policy version, expiry, and fail-closed grant lookup on every operation.
+- [x] Grant lookups are not cached; revocation is enforced on the next protected call.
+- [x] Dependency-free tests pass: 22 package/capability assertions and 15 permission-broker assertions.
+- [ ] Implement a persistent, atomic, integrity-protected PluginGrantStore.
+- [ ] Implement plugin registry, atomic disabled-only installation, and lifecycle state persistence.
+- [ ] Define publisher signature/trust, key enrolment, revocation, and recovery.
+- [ ] Select and prove an isolated JavaScript runtime and resource controls before enabling execution.
+- [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, and removal.
 
 ### Validation and remaining work
 
-- [x] CI validates Gradle Wrapper, runs both dependency-free test harnesses, assembles the debug APK, and runs Android lint.
-- [x] CI run 51421477872 passed 44 URL assertions, 22 plugin assertions, :app:assembleDebug, and :app:lintDebug.
+- [x] CI validates Gradle Wrapper, runs three dependency-free test harnesses, assembles the debug APK, and runs Android lint.
+- [x] CI run 51422568699 passed 44 URL assertions, 22 package/capability assertions, 15 broker assertions, :app:assembleDebug, and :app:lintDebug.
 - [ ] Implement a safe download manager and user-controlled site permission grants/revocation.
 - [ ] Complete browser security/functional coverage for redirects, TLS failures, local-resource access, downloads, popups, permissions, and renderer recovery.
 - [ ] Complete lifecycle/recovery and accessibility hardening.
@@ -57,15 +59,15 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 ## Current trust limitations
 
-The package validator proves only that the archive and manifest meet the current structural rules and that listed file hashes match. It does not authenticate the publisher, certify code as safe, install packages, or run plugins. Its result explicitly marks the publisher unverified and requires explicit user trust. No plugin runtime or permission broker exists yet. Do not execute validated packages.
+The package validator proves only that the archive and manifest meet the current structural rules and that listed file hashes match. It does not authenticate the publisher, certify code as safe, or install packages. PluginSession and PluginPermissionBroker are host-side enforcement foundations, but there is no persistent grant store, plugin installer/registry, or runtime. No validated package may execute.
 
 ## Build and verification evidence
 
 - Gradle Wrapper: 9.6.0; distribution SHA-256: bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01.
-- Successful CI run 51421477872 on commit a1d48c28773a8151bc00badec059f7debc673b91: https://github.com/PeareMichael/Extenza/actions/runs/51421477872
-- Verified: AddressInputResolver 44 assertions; PluginPackageValidator 22 assertions; :app:assembleDebug; :app:lintDebug.
-- Debug artifact extenza-debug-apk, ID 17701200024, 896,002 bytes; expires 2026-12-30.
-- Artifact archive digest: sha256:480a84ee9545d25f9d4409a99084bcaa1dfbc3f8f813b9846bca37537be281ab. This is the ZIP archive digest, not the extracted APK digest.
+- Successful CI run 51422568699 on commit bcc51f9ee328b700121a460a457a0eb9a12320fe: https://github.com/PeareMichael/Extenza/actions/runs/51422568699
+- Verified: AddressInputResolver 44 assertions; PluginPackageValidator 22 assertions; PluginPermissionBroker 15 assertions; :app:assembleDebug; :app:lintDebug.
+- Debug artifact extenza-debug-apk, ID 17700698649, 899,450 bytes; expires 2026-12-30.
+- Artifact archive digest: sha256:84f8095162ff2d4f70cebfc99e0f8bfd99e5339019894c38dbb55884d3f47506. This is the ZIP archive digest, not the extracted APK digest.
 - No real-device installation, browser functional/security test, or performance measurement is verified.
 
 ## Constraints and approval boundaries
@@ -78,4 +80,4 @@ The package validator proves only that the archive and manifest meet the current
 
 ## Next exact action
 
-Implement the native plugin permission broker and grant model, with strict tests for declaration, identity, version, scope, expiry, revocation, and fail-closed storage. Keep execution disabled until runtime isolation is proven.
+Implement the persistent grant store and plugin registry with fail-closed storage, then define publisher trust and runtime isolation. Keep plugin execution disabled until those gates are proven.
