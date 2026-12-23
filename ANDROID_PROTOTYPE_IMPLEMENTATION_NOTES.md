@@ -1,49 +1,53 @@
-# EXTENZA — Android WebView Prototype Implementation Notes
+# EXTENZA — Android Browser Implementation and Verification Notes
 
-**Status:** Initial source committed; build and runtime verification pending  
-**Date:** 2026-12-23
+**Status:** Native Android browser prototype implemented; automated build and static/unit validation passing. Physical-device and production-release acceptance remain open.
+**Last verified:** 2026-12-23
 
-## Chosen evaluation baseline
+## Implemented browser baseline
 
-- Language: Java, avoiding an additional Kotlin compiler/plugin dependency for the first thin prototype.
-- UI: platform Android Views, with no third-party UI toolkit.
-- Build: Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17.
-- SDK: compile/target 36; min API 26.
-- Renderer: Android System WebView, provisional evaluation candidate.
-- Search endpoint: DuckDuckGo, provisional and replaceable.
-- No plugin runtime, privileged JavaScript bridge, account, analytics, cloud dependency, or paid service.
+- Native Android application written in Java with platform Android Views.
+- Browser engine isolated behind the engine-neutral `BrowserEngine` contract.
+- Android System WebView is the current renderer implementation.
+- Search/address input with URL resolution, Go, Back, Forward, Reload and Stop controls.
+- Dark EXTENZA visual shell with brand mark and transport status.
+- HTTP and HTTPS navigation only; non-web schemes are rejected.
+- HTTPS is identified as secure transport; HTTP is visibly labelled not secure.
+- TLS certificate errors are cancelled; there is no proceed/ignore path.
+- WebView file/content access and file-origin cross-access are disabled.
+- Mixed content is blocked; Safe Browsing enabled where supported; third-party cookies disabled.
+- No privileged JavaScript bridge is registered for websites.
+- Web geolocation and media permission requests are denied by default.
+- Pop-up windows are blocked and reported; file chooser requests are safely declined.
+- Download requests are routed through Android DownloadManager, restricted to HTTP(S), with sanitised filenames and visible completion notifications.
+- Renderer-process exit recreates the engine and attempts to restore the last allowed URL.
+- Plugin management is separate from browser core. Plugin packages are validated and signature-checked, publisher trust is reviewed, capabilities require explicit user permission, and plugins execute in the isolated JavaScriptSandbox runtime.
+- GitHub link installer supports public repositories/releases and sends downloaded ZIP packages through the existing package validation and trust flow.
 
-The official AGP 9.5 release notes list Gradle 9.6.0 and JDK 17 as compatibility requirements. The selected versions are pinned in the build files; compatibility must still be verified by an actual build.
+## Automated verification
 
-## Implemented source-level safeguards
+The current GitHub Actions workflow on app-source commit `a8d4a5c1e0df0275983ab006906e8355a0e63df9` passed run `51451091344` (#140):
+- Dependency-free Java self-test suite, including address resolution, package validation/build/store, signature verification, permission broker, UI panel contract, grant/lifecycle/publisher trust stores, namespace and navigation state.
+- Android `:app:assembleDebug`.
+- Android `:app:lintDebug`.
+- Debug APK artifact upload.
 
-- Only HTTP and HTTPS are accepted by the navigation policy.
-- TLS certificate errors are cancelled; there is no proceed path.
-- File and content access are disabled in WebView settings.
-- File-origin cross-access is disabled.
-- Mixed content is blocked.
-- Safe Browsing is enabled on API 26+.
-- Third-party cookies are disabled.
-- No privileged JavaScript bridge is registered.
-- Renderer process exit recreates the WebView and attempts to restore the last allowed URL.
-- Download requests are explicitly not implemented.
-- The manifest declares internet access and cleartext traffic for HTTP browsing. HTTP is inherently unencrypted; a production UI must clearly communicate insecure transport.
+The debug artifact is a test candidate only. It is not a production-signed release and has not been accepted on the target handset.
 
-## Known prototype limitations / follow-up
+## Known boundaries and remaining acceptance
 
-1. No Gradle wrapper is included yet; a wrapper JAR and checksum verification are required for reproducible builds.
-2. No build, lint, unit, instrumentation, or on-device test has been run.
-3. HTTP is allowed for browser compatibility; add clear insecure-connection indication and consider a user preference before production.
-4. The current URL parser is intentionally simple and needs dedicated tests for IDNs, IPv6, malformed authorities, ports, whitespace, and deceptive inputs.
-5. Popup handling, file chooser, download manager, site permission UX, history, bookmarks, settings, private sessions, and accessibility review are incomplete.
-6. The default search endpoint is provisional.
-7. WebView/provider version and device-specific behaviour must be recorded during test runs.
-8. No plugin API or execution path exists. Do not add one until plugin runtime isolation and broker verification are separately complete.
+1. System WebView remains the chosen provisional engine; its provider version and behaviour must be recorded on the target device.
+2. Browser tabs, history, bookmarks, settings, private sessions, popup windows and file upload are intentionally not part of the minimal first browser scope.
+3. Download handling is implemented but must be exercised on the target device, including denied/failed downloads, large files, duplicate filenames and Android notification/storage behaviour.
+4. Plugin host v1 exposes a narrow permission-gated native information panel, not arbitrary plugin HTML or custom browser chrome. The Admin Diagnostics sample is a starter skeleton. The host closes the isolated runtime on Stop; formal host-dispatched plugin lifecycle callbacks are not yet exposed.
+5. CI does not prove real-device behaviour. Target Samsung Galaxy A14 acceptance must cover install/launch, navigation, HTTPS/TLS failures, HTTP warning, downloads, offline/error recovery, renderer recovery, plugin build/sign/trust/permission/run/stop/remove, and Keystore persistence/invalidations.
+6. Release signing is not configured in the repository. A production signing identity must be controlled by the user, stored securely, and never committed to Git.
+7. Final release packaging must include a signed APK, verify package identity/version/signature, and preserve a checksum and build provenance.
 
-## Next verification actions
+## Next sequence
 
-1. Add a verified Gradle wrapper or equivalent pinned build runner.
-2. Run :app:assembleDebug, lint, and tests on a real Android SDK/JDK environment.
-3. Install on a documented low/mid-range device and record WebView provider version.
-4. Exercise URL parsing, HTTPS/HTTP, redirects, unsafe schemes, TLS failures, file access, Safe Browsing, downloads, popups, and renderer recovery.
-5. Fix issues before deciding whether to retain WebView or prototype GeckoView.
+1. Add/extend automated regression coverage for any code changes before final build.
+2. Complete target Samsung handset acceptance and record evidence.
+3. Resolve any device findings.
+4. Configure secure release signing without exposing credentials.
+5. Build and inspect the signed release APK; publish the download only after verification.
+
