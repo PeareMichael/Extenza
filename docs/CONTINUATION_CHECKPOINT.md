@@ -243,3 +243,50 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Previous publisher-review source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74 passed CI run #168 (51456665960): dependency-free tests, Android assembly, lint and debug artifact upload. Artifact 17715341016, 2,455,296 bytes, SHA-256 c105b1c6d516ecd5ac4f8d376d8175340c11f45134514a9c3173327e96a19125. Debug-only, not a production release.
 
 **Next exact action:** begin target-device acceptance with the debug candidate, including browser navigation/security/download/recovery and Admin Diagnostics plugin install/trust/permissions/lifecycle/storage. Then fix findings and complete production signing/release validation. PR #1 remains draft/open/unmerged; main remains unchanged.
+
+# EXTENZA — Master development checklist (user-approved, 2026-12-23)
+
+**Current goal:** Get the complete Android app ready to download, install and install plugins. No Play Store launch for now.
+
+## Browser app
+- [x] Premium EXTENZA design
+- [x] Native Android browser
+- [x] Search and address bar
+- [x] Back, forward, reload and stop
+- [x] HTTPS and browser security foundations
+- [x] Downloads and renderer recovery
+
+## Plugin installation readiness
+- [x] Plugin manager
+- [x] GitHub-link installation
+- [x] Signed plugin package validation
+- [x] Publisher trust and permissions
+- [x] Plugin runtime and lifecycle foundations
+- [ ] Final plugin integration diagnostics — **deferred until after APK delivery**
+
+## Production APK release
+- [ ] Final source and security review
+- [ ] Release build configuration
+- [ ] Production signing identity setup
+- [ ] Build production APK
+- [ ] Verify APK signature and integrity
+- [ ] Deliver download link
+
+## After APK delivery
+- [ ] Admin Diagnostics plugin checks
+- [ ] Plugin installation end-to-end validation
+- [ ] Fix any issues discovered
+
+## Future — not part of current goal
+- [ ] Google Play Store preparation
+- [ ] Store listing and publication
+
+## Continuation rules
+- This is the exact user-approved checklist and sequence. Preserve its headings, order, and wording; update completion only when supported by evidence.
+- The immediate deliverable is a directly downloadable and installable production-signed Android APK. Google Play Store readiness is explicitly out of scope for this milestone.
+- The existing GitHub-link plugin installation capability is included in the delivered app. Do not silently install or trust plugins; publisher trust and permission decisions remain explicit.
+- Do not delay APK delivery for Admin Diagnostics or plugin integration diagnostics. Perform those after the user receives the APK.
+- Do not give the user a debug APK as the final deliverable.
+- Never commit production keystores, passwords, or signing secrets. Use a signing identity controlled by the user.
+- Last verified source checkpoint: `feature/github-link-plugin-install` at `e25d1722b9fbe39ce6a9e06ead86c3a349b47d46`; CI run #170 passed dependency-free tests, Android debug assembly, lint, and artifact upload. This is not production-signing or device-acceptance evidence.
+- PR #1 remains draft/open/unmerged; `main` remains unchanged.
