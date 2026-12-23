@@ -17,7 +17,7 @@
 - [x] Recover exact failure from workflow run 17: debug APK assembly succeeded; lint failed on GestureBackNavigation.
 - [x] Commit a targeted predictive-back handling repair; lint rerun still required.
 - [x] Add the missing Stop-loading control to the browser prototype.
-- [ ] Produce a successful reproducible debug APK build and verify lint on the latest commit.
+- [x] Produce a successful debug APK build and pass Android lint on the latest commit.
 - [ ] Add a verified Gradle wrapper with pinned distribution/checksum.
 - [ ] Add/verify an engine adapter and complete minimum navigation/loading controls, including Stop.
 - [ ] Add URL parser tests and clear insecure-HTTP indication.
@@ -44,14 +44,15 @@ The prototype is not release-ready. Workflow run 17 successfully completed :app:
 - Current Stop-control commit: 02d4368175743befacdb1519d92deb44f9dd3153.
 - Android workflow run 17: https://github.com/PeareMichael/Extenza/actions/runs/51412666643
 - Checkout, JDK 17, Android SDK 36, and Gradle 9.6 setup steps passed.
-- Workflow run 17 job 158860627900: :app:assembleDebug succeeded; :app:lintDebug failed with one GestureBackNavigation error because onBackPressed is not called for Android 16+ back gestures. The log also reported 15 warnings.
-- The obsolete handler was replaced with Android 13+ OnBackInvokedDispatcher handling and a legacy dispatchKeyEvent path; Stop control was added in a separate commit. Neither change has a later CI result yet.
-- The debug APK was assembled on the runner, but artifact upload was skipped because the combined lint step failed. No retained APK artifact, on-device installation, browser functional test, application security test, or performance measurement is verified.
+- Workflow run 17 exposed the obsolete onBackPressed lint error; the targeted predictive-back repair and Stop control were committed.
+- Workflow run 26 (commit 63b46d37b32d636ac3fc6938c93758dd1f18904b) passed :app:assembleDebug and :app:lintDebug. Full run: https://github.com/PeareMichael/Extenza/actions/runs/51413174677.
+- Debug artifact extanza-debug-apk (artifact ID 17695354049) uploaded successfully. Extracted APK SHA-256: 3ab2e299fefd189f14b56af69bc335471c315d2c400f2f5bd992907f618e2ab3.
+- No device installation, browser functional test, application security test, or performance measurement is verified.
 - WebView is only the provisional evaluation candidate; the final engine is not selected.
 
 ## Blockers and constraints
 
-- The known lint failure has a targeted source fix; a new workflow run is needed to verify it.
+- The targeted lint repair is verified by workflow run 26. Remaining work is wrapper reproducibility, device testing, engine-adapter work, URL/security coverage, and the plugin foundation.
 - Engine not selected; WebView/GeckoView comparison requires a working prototype and measurements.
 - Concrete plugin JavaScript runtime and defensible isolation boundary remain open.
 - Package signature/publisher trust model and hard resource quotas require design/test evidence.
@@ -63,4 +64,4 @@ Send /continue to recover the latest verified checkpoint and resume the exact ne
 
 ## Next action
 
-Run the Android prototype workflow against the latest main commit (02d4368175743befacdb1519d92deb44f9dd3153) and verify assembleDebug plus lintDebug. If no run is triggered automatically, start the existing Android prototype build workflow from GitHub Actions. Then address remaining lint warnings based on the actual report, not guesses.
+Add a pinned Gradle Wrapper and make the CI workflow build through it; then install the debug APK on a real Android device and record browser smoke-test results. Next, add a dedicated rendering-engine adapter and URL/security tests before selecting WebView as final.
