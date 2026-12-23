@@ -50,7 +50,7 @@ public final class PluginUiPanelContractSelfTest {
 
     private static void rejectsControlCharacters() throws Exception {
         rejects(payload("Bad\nTitle", "Message"), "title newline rejected");
-        rejects(payload("Title", "Bad\u0001Message"), "message control character rejected");
+        rejects(payload("Title", "Bad" + ((char) 1) + "Message"), "message control character rejected");
     }
 
     private static Map<String, Object> payload(Object title, Object message) {
