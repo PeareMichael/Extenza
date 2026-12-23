@@ -303,5 +303,6 @@ The dated checklist sections below record earlier intermediate development state
 - [x] Runtime session is invalidated immediately when stop begins, before the bounded onStop callback.
 - [x] Queued native plugin panels and toast notifications are suppressed after session stop/revocation.
 - [x] Changes read back from the feature branch.
-- [ ] CI run 51456289482 (#165) must pass dependency-free tests, Android debug assembly and lint before acceptance.
+- [x] CI run 51456289482 (#165) passed dependency-free tests, Android debug assembly, lint and artifact upload on source commit 2bec8f7f72a199a2c5393db1b7b07b979593dbde.
+- [x] Debug artifact ext​enza-debug-apk ID 17714207303, ZIP 2,454,934 bytes, SHA-256 63a0ac7a66313e52844863836326914fbe2fbe7f8f4891db063c9f45f5efb74f. Debug-only candidate.
 - [ ] Physical-device lifecycle and plugin UI acceptance remain outstanding.
