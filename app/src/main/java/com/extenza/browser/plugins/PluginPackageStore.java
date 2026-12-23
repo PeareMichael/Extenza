@@ -47,6 +47,22 @@ public final class PluginPackageStore {
 
     public InstalledPlugin install(File source) throws IOException,
             PluginPackageValidator.ValidationException {
+        return installInternal(source, null, false);
+    }
+
+    /**
+     * Installs only packages signed by a currently active, locally enrolled
+     * publisher key. This admission gate does not enable or execute the plugin.
+     */
+    public InstalledPlugin installTrusted(File source, PluginPackageSignatureVerifier verifier)
+            throws IOException, PluginPackageValidator.ValidationException {
+        if (verifier == null) throw new IllegalArgumentException("Signature verifier is required");
+        return installInternal(source, verifier, true);
+    }
+
+    private InstalledPlugin installInternal(File source, PluginPackageSignatureVerifier verifier,
+                                             boolean requireTrustedSignature) throws IOException,
+            PluginPackageValidator.ValidationException {
         if (source == null || !source.isFile() || Files.isSymbolicLink(source.toPath())) {
             throw new IOException("A regular package archive is required");
         }
@@ -58,6 +74,13 @@ public final class PluginPackageStore {
                 final PluginPackageValidator.Result result;
                 try (InputStream input = new BufferedInputStream(new FileInputStream(archive))) {
                     result = validator.validate(input);
+                }
+                if (requireTrustedSignature) {
+                    PluginPackageSignatureVerifier.Result signature = verifier.verify(result);
+                    if (!signature.isVerified()) {
+                        throw new IOException("Trusted publisher signature required: "
+                                + signature.getStatus().name());
+                    }
                 }
 
                 File pluginRoot = new File(root, result.getPluginId());

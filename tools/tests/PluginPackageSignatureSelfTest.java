@@ -1,6 +1,9 @@
 package com.extenza.browser.plugins;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -45,7 +48,32 @@ public final class PluginPackageSignatureSelfTest {
         PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(store);
         equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
                 verifier.verify(valid).getStatus(), "unknown key is not trusted");
-        store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
+        File temp = Files.createTempDirectory("extenza-trusted-install").toFile();
+        try {
+            File archive = new File(temp, "signed.extenza");
+            Files.write(archive.toPath(), PluginPackageValidatorSelfTest.zip(
+                    signedManifest, PluginPackageValidatorSelfTest.payload()));
+            PluginPackageStore untrustedStore = new PluginPackageStore(
+                    new File(temp, "untrusted"), validator);
+            assertions++;
+            try {
+                untrustedStore.installTrusted(archive, verifier);
+                throw new AssertionError("Unknown publisher must not install through trusted path");
+            } catch (IOException expected) {
+                if (!expected.getMessage().contains("UNKNOWN_KEY")) throw expected;
+            }
+            store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
+            PluginPackageStore trustedStore = new PluginPackageStore(
+                    new File(temp, "trusted"), validator);
+            PluginPackageStore.InstalledPlugin installed =
+                    trustedStore.installTrusted(archive, verifier);
+            equal("com.example.reading-tools", installed.getId(), "trusted package admitted");
+            equal(false, installed.isEnabled(), "trusted installation still disabled");
+            equal(false, installed.isPublisherVerified(),
+                    "install record remains conservatively unverified pending runtime review");
+        } finally {
+            deleteTree(temp);
+        }
         equal(PluginPackageSignatureVerifier.Status.VERIFIED,
                 verifier.verify(valid).getStatus(), "enrolled key verifies signature");
         store.revoke("com.example", fingerprint, 2);
@@ -62,6 +90,13 @@ public final class PluginPackageSignatureSelfTest {
         equal(PluginPackageSignatureVerifier.Status.INVALID_SIGNATURE,
                 verifier.verify(tampered).getStatus(), "manifest tampering invalidates signature");
         System.out.println("PluginPackageSignature: " + assertions + " assertions passed");
+    }
+    private static void deleteTree(File file) throws IOException {
+        if (file == null || !file.exists()) return;
+        file.setWritable(true, true);
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteTree(child);
+        if (!file.delete()) throw new IOException("Cannot clean test directory");
     }
     private static void equal(Object expected,Object actual,String label){
         assertions++;if(!expected.equals(actual))throw new AssertionError(label+": "+actual);
