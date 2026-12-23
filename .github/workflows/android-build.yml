@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build:
-    name: Assemble and lint Android prototype
+    name: Assemble, test, and lint Android prototype
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

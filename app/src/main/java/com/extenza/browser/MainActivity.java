@@ -24,12 +24,12 @@ public final class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(16, 18, 27);
     private static final int SURFACE = Color.rgb(29, 33, 47);
     private static final int ACCENT = Color.rgb(40, 200, 232);
-    private static final String SEARCH_URL = "https://duckduckgo.com/?q=";
 
     private EditText addressInput;
     private TextView statusText;
     private FrameLayout webContainer;
     private BrowserEngine browserEngine;
+    private final AddressInputResolver addressResolver = new AddressInputResolver();
     private String lastUrl = "";
     private OnBackInvokedCallback backInvokedCallback;
 
@@ -211,31 +211,14 @@ public final class MainActivity extends Activity {
         if (input.isEmpty()) return;
         ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
                 .hideSoftInputFromWindow(addressInput.getWindowToken(), 0);
-        String destination = resolveInput(input);
-        if (destination == null) {
+        AddressInputResolver.Result resolution = addressResolver.resolve(input);
+        if (resolution.getKind() == AddressInputResolver.Kind.INVALID) {
             statusText.setText("Blocked · Use a valid HTTP or HTTPS address");
             Toast.makeText(this, "Only HTTP and HTTPS addresses are allowed",
                     Toast.LENGTH_LONG).show();
             return;
         }
-        loadAddress(destination);
-    }
-
-    private String resolveInput(String input) {
-        Uri supplied = Uri.parse(input);
-        String scheme = supplied.getScheme();
-        if (scheme != null) {
-            if (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")) return null;
-            return isAllowedHttpUrl(input) ? input : null;
-        }
-        boolean addressLike = !input.contains(" ")
-                && (input.contains(".") || input.equalsIgnoreCase("localhost")
-                || input.startsWith("["));
-        if (addressLike) {
-            String candidate = "https://" + input;
-            return isAllowedHttpUrl(candidate) ? candidate : null;
-        }
-        return SEARCH_URL + Uri.encode(input);
+        loadAddress(resolution.getDestination());
     }
 
     private boolean isAllowedHttpUrl(String raw) {
