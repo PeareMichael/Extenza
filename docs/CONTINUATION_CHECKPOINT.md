@@ -4,7 +4,7 @@
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
 **Latest source commit:** 02d4368175743befacdb1519d92deb44f9dd3153  
-**Status:** Native Android prototype updated; CI verification of latest fixes pending  
+**Status:** Native Android prototype builds successfully; debug APK artifact available  
 **Current phase:** Phase 0 — Android prototype verification
 
 ## Resume command
@@ -30,19 +30,23 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 - Current reviewed branch head: bf31abbd0aaed154c91686b2c69c49b382e9aba5.
 - Android workflow run 17: https://github.com/PeareMichael/Extenza/actions/runs/51412666643
 - Workflow setup steps for checkout, JDK 17, Android SDK 36, and Gradle 9.6 completed.
-- Workflow run 17 job 158860627900: :app:assembleDebug passed; :app:lintDebug failed because the deprecated onBackPressed override is not called for Android 16+ predictive-back gestures. Lint reported one error and 15 warnings.
-- The debug APK was assembled on the runner, but artifact upload was skipped after lint failed. No retained APK artifact, device installation, browser functional test, security test, or performance measurement is verified.
+- Workflow run 17 job 158860627900: :app:assembleDebug passed; :app:lintDebug failed because the deprecated onBackPressed override is not called for Android 16+ predictive-back gestures.
+- Targeted repair: commit 89600fe15990343d94e42c4c1f3f386e0df3d5e6 replaces onBackPressed with Android 13+ OnBackInvokedDispatcher and a legacy dispatchKeyEvent path.
+- Stop control: commit 02d4368175743befacdb1519d92deb44f9dd3153.
+- Workflow run 26: https://github.com/PeareMichael/Extenza/actions/runs/51413174677; job 158862420292 completed successfully. Both :app:assembleDebug and :app:lintDebug passed.
+- Uploaded debug artifact ID 17695354049 (extenza-debug-apk). Extracted APK SHA-256: 3ab2e299fefd189f14b56af69bc335471c315d2c400f2f5bd992907f618e2ab3.
+- Debug APK artifact was uploaded successfully and retrieved. No device installation, browser functional test, security test, or performance measurement is verified.
 - No Gradle wrapper is committed.
 - The engine is not selected; WebView remains the provisional evaluation candidate.
 - The source is not release-ready. No dedicated rendering-engine adapter or clear insecure-HTTP indication is present, and URL parsing needs dedicated tests. Stop-loading control has now been added.
 
 ## Current work item
 
-Verify and repair the existing Android prototype rather than recreating it. Keep plugin execution and privileged website bridges out of scope. The exact lint issue is known and has a targeted fix committed. The old onBackPressed override was replaced with OnBackInvokedDispatcher on Android 13+ plus legacy key-event handling; a Stop button was added. These commits have not yet been verified by a new CI run.
+Verify and repair the existing Android prototype rather than recreating it. Keep plugin execution and privileged website bridges out of scope. The exact lint issue was fixed, and a Stop button was added. Workflow run 26 verifies both :app:assembleDebug and :app:lintDebug now pass. The debug APK artifact was uploaded and retrieved.
 
 ## Next exact action
 
-Run the existing Android prototype workflow against latest main commit 02d4368175743befacdb1519d92deb44f9dd3153. Verify :app:assembleDebug and :app:lintDebug. If no run is triggered automatically, start the existing Android prototype build workflow from GitHub Actions. Then resolve any remaining lint warnings using the actual report.
+Add a pinned Gradle Wrapper and update CI to use it. Then install the debug APK on a real Android device and perform a smoke test of address/search, HTTP(S) loading, back/forward/reload/stop, TLS failure handling, and renderer recovery. Record exact device/OS/WebView provider and results. Do not claim device tests until performed.
 
 ## Open decisions
 
