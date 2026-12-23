@@ -1,4 +1,14 @@
 
+### GitHub release redirect security — CI accepted (2026-12-23)
+
+- [x] Manual HTTPS redirect handling with a five-hop ceiling and validation of every redirect destination before connecting.
+- [x] Explicit GitHub/API/release-asset host allowlist; reject HTTP, lookalike domains, URL user-info, non-standard ports, fragments, malformed URLs, and excessive redirects.
+- [x] Added 19 dependency-free redirect-policy assertions to the standard test runner; all 19 passed in CI.
+- [x] CI run 51453110317 (#151) passed all self-tests, :app:assembleDebug, :app:lintDebug, and artifact upload at app-source commit 3f08b600646104914b47be2cb54fbcafa634798b.
+- [x] Debug artifact ext​enza-debug-apk ID 17712862377, ZIP 2,451,541 bytes, SHA-256 65f980bb7be51d6dfdbae50e877859121bd31ca1bc6b6ec6d498ed48df298bf2. Debug test artifact only; not final release.
+- [ ] End-to-end sample plugin build/sign/install/trust/permission/run/stop/uninstall, target-device acceptance, Android Keystore validation, independent security review, and final production-signed APK.
+
+
 ### GitHub release redirect security — 2026-12-23
 
 - [x] Added manual, bounded HTTPS redirect handling for GitHub plugin downloads; each redirect destination is validated against the explicit GitHub host allowlist before connecting.
