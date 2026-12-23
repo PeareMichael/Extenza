@@ -77,3 +77,14 @@ Keep plugins optional and preserve browser operation when plugins are disabled, 
 - This is a CI-generated, debug-signed installable APK (application ID `com.extenza.browser.debug`), not a production-signed release. No production signing key or public release was created.
 - Physical-device appearance, navigation, download, offline, and Android Keystore acceptance have not been performed by CI and remain unverified.
 - Next: proceed to the minimal Admin, Testing & Diagnostics sample-plugin skeleton as requested, keeping it separate from the browser core; retain the outstanding device acceptance checks and do not describe them as passed.
+
+
+## Admin Diagnostics sample-plugin framework verification — 2026-12-23
+
+- Located the dedicated sample repository: https://github.com/PeareMichael/-Adim-diagnostics-plugin (default branch `main`); GitHub confirms write access.
+- Latest recorded sample framework commit: `5212ae535807746f44695250b80664d6d354e6fa` (`Add Admin Diagnostics plugin framework files`).
+- Read back and verified `README.md`, `manifest.json`, `plugin/main.js`, and `plugin/ui/README.md`.
+- Independently recomputed the exact UTF-8 byte sizes and SHA-256 digests for both payload files; they match the manifest declarations (main.js: 1,849 bytes; UI placeholder README: 527 bytes).
+- Scope matches the approved minimal starter: manifest/capability declarations, isolated runtime entry point, example storage/navigation calls, lifecycle method convention, and a clearly inactive UI placeholder. It is not a full diagnostics suite.
+- Important integration boundary: current EXTENZA runtime does not dispatch formal plugin lifecycle callbacks or render plugin HTML/UI contributions. The sample README correctly documents these limitations. No private signing key or fabricated publisher signature is present; package is not yet a trusted installable plugin.
+- Next: keep sample separate from browser core; complete the versioned host-owned plugin UI contribution/lifecycle contract and developer package/signing workflow, then package and validate the sample against the real host. Physical-device browser and Android Keystore acceptance remain outstanding. Do not claim the sample is installable or device-validated yet.
