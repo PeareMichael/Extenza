@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,8 +34,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Native package import, publisher trust review, permission management and
- * removal UI. Plugin execution remains deliberately unavailable here.
+ * Native plugin creation/import, publisher trust review, permission management,
+ * isolated runtime start/stop and package removal UI.
  */
 public final class PluginManagerActivity extends Activity {
     private static final int REQUEST_PACKAGE = 7104;
@@ -93,7 +95,6 @@ public final class PluginManagerActivity extends Activity {
         signatureVerifier = new PluginPackageSignatureVerifier(publisherTrust);
         File packageRoot = new File(getFilesDir(), "plugins");
         packageStore = new PluginPackageStore(packageRoot, validator);
-        packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier);
         AndroidKeystorePluginGrantIntegrity integrity = new AndroidKeystorePluginGrantIntegrity();
         grantStore = new FilePluginGrantStore(new File(getFilesDir(), "plugin-grants"),
                 capabilityRegistry, integrity);
@@ -118,10 +119,15 @@ public final class PluginManagerActivity extends Activity {
         intro.setPadding(0, dp(6), 0, dp(10));
         root.addView(intro);
 
-        Button importButton = button("Import signed plugin");
-        root.addView(importButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+        LinearLayout importActions = new LinearLayout(this);
+        importActions.setOrientation(LinearLayout.HORIZONTAL);
+        Button importButton = button("Import plugin");
+        Button createButton = button("Create plugin");
+        importActions.addView(importButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+        importActions.addView(createButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+        root.addView(importActions);
         importButton.setOnClickListener(view -> choosePackage());
+        createButton.setOnClickListener(view -> showPluginCreator());
 
         status = text("Loading plugin registry…", 12, ACCENT);
         status.setPadding(0, dp(10), 0, dp(8));
@@ -192,7 +198,8 @@ public final class PluginManagerActivity extends Activity {
             Button remove = smallButton("Remove");
             remove.setOnClickListener(view -> confirmRemoval(item.getId()));
             management.addView(remove, new LinearLayout.LayoutParams(0, dp(40), 1));
-            if (item.isPublisherVerified()) {
+            if (item.isPublisherVerified()
+                    && !PluginPackageBuilder.LOCAL_PUBLISHER_ID.equals(item.getPublisherId())) {
                 Button revoke = smallButton("Revoke key");
                 revoke.setOnClickListener(view -> confirmPublisherRevocation(item));
                 management.addView(revoke, new LinearLayout.LayoutParams(0, dp(40), 1));
@@ -216,6 +223,121 @@ public final class PluginManagerActivity extends Activity {
         }
         showStatus(result.getInstalled().size() + " installed · "
                 + result.getIssues().size() + " registry issue(s)", false);
+    }
+
+    private void showPluginCreator() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(10), dp(8), dp(10), dp(8));
+        EditText id = editor("Plugin ID (for example com.example.myplugin)", "com.example.myplugin", false);
+        EditText name = editor("Plugin name", "My Plugin", false);
+        EditText version = editor("Version", "1.0.0", false);
+        EditText description = editor("Short description", "A plugin created in EXTENZA.", false);
+        EditText source = editor("JavaScript source", defaultPluginSource(), true);
+        source.setMinLines(9);
+        source.setGravity(Gravity.TOP | Gravity.START);
+        form.addView(id);
+        form.addView(name);
+        form.addView(version);
+        form.addView(description);
+        form.addView(text("JavaScript entry point (main.js)", 12, ACCENT));
+        form.addView(source);
+        CheckBox navigation = check("Read current page origin", true);
+        CheckBox storageRead = check("Read plugin's private storage", false);
+        CheckBox storageWrite = check("Write plugin's private storage", true);
+        CheckBox toast = check("Show brief status messages", true);
+        form.addView(navigation);
+        form.addView(storageRead);
+        form.addView(storageWrite);
+        form.addView(toast);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Create a signed plugin")
+                .setView(scroll)
+                .setPositiveButton("Build & install", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    List<PluginPackageBuilder.CapabilitySpec> capabilities = new ArrayList<>();
+                    if (navigation.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                            "browser.navigation.read", 1, "Read the current page origin for context."));
+                    if (storageRead.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                            "storage.plugin.read", 1, "Read this plugin's private settings."));
+                    if (storageWrite.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                            "storage.plugin.write", 1, "Save this plugin's private settings."));
+                    if (toast.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                            "ui.toast.show", 1, "Show brief status messages while running."));
+                    String pluginId = id.getText().toString().trim();
+                    String pluginName = name.getText().toString().trim();
+                    String pluginVersion = version.getText().toString().trim();
+                    String pluginDescription = description.getText().toString().trim();
+                    String pluginSource = source.getText().toString();
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                    showStatus("Building and signing plugin in Android Keystore…", false);
+                    IO.execute(() -> {
+                        File archive = null;
+                        try {
+                            PluginPackageBuilder builder = new PluginPackageBuilder(validator,
+                                    capabilityRegistry, new AndroidKeystorePluginPublisherSigner(),
+                                    publisherTrust, signatureVerifier);
+                            PluginPackageBuilder.BuildResult built = builder.build(pluginId,
+                                    pluginName, pluginVersion, pluginDescription, pluginSource,
+                                    capabilities, getCacheDir());
+                            archive = built.getArchive();
+                            PluginPackageStore.InstalledPlugin installed =
+                                    packageStore.installTrusted(archive, signatureVerifier);
+                            archive.delete();
+                            File finalArchive = archive;
+                            runOnUiThread(() -> {
+                                dialog.dismiss();
+                                showStatus("Created and installed " + installed.getName()
+                                        + " · review its permissions to run", false);
+                                refresh();
+                                showPermissions(built.getValidatedPackage());
+                            });
+                        } catch (Exception exception) {
+                            if (archive != null) archive.delete();
+                            runOnUiThread(() -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                showStatus("Plugin build failed: " + safeMessage(exception), true);
+                            });
+                        }
+                    });
+                }));
+        dialog.show();
+    }
+
+    private EditText editor(String hint, String value, boolean multiline) {
+        EditText edit = new EditText(this);
+        edit.setHint(hint);
+        edit.setText(value);
+        edit.setTextColor(Color.WHITE);
+        edit.setHintTextColor(Color.GRAY);
+        edit.setTextSize(13);
+        edit.setSingleLine(!multiline);
+        if (multiline) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        return edit;
+    }
+
+    private CheckBox check(String label, boolean checked) {
+        CheckBox box = new CheckBox(this);
+        box.setText(label);
+        box.setTextColor(Color.WHITE);
+        box.setChecked(checked);
+        return box;
+    }
+
+    private String defaultPluginSource() {
+        return "(async () => {\n"
+                + "  const page = await extenza.request('browser.navigation.read', 1, {});\n"
+                + "  const origin = page.available ? page.origin : 'No page loaded';\n"
+                + "  await extenza.request('storage.plugin.write', 1, { key: 'lastOrigin', value: origin });\n"
+                + "  await extenza.request('ui.toast.show', 1, { message: 'Plugin ran: ' + origin });\n"
+                + "})();\n";
     }
 
     private void choosePackage() {
@@ -508,7 +630,7 @@ public final class PluginManagerActivity extends Activity {
                 PluginPermissionBroker broker = new PluginPermissionBroker(
                         capabilityRegistry, grantStore);
                 PluginHostCapabilityHandler handler = new PluginHostCapabilityHandler(
-                        namespaceStore, PluginNavigationState::currentUrl);
+                        namespaceStore, PluginNavigationState::currentUrl, getApplicationContext());
                 PluginJavaScriptRuntime.start(getApplicationContext(), session, broker,
                         source, RUNTIME_CALLBACKS, handler)
                         .whenComplete((runtime, failure) -> {

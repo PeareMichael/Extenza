@@ -1,5 +1,9 @@
 package com.extenza.browser.plugins;
 
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Collections;
@@ -11,18 +15,27 @@ public final class PluginHostCapabilityHandler
         implements PluginJavaScriptRuntime.CapabilityHandler {
     private final PluginNamespaceStore storage;
     private final PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot;
+    private final Context applicationContext;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static final Map<String, Long> LAST_TOAST = new java.util.concurrent.ConcurrentHashMap<>();
 
     public PluginHostCapabilityHandler(PluginNamespaceStore storage) {
-        this(storage, () -> null);
+        this(storage, () -> null, null);
     }
 
     public PluginHostCapabilityHandler(PluginNamespaceStore storage,
             PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot) {
+        this(storage, navigationSnapshot, null);
+    }
+
+    public PluginHostCapabilityHandler(PluginNamespaceStore storage,
+            PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot, Context context) {
         if (storage == null || navigationSnapshot == null) {
             throw new IllegalArgumentException("Plugin storage and navigation snapshot are required");
         }
         this.storage = storage;
         this.navigationSnapshot = navigationSnapshot;
+        this.applicationContext = context == null ? null : context.getApplicationContext();
     }
 
     @Override
@@ -38,6 +51,11 @@ public final class PluginHostCapabilityHandler
             if ("browser.navigation.read".equals(capabilityId)) {
                 requireKeys(payload);
                 callback.onResult(navigationResult(navigationSnapshot.currentUrl()));
+                return;
+            }
+            if ("ui.toast.show".equals(capabilityId)) {
+                requireKeys(payload, "message");
+                showToast(session.getPluginId(), requireToastMessage(payload.get("message")), callback);
                 return;
             }
             if ("storage.plugin.read".equals(capabilityId)) {
@@ -61,6 +79,37 @@ public final class PluginHostCapabilityHandler
         } catch (Exception exception) {
             callback.onError("storage-operation-failed");
         }
+    }
+
+    private String requireToastMessage(Object value) throws IOException {
+        if (!(value instanceof String)) throw new IOException("Toast message must be text");
+        String message = ((String) value).trim();
+        if (message.isEmpty() || message.length() > 120) {
+            throw new IOException("Toast message length is invalid");
+        }
+        for (int index = 0; index < message.length(); index++) {
+            if (Character.isISOControl(message.charAt(index))) {
+                throw new IOException("Toast message contains control characters");
+            }
+        }
+        return message;
+    }
+
+    private void showToast(String pluginId, String message,
+            PluginJavaScriptRuntime.CapabilityResultCallback callback) {
+        if (applicationContext == null) {
+            callback.onError("notification-context-unavailable");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long previous = LAST_TOAST.get(pluginId);
+        if (previous != null && now - previous < 5000) {
+            callback.onError("notification-rate-limited");
+            return;
+        }
+        LAST_TOAST.put(pluginId, now);
+        mainHandler.post(() -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show());
+        callback.onResult(Collections.<String, Object>singletonMap("shown", true));
     }
 
     private Map<String, Object> navigationResult(String rawUrl) {

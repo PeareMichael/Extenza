@@ -33,6 +33,9 @@ public final class PluginCapabilityRegistry {
         register(values, new Definition("storage.plugin.write", 1,
                 "Write this plugin's own namespaced data.",
                 Scope.PLUGIN_NAMESPACE, Risk.MEDIUM, false));
+        register(values, new Definition("ui.toast.show", 1,
+                "Show a brief in-app status message while this plugin is active.",
+                Scope.CURRENT_SESSION, Risk.LOW, false));
         definitions = Collections.unmodifiableMap(values);
     }
 
