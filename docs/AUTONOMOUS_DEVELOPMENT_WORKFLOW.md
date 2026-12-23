@@ -154,3 +154,8 @@ Before any intentional pause, stop, handoff, or end of an active work session, t
 Do not use a Continue control as a substitute for saving a checkpoint. The checkpoint is the source of truth; the command triggers recovery and resumption.
 
 **Unavoidable limitation:** The assistant cannot guarantee advance warning of sudden app closure, network loss, platform interruption, or context termination. To reduce lost work, checkpoint after each meaningful completed task and before risky or long-running operations. Never claim that unsaved or unverified work will survive an unexpected interruption.
+
+
+## 12. Resource-conservation rule
+
+Follow [docs/RESOURCE_CONSERVATION_RULE.md](docs/RESOURCE_CONSERVATION_RULE.md) for all repository, build, CI, and test work. Batch related changes into coherent commits, run CI at meaningful validation gates, diagnose failures before rerunning, and never weaken required verification or existing approval boundaries.

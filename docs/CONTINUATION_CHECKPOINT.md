@@ -61,3 +61,14 @@ No essential product decision is outstanding. Routine technical sequencing is de
 ## Interruption protocol
 
 Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read both back from GitHub, report completed work, blockers, exact next action, and present a Continue button. Unexpected app, network, or session interruptions may occur without warning; /continue must recover the latest verified checkpoint before proceeding. Never claim an unverified action was saved or completed.
+
+## Recovery integrity note — 2026-12-23
+
+- A repository tree audit found that commit 95561bbfcf856bca14aa055817ccd8fd1d75e3dd had unintentionally removed 21 previously tracked files, including the Android app, build configuration, and CI workflow.
+- Recovery commit 4f2edaa5f4b67746622f669f3b2ba53fd8b0ed43 restored those exact file blobs from parent commit 96de893cf4038f8f751b6be0a61df0219fa4b7b9. This was a normal fast-forward commit; no force-push or history rewrite was used.
+- Verified current branch head: 4f2edaa5f4b67746622f669f3b2ba53fd8b0ed43.
+- Verified restored Android source blob: fa299c6b9ea9a0a5eeeedb7650ebbf1d4f4df803.
+- Verified restored CI workflow blob: f52d247227ed1cc4b1fc4d1c23adb991ef9c8c34.
+- Verified resource-conservation rule remains present at docs/RESOURCE_CONSERVATION_RULE.md (blob 41c92c1046bb819e8c7d3874018891499eab7c7a).
+- No build or GitHub Actions run was triggered during recovery. No Android source changes were made.
+- Next action remains: add a pinned Gradle Wrapper and update CI to use it; then perform documented real-device smoke testing. Wrapper generation is not yet complete.
