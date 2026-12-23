@@ -51,3 +51,10 @@ The debug artifact is a test candidate only. It is not a production-signed relea
 4. Configure secure release signing without exposing credentials.
 5. Build and inspect the signed release APK; publish the download only after verification.
 
+
+## GitHub release downloader hardening — 2026-12-23
+
+- Redirect handling is manual and bounded to five hops. Automatic HTTP redirect following is disabled.
+- Each destination is parsed and checked before connecting: HTTPS only, explicit GitHub/API/release-asset hosts or GitHubusercontent subdomains, no user-info, no non-standard port, and no fragment.
+- Added dependency-free regression tests for trusted hosts, lookalike domains, invalid schemes, URL credential/port/fragment tricks, and relative/absolute redirect resolution. Nineteen assertions passed locally on Java 17.
+- The regression test is included in the standard dependency-free test runner. A matching GitHub Actions Android build/lint run has not yet been verified.
