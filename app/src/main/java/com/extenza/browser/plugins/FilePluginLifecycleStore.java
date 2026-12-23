@@ -168,7 +168,7 @@ public final class FilePluginLifecycleStore implements PluginLifecycleStore {
                     .append(record.getPublisherFingerprint()).append('|')
                     .append(record.getArchiveSha256()).append('|')
                     .append(record.isEnabled()).append('|')
-                    .append(record.getChangedAtEpochMillis()).append('\\n');
+                    .append(record.getChangedAtEpochMillis()).append('\n');
         }
         byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
         byte[] mac = integrity.sign(payload);
