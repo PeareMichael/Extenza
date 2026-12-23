@@ -1,4 +1,14 @@
 
+### Plugin creator signed export and Android recreation safety — CI accepted (2026-12-23)
+
+- [x] Added **Build & export** alongside **Build & install**. Export signs a package with the local Android Keystore publisher key and saves the signed ZIP using Android's document picker.
+- [x] Bounded export copy, safe filename, cancellation/error handling and temporary archive cleanup.
+- [x] Pending export archive survives Activity recreation using a saved filename and canonical private-cache path verification.
+- [x] CI run 51455125370 (#162) passed the full dependency-free suite, Android debug assembly, lint, and artifact upload at commit bcb90f8e847f614f5f4482da4b609a3d5de0e07a.
+- [x] Debug artifact ext​enza-debug-apk ID 17715165771, ZIP 2,454,809 bytes, SHA-256 5bc0fa16d0791e1c20ac5528a6f6b5181c12f18fb21200c333aa2cb0f15fc2bc. Debug-only candidate.
+- [ ] End-to-end signed ZIP export → public GitHub release asset → GitHub link download → publisher review → permission approval → run → stop → uninstall on the target handset.
+- [ ] Target Samsung Android device acceptance; Android Keystore validation; independent security review; production signing and final APK.
+
 ### Host-dispatched plugin lifecycle v1 — CI accepted (2026-12-23)
 
 - [x] Added versioned globalThis.extenzaPlugin lifecycle contract with host-dispatched optional async onStart and onStop callbacks.
