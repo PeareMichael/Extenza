@@ -37,3 +37,12 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Implementation constraint:** A WebView-based plugin UI is not automatically a secure sandbox. Do not enable third-party plugin execution until the selected runtime isolation boundary and broker have passed their security tests.
 - **Initial capability scope:** Prototype only read-only navigation metadata and plugin-owned storage. Defer network and sensitive device capabilities until separately justified and tested.
 - **Status:** Design baseline recorded in docs/PLUGIN_SECURITY_THREAT_MODEL_AND_API_CONTRACT.md. No security tests have yet run; signature/publisher trust policy and runtime implementation remain open.
+
+## 2026-12-23 — Approve hybrid web-technology interface and native Android browser shell
+
+- **Decision:** Build EXTENZA using a hybrid architecture: HTML/CSS/JavaScript/TypeScript for the interface and suitable plugin UI components, hosted by a real Android browser application that owns browser navigation, rendering-engine integration, platform lifecycle, security policy, and permission enforcement.
+- **Browser behaviour:** Users can enter search terms or website addresses in EXTENZA and load arbitrary supported HTTP(S) websites inside its own Android app. A normal website opened in Chrome or another browser is not a substitute for the browser product.
+- **Plugin compatibility:** Plugins remain supported. They are separately packaged and run in an isolated runtime, communicating with host capabilities through versioned, permission-checked APIs. They are not injected into arbitrary website contexts and do not gain unrestricted access to web pages or native services.
+- **Prototype allowance:** A web/PWA prototype may accelerate interface design, but it does not prove browser-engine behaviour, native security, plugin isolation, or Android product completion.
+- **Rationale:** Improve development speed and future interface reuse without sacrificing real browser functionality, plugin independence, or the approved security model.
+- **Status:** Approved by the product owner; implementation and validation pending.
