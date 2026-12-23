@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** e4102c93273d762402f7891f1c1975b34d9a0d4b
-**Status:** Native Android browser with validated plugin packages, tested broker, HMAC-authenticated persistent grants, and provisional AndroidX isolated-runtime selection; CI passed
+**Latest source commit:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd
+**Status:** Native Android browser prototype with package validation, disabled-only atomic installation, persistent integrity-checked registry and verified uninstall; latest CI validation pending
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration
 
 ## Resume command
@@ -67,11 +67,12 @@ Runtime direction:
 
 ## Next exact action
 
-1. Implement a disabled-only, atomic package store/registry. Import must copy to bounded app-private staging, validate the staged copy, verify payload hashes during extraction/storage, and commit package data atomically. Unverified publishers remain disabled and untrusted.
-2. Define publisher trust/signature, key enrolment, revocation, and recovery policy before any third-party code can be activated.
-3. Integrate AndroidX JavaScriptSandbox 1.1.1 with feature checks, serialized plugin sessions, heap/time limits, bounded script loading, and a MessagePort protocol routed through PluginPermissionBroker.
-4. Add a sample plugin and end-to-end acceptance checks for import, publisher review, grants, execution, disable, update, revocation, and removal. Do not claim plugin readiness before evidence.
-5. Continue browser core hardening: safe downloads, user-controlled site permission grants/revocation, redirects, lifecycle/recovery, accessibility, and final device/performance acceptance.
+1. Poll GitHub Actions run 51428308845 on commit ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd. Confirm the package registry self-tests, Android debug assembly, lint, and artifact upload. Do not claim success until the run concludes successfully.
+2. If validation passes, define and implement publisher signature/trust, key enrolment, revocation, key rotation, and recovery policy before any plugin can be enabled.
+3. Integrate AndroidX JavaScriptSandbox 1.1.1 with feature checks, serialized sessions, bounded execution, and a MessagePort protocol routed through PluginPermissionBroker. Plugin execution remains disabled until trust and runtime gates pass.
+4. Add native plugin import/management UI and a controlled sample plugin; prove import, trust review, grants, isolated execution, disable, revocation, and removal.
+5. Continue browser core work: safe downloads, lifecycle/recovery, accessibility, and final device/performance acceptance.
+
 
 ## Interruption protocol
 
@@ -136,3 +137,15 @@ Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read 
 - Expanded dependency-free test coverage to 44 passing assertions, including shared navigation-policy checks for HTTP, HTTPS, unsafe schemes, credentials, and HTTPS identification.
 - CI run 51419124810 passed: AddressInputResolver 44 assertions, :app:assembleDebug, and :app:lintDebug. https://github.com/PeareMichael/Extenza/actions/runs/51419124810
 - No real-device installation or performance measurement has been performed; defer these until the integrated acceptance gate.
+
+
+## Verified continuation update — persistent package registry — 2026-12-23
+
+- Latest source commit: ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd on main.
+- PluginPackageStore now writes a version-2 host install record containing package identity, disabled/unverified state, entry path, payload file inventory, sizes, and SHA-256 hashes.
+- Added PluginPackageRegistry to reconstruct the installed-package view from app-private storage. It validates the host record, exact payload inventory, file sizes, SHA-256 hashes, and disabled/unverified state. Invalid or tampered packages are reported and are not recovered as installed packages.
+- Added atomic uninstall: the verified plugin directory is first atomically moved out of the live registry, then removed. Package files remain read-only during normal operation; removal restores directory write access only inside the deletion walk.
+- Replacement, updates, activation, and execution remain disabled. Existing format-1 prototype records are not silently migrated or trusted.
+- Added CI coverage for registry discovery, successful verified removal, tamper detection, and refusal to remove a tampered package.
+- CI run 51428308845 is in progress. Its test/build/lint/artifact results are not yet verified. Previous registry CI attempts exposed and led to fixes for record parsing, payload byte accounting, and uninstall directory permissions; do not reuse their failed results as current validation.
+- No physical-device test or plugin runtime test has been performed.

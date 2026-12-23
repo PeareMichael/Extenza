@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** e4102c93273d762402f7891f1c1975b34d9a0d4b  
+**Latest implementation commit:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd  
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser with strict package validation, host-owned permission broker, HMAC-authenticated persistent grants, and a provisional isolated JavaScript runtime choice  
+**Overall status:** In progress — native Android browser prototype with strict package validation, host-owned permission broker, HMAC-authenticated grants, and a persistent integrity-checked disabled-only package registry; current CI validation pending  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -41,7 +41,7 @@
 - [x] CI tests pass: 22 package/capability assertions, 15 broker assertions, 11 persistent-store/integrity assertions, and 44 URL assertions.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [x] Implement disabled-only atomic package installation: copy to bounded app-private staging, validate the staged archive, extract only manifest-listed payload files, verify each payload hash, write a host-owned disabled/unverified record, and publish with an atomic directory rename. Updates/replacements remain disabled.
-- [ ] Add persistent registry enumeration/recovery and explicit uninstall lifecycle; the initial package store does not yet provide these.
+- [x] Add persistent registry enumeration/recovery and explicit uninstall lifecycle. The registry rechecks host-owned install records, exact payload inventory, sizes, and SHA-256 hashes; uninstall atomically removes only a verified disabled/untrusted package. CI validation is pending.
 - [ ] Define publisher signature/trust, key enrolment, revocation, and recovery policy.
 - [ ] Integrate AndroidX JavaScriptSandbox 1.1.1 with feature checks, serialized plugin sessions, heap/time limits, and bounded MessagePort protocol.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
@@ -56,7 +56,7 @@
 
 ### Validation and remaining work
 
-- [x] CI validates Gradle Wrapper, runs four dependency-free test harnesses, assembles the debug APK, and runs Android lint.
+- [x] CI validates Gradle Wrapper, runs five dependency-free test harnesses (including package-store/registry recovery and uninstall checks), assembles the debug APK, and runs Android lint.
 - [x] CI run 51424805101 passed: AddressInputResolver 44, PluginPackageValidator 22, PluginPermissionBroker 15, FilePluginGrantStore 11 assertions; :app:assembleDebug; :app:lintDebug.
 - [ ] Implement a safe download manager and user-controlled site permission grants/revocation.
 - [ ] Complete browser security/functional coverage for redirects, TLS failures, local-resource access, downloads, popups, permissions, and renderer recovery.
@@ -70,7 +70,7 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 ## Current trust limitations
 
-Package validation is structural only; it does not authenticate publishers or install packages. Grant records are stored app-privately and authenticated by HMAC-SHA-256 using Android Keystore; actual Keystore behaviour has not yet been device-tested. PluginSession and PluginPermissionBroker are host-side enforcement foundations, but there is no package installer/registry or JavaScript runtime integration. No validated package may execute.
+Package validation is structural only; it does not authenticate publishers. The package store and persistent registry can install, discover, integrity-check, and remove packages, but every package remains disabled and publisher-unverified. The registry record is host-owned app-private metadata, not a publisher signature. Grant records are authenticated by HMAC-SHA-256 using Android Keystore; actual Keystore behaviour has not yet been device-tested. PluginSession and PluginPermissionBroker are host-side enforcement foundations, but no JavaScript runtime is integrated. No package may execute.
 
 ## Build and verification evidence
 
@@ -91,4 +91,13 @@ Package validation is structural only; it does not authenticate publishers or in
 
 ## Next exact action
 
-Implement the disabled-only atomic plugin package store/registry, with bounded staging, revalidation, integrity checks, no overwrite/downgrade by default, and fail-closed recovery. Keep every imported plugin disabled and untrusted.
+Poll CI run 51428308845 and verify package registry tests, Android debug assembly, lint, and APK artifact upload. If it passes, define publisher signature/trust, key enrolment, revocation, key rotation, and recovery policy. Keep every imported plugin disabled and untrusted until publisher authentication and isolated runtime acceptance are complete.
+
+
+## Current continuation evidence — 2026-12-23
+
+- Latest source commit: ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd.
+- Registry implementation and self-tests are committed and read back from GitHub.
+- CI run 51428308845 is pending/in progress; no result is claimed.
+- No current-batch APK artifact is verified. Previous successful build run 51426788232 predates the registry changes and does not validate them.
+- No real-device installation, browser functional/security test, or performance measurement has been performed.
