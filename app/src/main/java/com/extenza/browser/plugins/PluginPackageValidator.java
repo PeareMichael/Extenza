@@ -3,6 +3,7 @@ package com.extenza.browser.plugins;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
+import java.io.PushbackInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
@@ -52,8 +53,28 @@ public final class PluginPackageValidator {
     public Result validate(InputStream input) throws ValidationException {
         if (input == null) throw invalid("MISSING_INPUT", "Package input is missing");
 
-        BoundedInputStream bounded = new BoundedInputStream(
-                new BufferedInputStream(input), MAX_ARCHIVE_BYTES);
+        PushbackInputStream source = new PushbackInputStream(
+                new BufferedInputStream(input), 4);
+        byte[] signatureBytes = new byte[4];
+        int signatureLength;
+        try {
+            signatureLength = source.read(signatureBytes);
+            if (signatureLength != 4) {
+                throw invalid("INVALID_ARCHIVE", "Package is not a supported ZIP archive");
+            }
+            source.unread(signatureBytes, 0, signatureLength);
+        } catch (IOException exception) {
+            throw invalid("INVALID_ARCHIVE", "Package is not a supported ZIP archive");
+        }
+        int signature = (signatureBytes[0] & 0xff)
+                | ((signatureBytes[1] & 0xff) << 8)
+                | ((signatureBytes[2] & 0xff) << 16)
+                | ((signatureBytes[3] & 0xff) << 24);
+        if (signature != 0x04034b50 && signature != 0x06054b50) {
+            throw invalid("INVALID_ARCHIVE", "Package is not a supported ZIP archive");
+        }
+
+        BoundedInputStream bounded = new BoundedInputStream(source, MAX_ARCHIVE_BYTES);
         Map<String, ArchiveFile> archiveFiles = new HashMap<>();
         Set<String> seenPaths = new HashSet<>();
         byte[] manifestBytes = null;

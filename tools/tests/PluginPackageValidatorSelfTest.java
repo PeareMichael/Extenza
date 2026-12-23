@@ -31,7 +31,7 @@ public final class PluginPackageValidatorSelfTest {
     }
 
     private static void acceptsAValidPackageButMarksPublisherUnverified() throws Exception {
-        PluginPackageValidator.Result result = validate(packageBytes(validManifest(), payload()));
+        PluginPackageValidator.Result result = validate(zip(validManifest(), payload()));
         equal("com.example.reading-tools", result.getPluginId(), "plugin ID");
         equal("1.2.0", result.getVersion(), "plugin version");
         equal("Reading Tools", result.getName(), "plugin name");
