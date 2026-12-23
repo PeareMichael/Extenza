@@ -137,13 +137,13 @@ public final class PluginPackageValidatorSelfTest {
         }
     }
 
-    private static Map<String, byte[]> payload() {
+    static Map<String, byte[]> payload() {
         Map<String, byte[]> files = new LinkedHashMap<>();
         files.put("plugin/main.js", MAIN_JS);
         return files;
     }
 
-    private static String validManifest() throws Exception {
+    static String validManifest() throws Exception {
         return "{"
                 + "\"manifestVersion\":1,"
                 + "\"id\":\"com.example.reading-tools\","
@@ -164,7 +164,7 @@ public final class PluginPackageValidatorSelfTest {
                 + "}";
     }
 
-    private static byte[] zip(String manifest, Map<String, byte[]> files) throws IOException {
+    static byte[] zip(String manifest, Map<String, byte[]> files) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(output)) {
             put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));

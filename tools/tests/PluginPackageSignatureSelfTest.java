@@ -1,0 +1,79 @@
+package com.extenza.browser.plugins;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.security.spec.ECGenParameterSpec;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Dependency-free tests for signed-package verification and publisher pin states. */
+public final class PluginPackageSignatureSelfTest {
+    private static int assertions;
+    public static void main(String[] args) throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair pair = generator.generateKeyPair();
+        String fingerprint = PluginPackageSignatureVerifier.fingerprint(pair.getPublic().getEncoded());
+        String manifest = PluginPackageValidatorSelfTest.validManifest();
+        String unsigned = manifest.substring(0, manifest.length()-1);
+        String unsignedWithSignature = unsigned + ",\"signature\":{\"algorithm\":\"SHA256withECDSA\","
+                + "\"keyFingerprint\":\"" + fingerprint + "\",\"value\":\""
+                + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[70])
+                + "\"}}";
+        PluginPackageValidator validator = new PluginPackageValidator();
+        PluginPackageValidator.Result placeholder = validator.validate(
+                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                        unsignedWithSignature, PluginPackageValidatorSelfTest.payload())));
+        Signature signer = Signature.getInstance("SHA256withECDSA");
+        signer.initSign(pair.getPrivate());
+        signer.update(placeholder.getSignaturePayload());
+        String signedValue = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(signer.sign());
+        String signedManifest = unsigned + ",\"signature\":{\"algorithm\":\"SHA256withECDSA\","
+                + "\"keyFingerprint\":\"" + fingerprint + "\",\"value\":\""
+                + signedValue + "\"}}";
+        PluginPackageValidator.Result valid = validator.validate(
+                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                        signedManifest, PluginPackageValidatorSelfTest.payload())));
+        MemoryTrustStore store = new MemoryTrustStore();
+        PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(store);
+        equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
+                verifier.verify(valid).getStatus(), "unknown key is not trusted");
+        store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
+        equal(PluginPackageSignatureVerifier.Status.VERIFIED,
+                verifier.verify(valid).getStatus(), "enrolled key verifies signature");
+        store.revoke("com.example", fingerprint, 2);
+        equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
+                verifier.verify(valid).getStatus(), "revoked key is rejected");
+        String changed = signedManifest.replace("Optional reading utilities", "Changed description");
+        PluginPackageValidator.Result tampered = validator.validate(
+                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                        changed, PluginPackageValidatorSelfTest.payload())));
+        equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
+                verifier.verify(tampered).getStatus(), "revocation is checked before signature");
+        store.keys.clear();
+        store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 3);
+        equal(PluginPackageSignatureVerifier.Status.INVALID_SIGNATURE,
+                verifier.verify(tampered).getStatus(), "manifest tampering invalidates signature");
+        System.out.println("PluginPackageSignature: " + assertions + " assertions passed");
+    }
+    private static void equal(Object expected,Object actual,String label){
+        assertions++;if(!expected.equals(actual))throw new AssertionError(label+": "+actual);
+    }
+    private static final class MemoryTrustStore implements PluginPublisherTrustStore {
+        final Map<String,TrustedPublisherKey> keys=new HashMap<>();
+        public TrustedPublisherKey find(String p,String f){return keys.get(p+"|"+f);}
+        public void enroll(String p,byte[] key,String confirmed,long at)throws java.io.IOException{
+            String f=PluginPackageSignatureVerifier.fingerprint(key);
+            if(!f.equals(confirmed))throw new java.io.IOException("Fingerprint confirmation mismatch");
+            keys.put(p+"|"+f,new TrustedPublisherKey(p,f,key,TrustedPublisherKey.State.ACTIVE));
+        }
+        public void revoke(String p,String f,long at)throws java.io.IOException{
+            TrustedPublisherKey k=find(p,f);if(k==null)throw new java.io.IOException("Unknown key");
+            keys.put(p+"|"+f,new TrustedPublisherKey(p,f,k.getX509PublicKey(),TrustedPublisherKey.State.REVOKED));
+        }
+    }
+}

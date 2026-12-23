@@ -207,7 +207,8 @@ public final class PluginPackageValidator {
         Map<String, Object> root = object(parsed, "manifest");
         onlyKeys(root, "manifestVersion", "id", "version", "name", "description",
                 "publisher", "entry", "runtime", "apiCompatibility",
-                "requestedCapabilities", "dependencies", "files", "dataSchemaVersion");
+                "requestedCapabilities", "dependencies", "files", "dataSchemaVersion",
+                "signature");
 
         if (integer(root.get("manifestVersion"), "manifestVersion") != 1) {
             throw invalid("UNSUPPORTED_MANIFEST", "Manifest version is not supported");
@@ -254,6 +255,8 @@ public final class PluginPackageValidator {
         List<Dependency> dependencies = validateDependencies(root.get("dependencies"), id);
         List<FileRecord> files = validateFiles(root.get("files"));
         int dataSchemaVersion = integer(root.get("dataSchemaVersion"), "dataSchemaVersion");
+        SignatureRecord signature = root.containsKey("signature")
+                ? validateSignature(root.get("signature")) : null;
         if (dataSchemaVersion < 1) {
             throw invalid("INVALID_DATA_SCHEMA", "Data schema version must be positive");
         }
@@ -266,7 +269,33 @@ public final class PluginPackageValidator {
 
         return new Manifest(id, version, name, description, publisherId,
                 publisherName, entryPath, minimum, maximum, capabilities,
-                dependencies, files, dataSchemaVersion);
+                dependencies, files, dataSchemaVersion, signature);
+    }
+
+    private SignatureRecord validateSignature(Object value) throws ValidationException {
+        Map<String, Object> signature = object(value, "signature");
+        onlyKeys(signature, "algorithm", "keyFingerprint", "value");
+        String algorithm = string(signature.get("algorithm"), "signature.algorithm", 40);
+        if (!"SHA256withECDSA".equals(algorithm)) {
+            throw invalid("UNSUPPORTED_SIGNATURE", "Package signature algorithm is not supported");
+        }
+        String fingerprint = string(signature.get("keyFingerprint"),
+                "signature.keyFingerprint", 64);
+        requireMatch(SHA256, fingerprint, "INVALID_SIGNATURE_KEY",
+                "Publisher key fingerprint is invalid");
+        String encoded = string(signature.get("value"), "signature.value", 256);
+        final byte[] bytes;
+        try {
+            bytes = java.util.Base64.getUrlDecoder().decode(encoded);
+        } catch (IllegalArgumentException exception) {
+            throw invalid("INVALID_SIGNATURE_ENCODING", "Package signature encoding is invalid");
+        }
+        if (bytes.length < 8 || bytes.length > 80
+                || !java.util.Base64.getUrlEncoder().withoutPadding()
+                        .encodeToString(bytes).equals(encoded)) {
+            throw invalid("INVALID_SIGNATURE_ENCODING", "Package signature encoding is invalid");
+        }
+        return new SignatureRecord(algorithm, fingerprint, bytes);
     }
 
     private List<CapabilityRequest> validateCapabilities(Object value)
@@ -535,6 +564,20 @@ public final class PluginPackageValidator {
         public long getExpandedBytes() { return expandedBytes; }
         public boolean isPublisherVerified() { return false; }
         public boolean requiresExplicitUserTrust() { return true; }
+        public boolean hasSignature() { return manifest.signature != null; }
+        public String getSignatureAlgorithm() {
+            return manifest.signature == null ? null : manifest.signature.algorithm;
+        }
+        public String getPublisherKeyFingerprint() {
+            return manifest.signature == null ? null : manifest.signature.keyFingerprint;
+        }
+        public byte[] getSignatureBytes() {
+            return manifest.signature == null ? null : manifest.signature.value.clone();
+        }
+        public byte[] getSignaturePayload() throws IOException {
+            if (manifest.signature == null) throw new IOException("Package is unsigned");
+            return canonicalSignaturePayload(manifest);
+        }
         public List<CapabilityRequest> getCapabilities() {
             return Collections.unmodifiableList(manifest.capabilities);
         }
@@ -557,6 +600,7 @@ public final class PluginPackageValidator {
         final List<Dependency> dependencies;
         final List<FileRecord> files;
         final int dataSchemaVersion;
+        final SignatureRecord signature;
 
         Manifest(String id, String version, String name, String description,
                  String publisherId, String publisherName, String entryPath,
@@ -576,7 +620,70 @@ public final class PluginPackageValidator {
             this.dependencies = dependencies;
             this.files = files;
             this.dataSchemaVersion = dataSchemaVersion;
+            this.signature = signature;
         }
+    }
+
+    private static final class SignatureRecord {
+        final String algorithm;
+        final String keyFingerprint;
+        final byte[] value;
+        SignatureRecord(String algorithm, String keyFingerprint, byte[] value) {
+            this.algorithm = algorithm;
+            this.keyFingerprint = keyFingerprint;
+            this.value = value.clone();
+        }
+    }
+
+    private static byte[] canonicalSignaturePayload(Manifest manifest) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        java.io.DataOutputStream out = new java.io.DataOutputStream(bytes);
+        writeCanonicalField(out, "EXTENZA-PLUGIN-SIGNATURE-V1");
+        writeCanonicalField(out, manifest.signature.algorithm);
+        writeCanonicalField(out, manifest.signature.keyFingerprint);
+        writeCanonicalField(out, manifest.id);
+        writeCanonicalField(out, manifest.version);
+        writeCanonicalField(out, manifest.name);
+        writeCanonicalField(out, manifest.description);
+        writeCanonicalField(out, manifest.publisherId);
+        writeCanonicalField(out, manifest.publisherName);
+        writeCanonicalField(out, manifest.entryPath);
+        writeCanonicalField(out, manifest.minimumApi);
+        writeCanonicalField(out, manifest.maximumApiExclusive);
+        out.writeInt(manifest.dataSchemaVersion);
+        List<CapabilityRequest> capabilities = new ArrayList<>(manifest.capabilities);
+        capabilities.sort((a, b) -> a.id.compareTo(b.id));
+        out.writeInt(capabilities.size());
+        for (CapabilityRequest item : capabilities) {
+            writeCanonicalField(out, item.id);
+            out.writeInt(item.version);
+            writeCanonicalField(out, item.reason);
+        }
+        List<Dependency> dependencies = new ArrayList<>(manifest.dependencies);
+        dependencies.sort((a, b) -> a.id.compareTo(b.id));
+        out.writeInt(dependencies.size());
+        for (Dependency item : dependencies) {
+            writeCanonicalField(out, item.id);
+            writeCanonicalField(out, item.minimumVersion);
+            writeCanonicalField(out, item.maximumExclusive);
+        }
+        List<FileRecord> files = new ArrayList<>(manifest.files);
+        files.sort((a, b) -> a.path.compareTo(b.path));
+        out.writeInt(files.size());
+        for (FileRecord item : files) {
+            writeCanonicalField(out, item.path);
+            out.writeLong(item.size);
+            writeCanonicalField(out, item.sha256);
+        }
+        out.flush();
+        return bytes.toByteArray();
+    }
+
+    private static void writeCanonicalField(java.io.DataOutputStream out, String value)
+            throws IOException {
+        byte[] encoded = value.getBytes(StandardCharsets.UTF_8);
+        out.writeInt(encoded.length);
+        out.write(encoded);
     }
 
     public static final class CapabilityRequest {
