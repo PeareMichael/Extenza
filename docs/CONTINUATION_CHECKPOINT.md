@@ -117,3 +117,12 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
 - CI validation for this change is pending; do not mark it passed yet.
 - Plugin UI contribution contract and real sample package end-to-end validation remain the next major implementation work.
+
+
+## Latest branch build read-back — 2026-12-23
+
+- Latest branch head: `1e0f0521ba14f1b0e5da4368e74b9bcb68033ca0` on `feature/github-link-plugin-install`; PR #1 remains draft/open and unmerged; `main` remains unchanged.
+- Verified latest-head GitHub Actions run: [51450544418](https://github.com/PeareMichael/Extenza/actions/runs/51450544418), run #137, completed successfully. The single job completed dependency-free tests, Android debug assembly, lint, and debug artifact upload.
+- Latest artifact: `extenza-debug-apk`, ID `17711567460`, ZIP size 2,451,121 bytes, SHA-256 `4d27f1a787293bf3196855581df1a5645591ae1a1046f87efb1dc8465862da80`. Archive was downloaded and inspected; it contains `app-debug.apk` (2,487,924 bytes). This is a debug-signed install candidate only, not a final release or device-accepted build.
+- No physical Samsung Galaxy A14 acceptance has been performed. No production signing identity/keystore has been supplied or configured.
+- Next exact work: finish the real sample plugin end-to-end acceptance path and automated coverage; then target-device browser/plugin runtime validation; resolve any findings; only then prepare and verify the final handoff APK. Do not claim completion based on CI alone.
