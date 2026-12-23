@@ -12,26 +12,20 @@ Send /continue to resume EXTENZA from this checkpoint.
 
 ## Verified completed work
 
-- Product identity and approved direction documented.
-- 20 master product decisions and Master Development Plan v2.1 saved and read back.
-- Autonomous development workflow and continuation protocol saved and read back.
-- Initial Engineering Architecture Specification v0.1 saved and read back.
-- Plugin Security Threat Model and API Contract v0.1 saved and read back.
-- Threat model contains 25 abuse cases with mitigations and verification scenarios, explicit trust boundaries, a draft manifest, versioned message envelope, initial capability catalogue, permission lifecycle, and recovery rules.
-- Android/OWASP security references reviewed. These inform design; no application security test has yet run.
+- Product identity, approved direction, 20 product decisions, and Master Development Plan v2.1 saved and read back.
+- Autonomous development workflow, decision log, status, and continuation protocol saved and read back.
+- Engineering Architecture Specification v0.1 saved and read back.
+- Plugin Security Threat Model and API Contract v0.1 saved and read back. It includes trust boundaries, attacker assumptions, 25 threat scenarios, package/manifest rules, versioned messaging, capability catalogue, permission lifecycle, and planned negative tests.
+- Browser Engine Evaluation and Prototype Plan v0.1 saved and read back. It defines a minimal WebView prototype, test matrix, measurement protocol, mandatory security gates, and conditional GeckoView comparison.
+- Android/OWASP security guidance reviewed and recorded as references. No application build, browser test, or security test has run.
 
 ## Current work item
 
-Complete Phase 0 review:
-1. Reconcile architecture and threat model, especially WebView/website separation and plugin-runtime isolation.
-2. Refine runtime selection and exact permission/API schemas.
-3. Prepare minimal WebView evaluation prototype and measurable browser/security test plan.
-4. Measure WebView on an Android device; compare GeckoView only if required by acceptance results.
-5. Select and document Android UI/build stack and minimum API level based on evidence.
+Reconcile the three engineering specifications into a coherent Phase 0 baseline, then establish the minimal Android project needed to test the engine. Preserve engine-neutral browser interfaces and keep open-web browsing entirely separate from privileged plugin APIs.
 
 ## Next exact action
 
-Review both engineering specifications as a single design, resolve inconsistencies and missing acceptance criteria, then create the smallest Android WebView evaluation project. Keep ordinary open-web browsing free of privileged native bridges. Do not begin plugin execution or expose sensitive capabilities before the isolation model is proven.
+Inspect the repository tree and branch head for concurrent changes; confirm whether any Android source/build files have appeared. If the repository remains documentation-only, create the smallest reproducible Android WebView evaluation prototype with address/search, HTTP(S) rendering, essential navigation, safe scheme/TLS policy, and renderer recovery. Keep plugin execution out of this prototype. Run the build only when an actual Android build environment is available and record the exact output.
 
 ## Open engineering decisions
 
@@ -39,7 +33,7 @@ Review both engineering specifications as a single design, resolve inconsistenci
 - Native UI toolkit and exact Gradle/module structure.
 - Concrete JavaScript runtime and defensible plugin isolation boundary.
 - Package signature/publisher trust model and resource quotas.
-- Exact user-gesture semantics and whether network capability is deferred.
+- Whether network capability is deferred beyond the first plugin milestone.
 
 No essential product decisions are outstanding. Routine technical choices are delegated. Pause for approval only at established gates: spending/paid commitments, credentials or sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, major scope changes, or significant unresolved security risks.
 
