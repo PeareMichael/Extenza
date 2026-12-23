@@ -26,7 +26,9 @@ public final class PluginPackageSignatureSelfTest {
         String manifest = PluginPackageValidatorSelfTest.validManifest();
         String unsigned = manifest.substring(0, manifest.length()-1);
         String unsignedWithSignature = unsigned + ",\"signature\":{\"algorithm\":\"SHA256withECDSA\","
-                + "\"keyFingerprint\":\"" + fingerprint + "\",\"value\":\""
+                + "\"keyFingerprint\":\"" + fingerprint + "\",\"publicKey\":\""
+                + java.util.Base64.getUrlEncoder().withoutPadding()
+                        .encodeToString(pair.getPublic().getEncoded()) + "\",\"value\":\""
                 + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[70])
                 + "\"}}";
         PluginPackageValidator validator = new PluginPackageValidator();
@@ -39,7 +41,9 @@ public final class PluginPackageSignatureSelfTest {
         String signedValue = java.util.Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(signer.sign());
         String signedManifest = unsigned + ",\"signature\":{\"algorithm\":\"SHA256withECDSA\","
-                + "\"keyFingerprint\":\"" + fingerprint + "\",\"value\":\""
+                + "\"keyFingerprint\":\"" + fingerprint + "\",\"publicKey\":\""
+                + java.util.Base64.getUrlEncoder().withoutPadding()
+                        .encodeToString(pair.getPublic().getEncoded()) + "\",\"value\":\""
                 + signedValue + "\"}}";
         PluginPackageValidator.Result valid = validator.validate(
                 new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(

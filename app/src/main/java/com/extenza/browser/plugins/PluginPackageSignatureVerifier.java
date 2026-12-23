@@ -23,6 +23,29 @@ public final class PluginPackageSignatureVerifier {
     public Result verify(PluginPackageValidator.Result plugin) {
         if (plugin == null) return new Result(Status.INVALID_PACKAGE);
         if (!plugin.hasSignature()) return new Result(Status.UNSIGNED);
+        final byte[] embedded;
+        try {
+            embedded = plugin.getPublisherPublicKey();
+            if (embedded == null
+                    || !fingerprint(embedded).equals(plugin.getPublisherKeyFingerprint())) {
+                return new Result(Status.KEY_FINGERPRINT_MISMATCH);
+            }
+            PublicKey embeddedKey = KeyFactory.getInstance("EC")
+                    .generatePublic(new X509EncodedKeySpec(embedded));
+            if (!(embeddedKey instanceof ECPublicKey)
+                    || !isP256((ECPublicKey) embeddedKey)) {
+                return new Result(Status.UNSUPPORTED_KEY_CURVE);
+            }
+            Signature signature = Signature.getInstance("SHA256withECDSA");
+            signature.initVerify(embeddedKey);
+            signature.update(plugin.getSignaturePayload());
+            if (!signature.verify(plugin.getSignatureBytes())) {
+                return new Result(Status.INVALID_SIGNATURE);
+            }
+        } catch (GeneralSecurityException | IOException exception) {
+            return new Result(Status.INVALID_PUBLIC_KEY);
+        }
+
         final PluginPublisherTrustStore.TrustedPublisherKey trusted;
         try {
             trusted = trustStore.find(plugin.getPublisherId(), plugin.getPublisherKeyFingerprint());
@@ -31,7 +54,8 @@ public final class PluginPackageSignatureVerifier {
         }
         if (trusted == null) return new Result(Status.UNKNOWN_KEY);
         if (!plugin.getPublisherId().equals(trusted.getPublisherId())
-                || !plugin.getPublisherKeyFingerprint().equals(trusted.getFingerprint())) {
+                || !plugin.getPublisherKeyFingerprint().equals(trusted.getFingerprint())
+                || !java.util.Arrays.equals(embedded, trusted.getX509PublicKey())) {
             return new Result(Status.KEY_IDENTITY_MISMATCH);
         }
         if (trusted.getState() == PluginPublisherTrustStore.TrustedPublisherKey.State.REVOKED) {
@@ -40,24 +64,7 @@ public final class PluginPackageSignatureVerifier {
         if (trusted.getState() != PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE) {
             return new Result(Status.INACTIVE_KEY);
         }
-        try {
-            byte[] encoded = trusted.getX509PublicKey();
-            if (!fingerprint(encoded).equals(trusted.getFingerprint())) {
-                return new Result(Status.KEY_FINGERPRINT_MISMATCH);
-            }
-            KeyFactory factory = KeyFactory.getInstance("EC");
-            PublicKey key = factory.generatePublic(new X509EncodedKeySpec(encoded));
-            if (!(key instanceof ECPublicKey) || !isP256((ECPublicKey) key)) {
-                return new Result(Status.UNSUPPORTED_KEY_CURVE);
-            }
-            Signature signature = Signature.getInstance("SHA256withECDSA");
-            signature.initVerify(key);
-            signature.update(plugin.getSignaturePayload());
-            return new Result(signature.verify(plugin.getSignatureBytes())
-                    ? Status.VERIFIED : Status.INVALID_SIGNATURE);
-        } catch (GeneralSecurityException | IOException exception) {
-            return new Result(Status.CRYPTO_UNAVAILABLE);
-        }
+        return new Result(Status.VERIFIED);
     }
 
     private boolean isP256(ECPublicKey key) throws GeneralSecurityException {
@@ -90,7 +97,7 @@ public final class PluginPackageSignatureVerifier {
 
     public enum Status {
         VERIFIED, UNSIGNED, UNKNOWN_KEY, REVOKED_KEY, INACTIVE_KEY,
-        INVALID_SIGNATURE, KEY_IDENTITY_MISMATCH, KEY_FINGERPRINT_MISMATCH,
+        INVALID_SIGNATURE, INVALID_PUBLIC_KEY, KEY_IDENTITY_MISMATCH, KEY_FINGERPRINT_MISMATCH,
         UNSUPPORTED_KEY_CURVE, TRUST_STORE_UNAVAILABLE, CRYPTO_UNAVAILABLE, INVALID_PACKAGE
     }
     public static final class Result {

@@ -274,7 +274,7 @@ public final class PluginPackageValidator {
 
     private SignatureRecord validateSignature(Object value) throws ValidationException {
         Map<String, Object> signature = object(value, "signature");
-        onlyKeys(signature, "algorithm", "keyFingerprint", "value");
+        onlyKeys(signature, "algorithm", "keyFingerprint", "publicKey", "value");
         String algorithm = string(signature.get("algorithm"), "signature.algorithm", 40);
         if (!"SHA256withECDSA".equals(algorithm)) {
             throw invalid("UNSUPPORTED_SIGNATURE", "Package signature algorithm is not supported");
@@ -283,6 +283,27 @@ public final class PluginPackageValidator {
                 "signature.keyFingerprint", 64);
         requireMatch(SHA256, fingerprint, "INVALID_SIGNATURE_KEY",
                 "Publisher key fingerprint is invalid");
+        String encodedPublicKey = string(signature.get("publicKey"),
+                "signature.publicKey", 5500);
+        final byte[] publicKey;
+        try {
+            publicKey = java.util.Base64.getUrlDecoder().decode(encodedPublicKey);
+        } catch (IllegalArgumentException exception) {
+            throw invalid("INVALID_PUBLIC_KEY_ENCODING", "Publisher public key encoding is invalid");
+        }
+        if (publicKey.length < 1 || publicKey.length > 4096
+                || !java.util.Base64.getUrlEncoder().withoutPadding()
+                        .encodeToString(publicKey).equals(encodedPublicKey)) {
+            throw invalid("INVALID_PUBLIC_KEY_ENCODING", "Publisher public key encoding is invalid");
+        }
+        try {
+            if (!PluginPackageSignatureVerifier.fingerprint(publicKey).equals(fingerprint)) {
+                throw invalid("PUBLIC_KEY_FINGERPRINT_MISMATCH",
+                        "Publisher public key does not match its fingerprint");
+            }
+        } catch (IOException exception) {
+            throw invalid("INVALID_PUBLIC_KEY_ENCODING", "Publisher public key is invalid");
+        }
         String encoded = string(signature.get("value"), "signature.value", 256);
         final byte[] bytes;
         try {
@@ -295,7 +316,7 @@ public final class PluginPackageValidator {
                         .encodeToString(bytes).equals(encoded)) {
             throw invalid("INVALID_SIGNATURE_ENCODING", "Package signature encoding is invalid");
         }
-        return new SignatureRecord(algorithm, fingerprint, bytes);
+        return new SignatureRecord(algorithm, fingerprint, publicKey, bytes);
     }
 
     private List<CapabilityRequest> validateCapabilities(Object value)
@@ -574,6 +595,9 @@ public final class PluginPackageValidator {
         public byte[] getSignatureBytes() {
             return manifest.signature == null ? null : manifest.signature.value.clone();
         }
+        public byte[] getPublisherPublicKey() {
+            return manifest.signature == null ? null : manifest.signature.publicKey.clone();
+        }
         public byte[] getSignaturePayload() throws IOException {
             if (manifest.signature == null) throw new IOException("Package is unsigned");
             return canonicalSignaturePayload(manifest);
@@ -627,10 +651,12 @@ public final class PluginPackageValidator {
     private static final class SignatureRecord {
         final String algorithm;
         final String keyFingerprint;
+        final byte[] publicKey;
         final byte[] value;
-        SignatureRecord(String algorithm, String keyFingerprint, byte[] value) {
+        SignatureRecord(String algorithm, String keyFingerprint, byte[] publicKey, byte[] value) {
             this.algorithm = algorithm;
             this.keyFingerprint = keyFingerprint;
+            this.publicKey = publicKey.clone();
             this.value = value.clone();
         }
     }
