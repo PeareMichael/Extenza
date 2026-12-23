@@ -12,8 +12,8 @@
 # EXTENZA — Project Status
 
 **Last updated:** 2026-12-23
-**Branch:** main
-**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52
+**Branch:** feature/github-link-plugin-install (draft PR #1; main unchanged)
+**Latest app-source commit tested by CI:** 7d2a718a8f6a80822553e2d00b4416cc97a373c6
 **Current focus:** Complete the plugin-ready Android browser handoff, then run the final device acceptance and release build.
 **Overall status:** The native browser and isolated plugin foundations are implemented. The browser and Plugins manager have a consistent premium dark/cyan visual refinement. A constrained, host-rendered native information-panel capability (`ui.panel.show`) is now implemented with explicit per-plugin permission, plain-text bounds, attribution to the calling plugin, and rate limiting. The separate Admin Diagnostics starter now demonstrates this API; it remains an unsigned source skeleton until built and signed by EXTENZA. CI run 51447946369 (#128) passed the expanded dependency-free test suite, Android debug assembly, lint, and artifact upload, including the dedicated native panel contract tests. No final plugin-ready APK has been accepted or handed off.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
