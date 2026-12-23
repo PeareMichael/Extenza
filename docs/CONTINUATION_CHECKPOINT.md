@@ -63,3 +63,17 @@ Keep plugins optional and preserve browser operation when plugins are disabled, 
 - Source commits: MainActivity `41a56c08824a56ee0dd3be8cae339426a9a5e549`; theme `19549a01b373200559bb3095008198f6a01d5bcf`.
 - Validation: CI/build result not yet checked at this checkpoint. Do not claim the visual update is build-verified until the push workflow result is inspected. Physical-device appearance still requires user/device acceptance.
 - Next: inspect CI for the theme commit, fix any build/lint regression, then proceed with remaining browser acceptance gates.
+
+
+## Refined browser APK handoff — 2026-12-23
+
+- User approved a more professional, refined futuristic appearance. The main Android browser screen now uses the deeper midnight palette, refined spacing, EXTENZA brand line, rounded outlined address/search surface, icon-led navigation controls, status chip, and framed WebView surface. Android system theme colours match.
+- Theme lint issue found on API 26 compatibility was corrected by removing the API 27-only navigation-bar theme attribute; minimum SDK remains 26.
+- Final source commit: `7a08eed73dc39d3faef14cb95ada6f8c11ff26fe`.
+- CI run `51444465192` passed dependency-free test suite, `:app:assembleDebug`, `:app:lintDebug`, and APK artifact upload.
+- Artifact `extenza-debug-apk`, ID `17707779315`, ZIP SHA-256 `fe780443fcf876e804d670d9f35ac179a5a660e1720595ae89a665ff08f35e30`.
+- Extracted APK: `app-debug.apk`, 2,480,536 bytes, SHA-256 `22761461427152ce9b88ff7dc941a7c179713aa08bc46a6d8a081c65e5ccb468`.
+- Verified APK archive integrity and saved persistent copy to Library at `/EXTENZA/EXTENZA-0.1.0-debug.apk`.
+- This is a CI-generated, debug-signed installable APK (application ID `com.extenza.browser.debug`), not a production-signed release. No production signing key or public release was created.
+- Physical-device appearance, navigation, download, offline, and Android Keystore acceptance have not been performed by CI and remain unverified.
+- Next: proceed to the minimal Admin, Testing & Diagnostics sample-plugin skeleton as requested, keeping it separate from the browser core; retain the outstanding device acceptance checks and do not describe them as passed.
