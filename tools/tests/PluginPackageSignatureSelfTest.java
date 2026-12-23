@@ -102,37 +102,38 @@ public final class PluginPackageSignatureSelfTest {
             equal(0, trustedRegistry.scan().getInstalled().size(),
                     "verified disabled package can be uninstalled");
             trustedStore.installTrusted(archive, verifier);
+            equal(PluginPackageSignatureVerifier.Status.VERIFIED,
+                    verifier.verify(valid).getStatus(), "enrolled key verifies signature");
+            store.revoke("com.example", fingerprint, 2);
+            equal(false, verifiedSession.isPublisherVerified(),
+                    "existing session observes publisher-key revocation");
+            PluginPackageRegistry revokedRegistry = new PluginPackageRegistry(
+                    trustedRoot, validator, verifier);
+            PluginPackageRegistry.ScanResult revoked = revokedRegistry.scan();
+            equal(0, revoked.getInstalled().size(),
+                    "revoked publisher package is not recovered");
+            equal(1, revoked.getIssues().size(),
+                    "revoked package is reported during recovery");
+            assertions++;
+            try {
+                new PluginSession(valid, verifier, true);
+                throw new AssertionError("Revoked publisher must not create a runnable session");
+            } catch (IllegalArgumentException expected) { }
+            equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
+                    verifier.verify(valid).getStatus(), "revoked key is rejected");
+            String changed = signedManifest.replace("Optional reading utilities", "Changed description");
+            PluginPackageValidator.Result tampered = validator.validate(
+                    new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                            changed, PluginPackageValidatorSelfTest.payload())));
+            equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
+                    verifier.verify(tampered).getStatus(), "revocation is checked before signature");
+            store.keys.clear();
+            store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 3);
+            equal(PluginPackageSignatureVerifier.Status.INVALID_SIGNATURE,
+                    verifier.verify(tampered).getStatus(), "manifest tampering invalidates signature");
         } finally {
             deleteTree(temp);
         }
-        equal(PluginPackageSignatureVerifier.Status.VERIFIED,
-                verifier.verify(valid).getStatus(), "enrolled key verifies signature");
-        store.revoke("com.example", fingerprint, 2);
-        equal(false, verifiedSession.isPublisherVerified(),
-                "existing session observes publisher-key revocation");
-        PluginPackageRegistry revokedRegistry = new PluginPackageRegistry(
-                new File(temp, "trusted"), validator, verifier);
-        equal(0, revokedRegistry.scan().getInstalled().size(),
-                "revoked publisher package is not recovered");
-        equal(1, revokedRegistry.scan().getIssues().size(),
-                "revoked package is reported during recovery");
-        assertions++;
-        try {
-            new PluginSession(valid, verifier, true);
-            throw new AssertionError("Revoked publisher must not create a runnable session");
-        } catch (IllegalArgumentException expected) { }
-        equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
-                verifier.verify(valid).getStatus(), "revoked key is rejected");
-        String changed = signedManifest.replace("Optional reading utilities", "Changed description");
-        PluginPackageValidator.Result tampered = validator.validate(
-                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
-                        changed, PluginPackageValidatorSelfTest.payload())));
-        equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
-                verifier.verify(tampered).getStatus(), "revocation is checked before signature");
-        store.keys.clear();
-        store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 3);
-        equal(PluginPackageSignatureVerifier.Status.INVALID_SIGNATURE,
-                verifier.verify(tampered).getStatus(), "manifest tampering invalidates signature");
         System.out.println("PluginPackageSignature: " + assertions + " assertions passed");
     }
     private static void deleteTree(File file) throws IOException {
