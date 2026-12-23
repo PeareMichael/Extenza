@@ -30,10 +30,10 @@ The current Android implementation includes:
 - An isolated AndroidX JavaScriptSandbox runtime with bounded source, heap, message sizes, deadlines, signed-entry rechecks, and per-call permission-broker enforcement. One plugin runtime is active at a time.
 - Authenticated lifecycle records bound to plugin ID/version, publisher fingerprint, and signed archive digest; pending starts are cancelled on stop/removal/revocation.
 - HMAC-authenticated per-plugin JSON storage with quotas and uninstall cleanup.
-- Current host capability allowlist: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show. The toast handler validates text length/control characters and rate-limits each plugin. Arbitrary HTML, DOM, native code, cookies, credentials, and unrestricted website-to-host bridges are not exposed.
+- Current host capability allowlist: browser.navigation.read, storage.plugin.read, storage.plugin.write, ui.toast.show, and ui.panel.show. The toast handler validates text length/control characters and rate-limits each plugin. The panel capability renders only bounded plain text in a native host-owned dialog, attributes the dialog to the calling plugin, and rate-limits each plugin. No plugin HTML, DOM, native code, cookies, credentials, or unrestricted website-to-host bridge is exposed.
 - CI run 51442305107 passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This does not prove physical-device behavior or provide an independent security audit.
 
-**Remaining gates:** physical-device browser and Android Keystore acceptance; constrained host-rendered plugin UI contribution API; end-to-end plugin runtime tests on device; external developer/sample-plugin workflow; independent security review. Sample-plugin and distribution work are intentionally deferred until standalone browser acceptance.
+**Remaining gates:** physical-device browser and Android Keystore acceptance; end-to-end sample package build/sign/install/run/stop/uninstall validation; complete developer package workflow; independent security review. The first constrained native panel capability is implemented; arbitrary HTML or plugin-owned WebView screens remain out of scope.
 
 Historical implementation notes below are retained for context and may describe earlier states. The current authoritative progress is [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
@@ -298,7 +298,7 @@ Protocol rules:
 | storage.plugin.write | Write caller's own data | Schema and quota enforced |
 | messaging.publish | Publish typed event | Topic allowlist and rate limit |
 | messaging.subscribe | Subscribe to approved topic | Explicit scope and data minimisation |
-| browser.ui.contribute | Request constrained UI contribution | Host controls placement and trusted chrome |
+| ui.panel.show | Request a bounded native information panel | Explicit capability grant; host renders plain text only; no HTML or browser-chrome injection |
 | network.request | Constrained network request | Defer until origins/methods/limits are defined |
 
 Not in initial capabilities: cookies, passwords, autofill, full history, arbitrary DOM, arbitrary script execution in websites, unrestricted files/downloads, clipboard, contacts, location, camera, microphone, arbitrary Android intents, shell/process execution, arbitrary filesystem access, or plugin install/update authority.

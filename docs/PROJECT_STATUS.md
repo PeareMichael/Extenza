@@ -2,50 +2,41 @@
 
 **Last updated:** 2026-12-23
 **Branch:** main
-**Latest browser implementation commit:** 7a08eed73dc39d3faef14cb95ada6f8c11ff26fe
-**Current focus:** Complete refined browser and end-to-end plugin-ready handoff.
-**Overall status:** Browser core and plugin security/runtime foundations are implemented. The native Plugins manager has received a matching dark, outlined, rounded visual refinement; automated validation for that latest UI change is pending. The separate minimal Admin Diagnostics sample framework exists and its manifest payload hashes are verified. A real host-rendered plugin UI contribution contract and full sample install/run acceptance are still required. Physical-device browser acceptance, Android Keystore invalidation checks, and production release packaging remain. The earlier debug APK is not the final handoff build.
-**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are retained as development history.
+**Latest source commit:** fcf8c42a61da2dee1cad6307b7c974a94728a52c
+**Current focus:** Complete the plugin-ready Android browser handoff, then run the final device acceptance and release build.
+**Overall status:** The native browser and isolated plugin foundations are implemented. The browser and Plugins manager have a consistent premium dark/cyan visual refinement. A constrained, host-rendered native information-panel capability (`ui.panel.show`) is now implemented with explicit per-plugin permission, plain-text bounds, attribution to the calling plugin, and rate limiting. The separate Admin Diagnostics starter now demonstrates this API; it remains an unsigned source skeleton until built and signed by EXTENZA. The latest CI run is in progress after correcting a stale capability-count assertion. No final plugin-ready APK has been accepted or handed off.
+**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
 
 ### Android browser core
+- [x] Native Android browser core: search/address, HTTP(S) rendering, essential navigation, TLS rejection, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
+- [x] Engine-neutral BrowserEngine interface; WebView implementation isolated behind the adapter.
+- [x] EXTENZA DNA identity, premium dark palette, refined address surface, icon-led controls, accessibility descriptions, and 48 dp touch targets.
+- [ ] Physical-device browser acceptance on the target Android handset, including offline/failure handling, downloads, TLS rejection, renderer recovery, and accessibility.
+- [ ] Production signing/release packaging after acceptance.
 
-- [x] Approved Android-first product direction and Master Development Plan recorded.
-- [x] Native Android Java/platform-Views project and Gradle 9.6.0 Wrapper committed.
-- [x] Search/address input, HTTP(S) page loading, back/forward/reload/stop controls.
-- [x] Engine-neutral BrowserEngine interface; WebView-specific implementation isolated in WebViewBrowserEngine.
-- [x] TLS certificate errors cancelled; unsupported schemes blocked.
-- [x] Local file/content access and mixed content disabled; Safe Browsing enabled where supported; third-party cookies disabled.
-- [x] No privileged JavaScript bridge exposed to arbitrary websites.
-- [x] Renderer exit recreates the adapter and restores the last allowed URL.
-- [x] Address entry and browser navigation share a pure-Java HTTP(S) validation policy.
-- [x] URL resolver tests pass 44 assertions.
-- [x] HTTPS is identified as secure transport; HTTP is visibly labelled "Not secure · HTTP".
-- [x] Popups blocked; file chooser requests cancelled; device and geolocation permissions denied by default.
-- [x] HTTP(S) downloads use Android DownloadManager without forwarding browser cookies.
-- [x] EXTENZA DNA identity is applied to the main screen and adaptive launcher icon; dark theme and accessible 48 dp controls are in place.
-- [ ] Complete physical-device browser acceptance, including Android Keystore behavior, renderer recovery, downloads, accessibility, and offline handling.
-- [ ] Prepare a versioned production release build and documented signing process after device acceptance.
-
-### Plugin security foundations already integrated
-
-- [x] Signed package validation and P-256 ECDSA/SHA-256 publisher verification.
-- [x] First-use publisher fingerprint review, authenticated trust enrollment, key rotation, and revocation.
-- [x] Native Plugins manager supports import, permission grant/deny review, enable/run, stop/disable, publisher revocation, and uninstall.
-- [x] Isolated JavaScriptSandbox runtime checks signed entry bytes, current publisher trust, lifecycle identity, and per-call permission broker.
-- [x] Authenticated lifecycle records bind plugin ID/version to publisher fingerprint and signed archive hash.
-- [x] Per-plugin HMAC-authenticated JSON storage has strict quotas and is cleared on uninstall.
-- [x] Current allowlisted capabilities: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show.
-- [ ] Constrained host-rendered plugin UI contributions and the external developer/sample-plugin workflow remain deferred until browser acceptance.
+### Plugin readiness
+- [x] Signed package validation, P-256 ECDSA/SHA-256 publisher verification, first-use fingerprint review, key rotation, and revocation.
+- [x] Native Plugins manager: import, permission review, enable/run, stop/disable, publisher revocation, and uninstall.
+- [x] Isolated AndroidX JavaScriptSandbox runtime with signed-entry checks, resource limits, request bounds, timeouts, and per-call permission enforcement.
+- [x] Authenticated lifecycle state and per-plugin HMAC-authenticated storage with quotas and uninstall cleanup.
+- [x] Five allowlisted capabilities: `browser.navigation.read`, `storage.plugin.read`, `storage.plugin.write`, `ui.toast.show`, and `ui.panel.show`.
+- [x] `ui.panel.show` renders only bounded plain text in a host-owned native dialog; the dialog identifies the calling plugin, rejects control characters, and is rate-limited. It does not load HTML, WebView content, or inject browser chrome.
+- [x] In-app creator exposes the native panel capability as an explicit permission choice and signs packages using the Android Keystore publisher signer.
+- [x] Separate Admin Diagnostics starter repository updated to demonstrate the native panel API; manifest payload sizes and SHA-256 values have been refreshed.
+- [ ] End-to-end sample package build/sign, install, trust, permission review, run, panel display, stop, and uninstall validation.
+- [ ] Complete developer package workflow and device verification of JavaScriptSandbox and Android Keystore behavior.
+- [ ] Final plugin-ready APK build and target-device acceptance.
 
 ### Latest validation evidence
+- [x] CI run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload for the refined Plugins manager at commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
+- [ ] CI run 51446883589 (#124) is validating the native panel capability and updated tests at commit fcf8c42a61da2dee1cad6307b7c974a94728a52c. The preceding run 51446609258 failed because an existing test still expected four capabilities; the current source updates that assertion and adds a test that undeclared panel access is denied.
+- [ ] Physical-device acceptance, Android Keystore invalidation checks, independent security review, and final release signing.
 
-- [x] CI run 51442305107 (#116) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload on source commit 4e493b98ff1ed9c221fdc17d3b3f4c491a902b0c.
-- [x] Debug artifact ext​enza-debug-apk ID 17709162381, ZIP size 2,442,869 bytes, digest sha256:1493c133993b125f3b6cc3450d22fa220fbe453ec172474f5905066281ecd737.
-- [x] Extracted APK size 2,479,744 bytes; SHA-256 62308b9409acbe5d8523639d602ddbf016631754bb0510307da48c6454a06936.
-- [ ] Physical-device runtime/Keystore acceptance and independent security review.
-- [ ] Final production release signing and packaging.
+## Historical implementation log — superseded
+
+The dated checklist sections below record earlier intermediate development states. Use the current verified sections above and the continuation checkpoint for present status.
 
 ## Historical implementation log — superseded
 
