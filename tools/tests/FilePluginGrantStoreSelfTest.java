@@ -5,6 +5,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /** Dependency-free persistence, corruption, and revocation tests. */
 public final class FilePluginGrantStoreSelfTest {
@@ -21,6 +25,10 @@ public final class FilePluginGrantStoreSelfTest {
     }
 
     private static int assertions;
+    private static final PluginGrantIntegrity TEST_INTEGRITY =
+            new TestIntegrity("EXTENZA-TEST-ONLY-KEY-ONE");
+    private static final PluginGrantIntegrity WRONG_TEST_INTEGRITY =
+            new TestIntegrity("EXTENZA-TEST-ONLY-KEY-TWO");
 
     public static void main(String[] args) throws Exception {
         persistsAndReloadsGrants();
@@ -28,18 +36,20 @@ public final class FilePluginGrantStoreSelfTest {
         corruptStoreFailsClosedAndCanBeExplicitlyReset();
         duplicateJsonKeysInvalidateTheStore();
         unsupportedGrantRecordsInvalidateTheStore();
+        tamperedAuthenticationTagFailsClosed();
+        changedAuthenticationKeyFailsClosed();
         System.out.println("FilePluginGrantStore: " + assertions + " assertions passed");
     }
 
     private static void persistsAndReloadsGrants() throws Exception {
         Path directory = Files.createTempDirectory("extenza-grants-persist-");
         try {
-            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             PluginSession session = session();
             PluginGrant grant = grant(session);
             first.save(grant);
 
-            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             PluginGrant loaded = second.find(session.getPluginId(), session.getPluginVersion(),
                     "browser.navigation.read", 1);
             equal(PluginGrant.Decision.GRANTED, loaded.getDecision(), "persisted decision");
@@ -54,8 +64,8 @@ public final class FilePluginGrantStoreSelfTest {
     private static void revocationIsVisibleAcrossStoreInstances() throws Exception {
         Path directory = Files.createTempDirectory("extenza-grants-revoke-");
         try {
-            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY);
-            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
+            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             PluginSession session = session();
             first.save(grant(session));
             equal(true, first.find(session.getPluginId(), session.getPluginVersion(),
@@ -74,7 +84,7 @@ public final class FilePluginGrantStoreSelfTest {
         try {
             Path file = directory.resolve("plugin-grants.json");
             Files.write(file, "{broken".getBytes(StandardCharsets.UTF_8));
-            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             assertions++;
             try {
                 store.find("com.example.reading-tools", "1.2.0",
@@ -94,10 +104,9 @@ public final class FilePluginGrantStoreSelfTest {
     private static void duplicateJsonKeysInvalidateTheStore() throws Exception {
         Path directory = Files.createTempDirectory("extenza-grants-duplicate-");
         try {
-            String json = "{\"schemaVersion\":1,\"schemaVersion\":1,\"grants\":[]}";
-            Files.write(directory.resolve("plugin-grants.json"),
-                    json.getBytes(StandardCharsets.UTF_8));
-            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            String payload = "{\"schemaVersion\":1,\"schemaVersion\":1,\"grants\":[]}";
+            writeEnvelope(directory.resolve("plugin-grants.json"), payload, TEST_INTEGRITY);
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             assertions++;
             try {
                 store.find("com.example.reading-tools", "1.2.0",
@@ -124,9 +133,8 @@ public final class FilePluginGrantStoreSelfTest {
                     + "\"grantedAt\":" + (NOW - 1000) + ","
                     + "\"expiresAt\":0,"
                     + "\"grantPolicyVersion\":1}]}";
-            Files.write(directory.resolve("plugin-grants.json"),
-                    json.getBytes(StandardCharsets.UTF_8));
-            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            writeEnvelope(directory.resolve("plugin-grants.json"), json, TEST_INTEGRITY);
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY, TEST_INTEGRITY);
             assertions++;
             try {
                 store.find("com.example.reading-tools", "1.2.0",
@@ -137,6 +145,94 @@ public final class FilePluginGrantStoreSelfTest {
             }
         } finally {
             deleteTree(directory);
+        }
+    }
+
+    private static void tamperedAuthenticationTagFailsClosed() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-tampered-");
+        try {
+            FilePluginGrantStore store = new FilePluginGrantStore(
+                    directory.toFile(), REGISTRY, TEST_INTEGRITY);
+            PluginSession session = session();
+            store.save(grant(session));
+            Path file = directory.resolve("plugin-grants.json");
+            String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            String marker = "\"mac\":\"";
+            int macStart = json.indexOf(marker) + marker.length();
+            if (macStart < marker.length() || macStart >= json.length()) {
+                throw new AssertionError("MAC field was not written");
+            }
+            char original = json.charAt(macStart);
+            char changed = original == 'A' ? 'B' : 'A';
+            json = json.substring(0, macStart) + changed + json.substring(macStart + 1);
+            Files.write(file, json.getBytes(StandardCharsets.UTF_8));
+            assertions++;
+            try {
+                store.find(session.getPluginId(), session.getPluginVersion(),
+                        "browser.navigation.read", 1);
+                throw new AssertionError("Tampered MAC must fail closed");
+            } catch (IOException expected) {
+                // Expected.
+            }
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void changedAuthenticationKeyFailsClosed() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-wrong-key-");
+        try {
+            FilePluginGrantStore writer = new FilePluginGrantStore(
+                    directory.toFile(), REGISTRY, TEST_INTEGRITY);
+            PluginSession session = session();
+            writer.save(grant(session));
+            FilePluginGrantStore reader = new FilePluginGrantStore(
+                    directory.toFile(), REGISTRY, WRONG_TEST_INTEGRITY);
+            assertions++;
+            try {
+                reader.find(session.getPluginId(), session.getPluginVersion(),
+                        "browser.navigation.read", 1);
+                throw new AssertionError("Changed authentication key must fail closed");
+            } catch (IOException expected) {
+                // Expected.
+            }
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void writeEnvelope(Path file, String payload,
+                                      PluginGrantIntegrity integrity) throws Exception {
+        byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+        byte[] mac = integrity.sign(bytes);
+        String envelope = "{\"schemaVersion\":2,\"payload\":\""
+                + java.util.Base64.getEncoder().encodeToString(bytes)
+                + "\",\"mac\":\""
+                + java.util.Base64.getEncoder().encodeToString(mac) + "\"}";
+        Files.write(file, envelope.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static final class TestIntegrity implements PluginGrantIntegrity {
+        private final byte[] key;
+
+        TestIntegrity(String key) {
+            this.key = key.getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public byte[] sign(byte[] payload) throws IOException {
+            try {
+                Mac mac = Mac.getInstance("HmacSHA256");
+                mac.init(new SecretKeySpec(key, "HmacSHA256"));
+                return mac.doFinal(payload);
+            } catch (GeneralSecurityException exception) {
+                throw new IOException("Test HMAC failed", exception);
+            }
+        }
+
+        @Override
+        public boolean verify(byte[] payload, byte[] authenticationTag) throws IOException {
+            return MessageDigest.isEqual(sign(payload), authenticationTag);
         }
     }
 

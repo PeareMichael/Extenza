@@ -16,6 +16,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,7 +34,8 @@ public final class FilePluginGrantStore implements PluginGrantStore {
     private static final Object JVM_LOCK = new Object();
     private static final String STORE_NAME = "plugin-grants.json";
     private static final String LOCK_NAME = "plugin-grants.lock";
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
+    private static final int PAYLOAD_SCHEMA_VERSION = 1;
     private static final int MAX_STORE_BYTES = 256 * 1024;
     private static final int MAX_GRANTS = 1000;
     private static final Pattern PLUGIN_ID = Pattern.compile(
@@ -45,15 +47,12 @@ public final class FilePluginGrantStore implements PluginGrantStore {
     private final Path storePath;
     private final Path lockPath;
     private final PluginCapabilityRegistry capabilityRegistry;
-
-    public FilePluginGrantStore(File appPrivateDirectory) throws IOException {
-        this(appPrivateDirectory, new PluginCapabilityRegistry());
-    }
+    private final PluginGrantIntegrity integrity;
 
     public FilePluginGrantStore(File appPrivateDirectory,
-                                PluginCapabilityRegistry capabilityRegistry)
-            throws IOException {
-        if (appPrivateDirectory == null || capabilityRegistry == null) {
+                                PluginCapabilityRegistry capabilityRegistry,
+                                PluginGrantIntegrity integrity) throws IOException {
+        if (appPrivateDirectory == null || capabilityRegistry == null || integrity == null) {
             throw new IllegalArgumentException("Private directory and capability registry are required");
         }
         File canonicalDirectory = appPrivateDirectory.getCanonicalFile();
@@ -67,6 +66,7 @@ public final class FilePluginGrantStore implements PluginGrantStore {
         storePath = directory.resolve(STORE_NAME);
         lockPath = directory.resolve(LOCK_NAME);
         this.capabilityRegistry = capabilityRegistry;
+        this.integrity = integrity;
         restrictDirectoryPermissions(canonicalDirectory);
     }
 
@@ -151,10 +151,47 @@ public final class FilePluginGrantStore implements PluginGrantStore {
             throw new IOException("Grant store is corrupt");
         }
 
-        Map<String, Object> root = object(parsed);
+        Map<String, Object> envelope = object(parsed);
+        onlyKeys(envelope, "schemaVersion", "payload", "mac");
+        if (integer(envelope.get("schemaVersion")) != SCHEMA_VERSION) {
+            throw new IOException("Grant store envelope schema is unsupported");
+        }
+
+        final byte[] payloadBytes;
+        final byte[] authenticationTag;
+        try {
+            payloadBytes = Base64.getDecoder().decode(string(envelope.get("payload")));
+            authenticationTag = Base64.getDecoder().decode(string(envelope.get("mac")));
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Grant store authentication encoding is invalid");
+        }
+        if (payloadBytes.length < 1 || payloadBytes.length > MAX_STORE_BYTES
+                || authenticationTag.length != 32) {
+            throw new IOException("Grant store authentication data is invalid");
+        }
+        if (!integrity.verify(payloadBytes, authenticationTag)) {
+            throw new IOException("Grant store integrity verification failed");
+        }
+
+        final String payloadJson;
+        try {
+            payloadJson = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(payloadBytes)).toString();
+        } catch (CharacterCodingException exception) {
+            throw new IOException("Grant store payload encoding is invalid");
+        }
+        final Object payloadParsed;
+        try {
+            payloadParsed = StrictJsonParser.parse(payloadJson);
+        } catch (StrictJsonParser.ParseException exception) {
+            throw new IOException("Grant store payload is corrupt");
+        }
+        Map<String, Object> root = object(payloadParsed);
         onlyKeys(root, "schemaVersion", "grants");
-        if (integer(root.get("schemaVersion")) != SCHEMA_VERSION) {
-            throw new IOException("Grant store schema is unsupported");
+        if (integer(root.get("schemaVersion")) != PAYLOAD_SCHEMA_VERSION) {
+            throw new IOException("Grant store payload schema is unsupported");
         }
         List<Object> entries = array(root.get("grants"));
         if (entries.size() > MAX_GRANTS) throw new IOException("Grant store has too many records");
@@ -232,7 +269,19 @@ public final class FilePluginGrantStore implements PluginGrantStore {
                     .append('}');
         }
         json.append("]}");
-        byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] payloadBytes = json.toString().getBytes(StandardCharsets.UTF_8);
+        if (payloadBytes.length > MAX_STORE_BYTES) {
+            throw new IOException("Grant store payload size limit exceeded");
+        }
+        byte[] authenticationTag = integrity.sign(payloadBytes);
+        if (authenticationTag == null || authenticationTag.length != 32) {
+            throw new IOException("Grant store authenticator returned an invalid tag");
+        }
+        String envelope = "{\"schemaVersion\":" + SCHEMA_VERSION
+                + ",\"payload\":" + quote(Base64.getEncoder().encodeToString(payloadBytes))
+                + ",\"mac\":" + quote(Base64.getEncoder().encodeToString(authenticationTag))
+                + "}";
+        byte[] bytes = envelope.getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_STORE_BYTES) throw new IOException("Grant store size limit exceeded");
 
         Path temporary = Files.createTempFile(directory, "plugin-grants-", ".tmp");
