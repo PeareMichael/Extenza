@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23
 **Branch:** main
 **Latest browser implementation commit:** 7a08eed73dc39d3faef14cb95ada6f8c11ff26fe
-**Current focus:** Phase 1 — standalone Android browser completion and acceptance
-**Overall status:** Browser features, visual identity, and core plugin security/runtime foundations are implemented. CI run 51444465192 passed tests, debug APK assembly, lint, and artifact upload. The refined debug APK is saved to `/EXTENZA/EXTENZA-0.1.0-debug.apk`. Physical-device acceptance, Android Keystore invalidation checks, and production release packaging remain. Sample-plugin development, Plugin Store, catalogue, and marketplace work are deliberately paused until the browser is accepted.
+**Current focus:** Complete refined browser and end-to-end plugin-ready handoff.
+**Overall status:** Browser core and plugin security/runtime foundations are implemented. The native Plugins manager has received a matching dark, outlined, rounded visual refinement; automated validation for that latest UI change is pending. The separate minimal Admin Diagnostics sample framework exists and its manifest payload hashes are verified. A real host-rendered plugin UI contribution contract and full sample install/run acceptance are still required. Physical-device browser acceptance, Android Keystore invalidation checks, and production release packaging remain. The earlier debug APK is not the final handoff build.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are retained as development history.
 
 ## Verified progress
