@@ -365,8 +365,8 @@ public final class FilePluginPublisherTrustStore implements PluginPublisherTrust
         file.setWritable(false, false);
         file.setExecutable(false, false);
         file.setReadable(true, true);
+        file.setWritable(true, true);
         if (file.isDirectory()) file.setExecutable(true, true);
-        else file.setWritable(true, true);
     }
     private interface IoOperation<T> { T run() throws IOException; }
 
