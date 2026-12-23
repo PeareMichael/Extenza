@@ -11,7 +11,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 
-/** Dedicated HMAC-SHA-256 key for plugin enablement state. */
+/** Dedicated Android Keystore HMAC key for plugin lifecycle state. */
 public final class AndroidKeystorePluginLifecycleIntegrity implements PluginGrantIntegrity {
     private static final String KEY_ALIAS = "com.extenza.browser.plugin-lifecycle.hmac.v1";
     private static final Object KEY_LOCK = new Object();
@@ -21,9 +21,9 @@ public final class AndroidKeystorePluginLifecycleIntegrity implements PluginGran
         return calculate(payload, getKey(true));
     }
 
-    @Override public boolean verify(byte[] payload, byte[] tag) throws IOException {
-        if (payload == null || tag == null || tag.length != 32) return false;
-        return MessageDigest.isEqual(calculate(payload, getKey(false)), tag);
+    @Override public boolean verify(byte[] payload, byte[] authenticationTag) throws IOException {
+        if (payload == null || authenticationTag == null || authenticationTag.length != 32) return false;
+        return MessageDigest.isEqual(calculate(payload, getKey(false)), authenticationTag);
     }
 
     private SecretKey getKey(boolean createIfMissing) throws IOException {
@@ -33,9 +33,7 @@ public final class AndroidKeystorePluginLifecycleIntegrity implements PluginGran
                 keyStore.load(null);
                 if (keyStore.containsAlias(KEY_ALIAS)) {
                     Key key = keyStore.getKey(KEY_ALIAS, null);
-                    if (!(key instanceof SecretKey)) {
-                        throw new IOException("Lifecycle authentication key is invalid");
-                    }
+                    if (!(key instanceof SecretKey)) throw new IOException("Lifecycle key is invalid");
                     return (SecretKey) key;
                 }
                 if (!createIfMissing) throw new IOException("Lifecycle authentication key is missing");
