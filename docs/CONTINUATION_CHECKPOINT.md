@@ -1,3 +1,15 @@
+
+## GitHub release redirect hardening — 2026-12-23
+
+- Added a strict HTTPS destination policy for public GitHub release downloads. Every URL in the redirect chain is checked before a request is made; only GitHub's explicit release/API asset hosts and GitHubusercontent subdomains are accepted.
+- Disabled automatic HttpURLConnection redirect following. The downloader now resolves redirects itself, validates each hop, and stops after five redirects. It rejects HTTP, untrusted hosts, user-info URLs, non-standard ports, fragments, malformed locations, and excessive redirect chains.
+- Added dependency-free regression coverage for accepted GitHub hosts, spoofed lookalike domains, non-HTTPS URLs, user-info/port/fragment tricks, absolute and relative redirects. The 19 assertions passed in a local Java 17 run.
+- Updated scripts/test-address-resolver.sh so the redirect-policy regression test is part of the standard CI self-test suite.
+- Source files read back from the feature branch after commit: GitHubReleasePackageDownloader.java, GitHubHttpsRedirectPolicy.java, GitHubHttpsRedirectPolicySelfTest.java, and the updated test runner.
+- No GitHub Actions run was returned for this change at the time of this checkpoint; Android compile/lint and the full workflow remain unverified for this batch. Do not mark it CI-passed until a matching run completes.
+- PR #1 remains draft/open/unmerged. main has not been changed. Existing browser/plugin/device acceptance and production-signing gates remain open.
+
+**Next exact action:** obtain a CI run for the redirect-hardening source batch; then continue with the end-to-end Admin Diagnostics plugin build/sign/install/trust/permission/run/stop/uninstall path and target-device acceptance.
 ## GitHub-link installer implementation — 2026-12-23
 
 - Feature branch: feature/github-link-plugin-install; draft PR: https://github.com/PeareMichael/Extenza/pull/1.
