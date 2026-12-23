@@ -71,9 +71,10 @@
 - [x] Latest artifact: `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, SHA-256 `e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57` (expires 2026-12-30).
 - [x] Browser HTTP(S) download support added through Android DownloadManager; cookies are not forwarded.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
-- [ ] Add publisher public-key material to the signed package manifest and implement native first-trust fingerprint review/enrolment.
+- [x] Embed publisher P-256 public-key material in the signed package manifest; verify the signature against that key before first-use trust, while checking enrolled/revoked pins against the embedded key.\n- [ ] Add native package import/management UI and capability permission grant/revoke UI.
 - [ ] Add native package import/management UI and capability permission grant/revoke UI.
 - [ ] Connect recovered installed packages to runtime startup and implement native capability handlers/storage namespace.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, recovery, and removal.
 - [ ] Keep plugin execution disabled until end-to-end acceptance passes on a physical device.
 - [ ] Complete browser security/functional coverage, real-device testing, release signing, and final release APK.
+\n### Native import and first-use trust review\n\n- [ ] Add native Import plugin action using Android's document picker, bounded archive copy, strict package validation, and signature verification.\n- [ ] For a cryptographically valid unknown publisher, display publisher identity and the exact embedded public-key SHA-256 fingerprint, explain that embedded key material is not proof of identity, and require explicit user confirmation before enrolling the key.\n- [ ] Install only after trust enrollment through the trusted atomic package store; leave packages disabled.\n- [ ] Keep capability grants and plugin execution unavailable until their separate permission/runtime acceptance work is complete.\n

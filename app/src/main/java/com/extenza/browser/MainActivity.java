@@ -1,7 +1,9 @@
 package com.extenza.browser;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.app.DownloadManager;
 import android.net.Uri;
 import android.os.Environment;
@@ -19,6 +21,17 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.InputType;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
+import com.extenza.browser.plugins.PluginCapabilityRegistry;
+import com.extenza.browser.plugins.PluginPackageValidator;
+import com.extenza.browser.plugins.PluginPackageStore;
+import com.extenza.browser.plugins.PluginPackageSignatureVerifier;
+import com.extenza.browser.plugins.PluginPublisherTrustStore;
+import com.extenza.browser.plugins.PluginPublisherTrustStores;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
@@ -28,6 +41,8 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = Color.rgb(40, 200, 232);
     private static final int WARNING = Color.rgb(235, 174, 73);
     private static final int ERROR = Color.rgb(255, 112, 112);
+    private static final int REQUEST_IMPORT_PLUGIN = 4107;
+    private static final long MAX_PLUGIN_ARCHIVE_BYTES = 20L * 1024L * 1024L;
 
     private EditText addressInput;
     private TextView statusText;
@@ -99,6 +114,13 @@ public final class MainActivity extends Activity {
         controls.addView(reloadButton, new LinearLayout.LayoutParams(0, dp(42), 1));
         controls.addView(stopButton, new LinearLayout.LayoutParams(0, dp(42), 1));
         root.addView(controls);
+
+        Button importPluginButton = makeButton("Import plugin");
+        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
+        importParams.topMargin = dp(4);
+        root.addView(importPluginButton, importParams);
+        importPluginButton.setOnClickListener(view -> openPluginPicker());
 
         statusText = new TextView(this);
         statusText.setTextColor(ACCENT);
@@ -323,6 +345,125 @@ public final class MainActivity extends Activity {
         } catch (RuntimeException exception) {
             Toast.makeText(this, "Could not start download", Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void openPluginPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/zip", "application/octet-stream", "application/x-extenza-plugin"});
+        startActivityForResult(intent, REQUEST_IMPORT_PLUGIN);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_PLUGIN || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        importPluginArchive(data.getData());
+    }
+
+    private void importPluginArchive(Uri source) {
+        File archive = new File(getCacheDir(), "plugin-import-" + System.nanoTime() + ".extplug");
+        try (InputStream input = getContentResolver().openInputStream(source);
+             FileOutputStream output = new FileOutputStream(archive)) {
+            if (input == null) throw new IOException("Cannot open selected package");
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_PLUGIN_ARCHIVE_BYTES) {
+                    throw new IOException("Plugin package exceeds the 20 MiB limit");
+                }
+                output.write(buffer, 0, count);
+            }
+            output.getFD().sync();
+            PluginPackageValidator validator =
+                    new PluginPackageValidator(new PluginCapabilityRegistry());
+            PluginPackageValidator.Result packageInfo;
+            try (InputStream check = new java.io.FileInputStream(archive)) {
+                packageInfo = validator.validate(check);
+            }
+            if (!packageInfo.hasSignature()) {
+                throw new SecurityException("Unsigned plugins cannot be imported.");
+            }
+            PluginPublisherTrustStore trustStore = PluginPublisherTrustStores.create(this);
+            PluginPackageSignatureVerifier verifier =
+                    new PluginPackageSignatureVerifier(trustStore);
+            PluginPackageSignatureVerifier.Result verification = verifier.verify(packageInfo);
+            if (verification.isVerified()) {
+                installTrustedPlugin(archive, validator, verifier, packageInfo);
+            } else if (verification.getStatus()
+                    == PluginPackageSignatureVerifier.Status.UNKNOWN_KEY) {
+                confirmEmbeddedPublisherKey(archive, validator, trustStore, verifier, packageInfo);
+            } else {
+                throw new SecurityException("Publisher verification failed: "
+                        + verification.getStatus().name());
+            }
+        } catch (Exception exception) {
+            archive.delete();
+            showPluginImportError(exception.getMessage());
+        }
+    }
+
+    private void confirmEmbeddedPublisherKey(File archive, PluginPackageValidator validator,
+            PluginPublisherTrustStore trustStore, PluginPackageSignatureVerifier verifier,
+            PluginPackageValidator.Result packageInfo) {
+        try {
+            byte[] publicKey = packageInfo.getPublisherPublicKey();
+            String fingerprint = PluginPackageSignatureVerifier.fingerprint(publicKey);
+            if (!fingerprint.equals(packageInfo.getPublisherKeyFingerprint())) {
+                throw new SecurityException("Embedded publisher key fingerprint mismatch.");
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Trust plugin publisher?")
+                    .setMessage("The package signature is valid, but this publisher is not yet trusted.\n\n"
+                            + "Publisher: " + packageInfo.getPublisherName()
+                            + " (" + packageInfo.getPublisherId() + ")\n\n"
+                            + "SHA-256 fingerprint:\n" + fingerprint
+                            + "\n\nOnly trust this publisher if you independently verify this exact fingerprint. "
+                            + "The key is embedded in the package and is not proof of publisher identity.")
+                    .setNegativeButton("Cancel", (dialog, which) -> archive.delete())
+                    .setPositiveButton("Trust and import", (dialog, which) -> {
+                        try {
+                            trustStore.enroll(packageInfo.getPublisherId(), publicKey,
+                                    fingerprint, System.currentTimeMillis());
+                            installTrustedPlugin(archive, validator, verifier, packageInfo);
+                        } catch (Exception failure) {
+                            archive.delete();
+                            showPluginImportError(failure.getMessage());
+                        }
+                    }).show();
+        } catch (Exception exception) {
+            archive.delete();
+            showPluginImportError(exception.getMessage());
+        }
+    }
+
+    private void installTrustedPlugin(File archive, PluginPackageValidator validator,
+            PluginPackageSignatureVerifier verifier, PluginPackageValidator.Result packageInfo) {
+        try {
+            PluginPackageStore store = new PluginPackageStore(
+                    new File(getFilesDir(), "plugins"), validator);
+            store.installTrusted(archive, verifier);
+            archive.delete();
+            Toast.makeText(this, "Imported disabled plugin: " + packageInfo.getName(),
+                    Toast.LENGTH_LONG).show();
+            statusText.setText("Plugin imported · Disabled until permission and runtime checks are complete");
+            statusText.setTextColor(ACCENT);
+        } catch (Exception exception) {
+            archive.delete();
+            showPluginImportError(exception.getMessage());
+        }
+    }
+
+    private void showPluginImportError(String detail) {
+        String message = detail == null || detail.trim().isEmpty()
+                ? "Plugin import failed" : detail;
+        Toast.makeText(this, "Plugin import blocked · " + message,
+                Toast.LENGTH_LONG).show();
     }
 
     private void recoverFromRendererExit() {
