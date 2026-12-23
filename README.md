@@ -61,6 +61,10 @@ The project includes its Gradle Wrapper. CI also runs the dependency-free securi
 - Extracted APK: 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a.
 - This is an installable debug candidate for device acceptance, not a production-signed release.
 
+## Plugin development workflow
+
+Plugins are developed collaboratively with ChatGPT, maintained in separate GitHub repositories, and distributed as signed GitHub Release ZIP assets. See [docs/PLUGIN_AUTHORING_WORKFLOW.md](docs/PLUGIN_AUTHORING_WORKFLOW.md) for the repeatable workflow and security boundaries.
+
 ## Security and project records
 
 - Current project status: docs/PROJECT_STATUS.md
