@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TEMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TEMP_DIR"' EXIT
+
+javac -encoding UTF-8 -d "$TEMP_DIR" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/AddressInputResolver.java" \
+  "$ROOT_DIR/tools/tests/AddressInputResolverSelfTest.java"
+
+java -cp "$TEMP_DIR" com.extenza.browser.AddressInputResolverSelfTest
