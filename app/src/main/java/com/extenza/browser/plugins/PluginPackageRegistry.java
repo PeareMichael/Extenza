@@ -200,6 +200,7 @@ public final class PluginPackageRegistry {
         if (!actual.equals(expected.keySet())) throw new IOException("Unexpected package files");
 
         boolean publisherVerified = false;
+        PluginPackageValidator.Result recoveredPackage = null;
         Path signedArchive = directory.resolve(SIGNED_ARCHIVE);
         if (!signedInstall && Files.exists(signedArchive, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Unsigned install contains a signed source archive");
@@ -216,7 +217,10 @@ public final class PluginPackageRegistry {
                     || !hash(signedArchive).equals(archiveHash)) {
                 throw new IOException("Signed source archive integrity mismatch");
             }
-            if (signatureVerifier != null) {
+            if (signatureVerifier == null) {
+                throw new IOException("Publisher trust services are unavailable for signed package recovery");
+            }
+            {
                 final PluginPackageValidator.Result signedPackage;
                 try (InputStream input = new FileInputStream(signedArchive.toFile())) {
                     signedPackage = validator.validate(input);
@@ -247,16 +251,17 @@ public final class PluginPackageRegistry {
                             + verification.getStatus().name());
                 }
                 publisherVerified = true;
+                recoveredPackage = signedPackage;
             }
         }
 
         return new InstalledPackage(id, version, name, publisher, publisherName,
-                entry, count, expanded, directory.toFile(), publisherVerified);
+                entry, count, expanded, directory.toFile(), publisherVerified, recoveredPackage);
     }
 
     private boolean safePath(String value) {
         if (value == null || !value.startsWith("plugin/") || value.startsWith("/")
-                || value.contains("\\\\") || value.contains(":")) return false;
+                || value.contains("\\") || value.contains(":")) return false;
         String[] parts = value.split("/", -1);
         if (parts.length < 2 || parts.length > 8) return false;
         for (String part : parts) {
@@ -373,10 +378,12 @@ public final class PluginPackageRegistry {
         private final File directory;
         private final boolean enabled = false;
         private final boolean verified;
+        private final PluginPackageValidator.Result validatedPackage;
 
         InstalledPackage(String id, String version, String name, String publisherId,
                          String publisherName, String entry, int count, long bytes,
-                         File directory, boolean verified) {
+                         File directory, boolean verified,
+                         PluginPackageValidator.Result validatedPackage) {
             this.id = id;
             this.version = version;
             this.name = name;
@@ -387,6 +394,7 @@ public final class PluginPackageRegistry {
             this.bytes = bytes;
             this.directory = directory;
             this.verified = verified;
+            this.validatedPackage = validatedPackage;
         }
         public String getId() { return id; }
         public String getVersion() { return version; }
@@ -399,6 +407,12 @@ public final class PluginPackageRegistry {
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return enabled; }
         public boolean isPublisherVerified() { return verified; }
+        public PluginPackageValidator.Result getValidatedPackage() {
+            if (!verified || validatedPackage == null) {
+                throw new IllegalStateException("Package has no currently verified publisher signature");
+            }
+            return validatedPackage;
+        }
     }
 
     public static final class ScanResult {
