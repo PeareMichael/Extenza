@@ -182,18 +182,33 @@ public final class PluginPackageStore {
 
     private void writeRecord(File staging, PluginPackageValidator.Result result)
             throws IOException {
-        String record = "format=1\n"
-                + "id=" + result.getPluginId() + "\n"
-                + "version=" + result.getVersion() + "\n"
-                + "publisherId=" + result.getPublisherId() + "\n"
-                + "publisherVerified=false\n"
-                + "enabled=false\n";
+        StringBuilder record = new StringBuilder("format=2\n")
+                .append("id=").append(result.getPluginId()).append('\n')
+                .append("version=").append(result.getVersion()).append('\n')
+                .append("publisherId=").append(result.getPublisherId()).append('\n')
+                .append("name64=").append(encodeRecordValue(result.getName())).append('\n')
+                .append("publisherName64=").append(encodeRecordValue(result.getPublisherName())).append('\n')
+                .append("entry64=").append(encodeRecordValue(result.getEntryPath())).append('\n')
+                .append("expandedBytes=").append(result.getExpandedBytes()).append('\n')
+                .append("fileCount=").append(result.getFiles().size()).append('\n')
+                .append("publisherVerified=false\n").append("enabled=false\n");
+        int index = 0;
+        for (PluginPackageValidator.FileRecord item : result.getFiles()) {
+            record.append("file.").append(index++).append('=')
+                    .append(encodeRecordValue(item.getPath())).append('|')
+                    .append(item.getSize()).append('|').append(item.getSha256()).append('\n');
+        }
         File file = new File(staging, ".extenza-install-record");
         try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(record.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             out.flush();
             out.getFD().sync();
         }
+    }
+
+    private String encodeRecordValue(String value) {
+        return java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void drain(InputStream input, byte[] buffer) throws IOException {

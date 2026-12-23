@@ -32,6 +32,19 @@ public final class PluginPackageStoreSelfTest {
             equal(true, new File(installed.getDirectory(), ".extenza-install-record").isFile(),
                     "host record written");
 
+            PluginPackageRegistry registry = new PluginPackageRegistry(root);
+            equal(1, registry.scan().getInstalled().size(), "registry recovers installed package");
+            equal(0, registry.scan().getIssues().size(), "registry reports no recovery issues");
+            registry.uninstall(installed.getId());
+            equal(0, registry.scan().getInstalled().size(), "verified package uninstalls");
+            installed = store.install(archive);
+            Files.write(new File(installed.getDirectory(), "plugin/main.js").toPath(),
+                    "tampered".getBytes(StandardCharsets.UTF_8));
+            equal(0, registry.scan().getInstalled().size(), "tampered package is not recovered");
+            equal(1, registry.scan().getIssues().size(), "tampered package is reported");
+            assertions++;
+            try { registry.uninstall(installed.getId()); throw new AssertionError("Tampered package must not uninstall"); }
+            catch (java.io.IOException expected) { }
             assertions++;
             try {
                 store.install(archive);
