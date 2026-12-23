@@ -4,6 +4,7 @@
 **Branch:** `main`  
 **Current phase:** Phase 0 — Specification and architecture freeze  
 **Overall status:** In progress
+**Continuation:** Use `/continue`; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified repository baseline
 
@@ -38,6 +39,10 @@ Complete engineering specifications before committing to implementation details.
 - No application source tree or reproducible build command has been verified in the repository.
 - CI should be configured after the actual project stack and commands are established.
 - No spending, paid infrastructure, mandatory account, or public release is authorised.
+
+## Resume command
+
+Send `/continue` to recover the latest verified checkpoint and resume the exact next incomplete action.
 
 ## Next action
 
