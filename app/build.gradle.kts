@@ -66,11 +66,11 @@ tasks.register("verifyReleaseSigningConfiguration") {
         )
         val missing = required.filterValues { it.isNullOrBlank() }.keys
         check(missing.isEmpty()) {
-            "Production release signing is not configured. Supply the missing values through local Gradle properties or environment variables: ${missing.joinToString()}. Never commit signing secrets."
+            "Personal-use APK signing is not configured. Supply the missing values through local Gradle properties or environment variables: ${missing.joinToString()}. Never commit signing secrets."
         }
         val keystore = file(releaseStoreFile.get())
         check(keystore.isFile) {
-            "Production signing keystore does not exist at the configured EXTENZA_RELEASE_STORE_FILE path."
+            "Personal-use signing keystore does not exist at the configured EXTENZA_RELEASE_STORE_FILE path."
         }
     }
 }
