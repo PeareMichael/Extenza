@@ -79,6 +79,18 @@ public final class AddressInputResolver {
         return false;
     }
 
+    /** Returns whether a raw destination passes the shared HTTP(S) navigation policy. */
+    public boolean isAllowedHttpUrl(String rawUrl) {
+        return normalizeHttpUrl(rawUrl) != null;
+    }
+
+    /** Returns true only when a valid HTTPS destination is supplied. */
+    public boolean isHttpsUrl(String rawUrl) {
+        String normalized = normalizeHttpUrl(rawUrl);
+        return normalized != null
+                && normalized.regionMatches(true, 0, "https://", 0, "https://".length());
+    }
+
     private Result navigation(String candidate) {
         String normalized = normalizeHttpUrl(candidate);
         return normalized == null

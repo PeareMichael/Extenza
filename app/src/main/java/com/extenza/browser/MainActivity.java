@@ -3,7 +3,6 @@ package com.extenza.browser;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -226,23 +225,11 @@ public final class MainActivity extends Activity {
     }
 
     private boolean isAllowedHttpUrl(String raw) {
-        if (raw == null || raw.isEmpty()) return false;
-        Uri uri = Uri.parse(raw);
-        String scheme = uri.getScheme();
-        if (scheme == null || !(scheme.equalsIgnoreCase("http")
-                || scheme.equalsIgnoreCase("https"))) return false;
-        String host = uri.getHost();
-        if (host == null || host.isEmpty()) return false;
-        if (host.indexOf(' ') >= 0 || host.indexOf('\\') >= 0) return false;
-        if (raw.indexOf('\n') >= 0 || raw.indexOf('\r') >= 0 || raw.indexOf('\t') >= 0) return false;
-        if (uri.getUserInfo() != null) return false;
-        int port = uri.getPort();
-        return port == -1 || (port >= 1 && port <= 65535);
+        return addressResolver.isAllowedHttpUrl(raw);
     }
 
     private boolean isHttpsUrl(String raw) {
-        return isAllowedHttpUrl(raw)
-                && "https".equalsIgnoreCase(Uri.parse(raw).getScheme());
+        return addressResolver.isHttpsUrl(raw);
     }
 
     private void showTransportStatus(String url, String state) {

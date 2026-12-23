@@ -16,7 +16,19 @@ public final class AddressInputResolverSelfTest {
         rejectsUnsupportedSchemesAndCredentials();
         rejectsMalformedHostsAndPorts();
         rejectsNullAndEmptyInput();
+        sharesOneHttpNavigationPolicyAcrossTheBrowser();
         System.out.println("AddressInputResolver: " + assertions + " assertions passed");
+    }
+
+    private static void sharesOneHttpNavigationPolicyAcrossTheBrowser() {
+        assertTrue(RESOLVER.isAllowedHttpUrl("http://example.com"), "valid HTTP allowed");
+        assertTrue(RESOLVER.isAllowedHttpUrl("https://example.com"), "valid HTTPS allowed");
+        assertFalse(RESOLVER.isAllowedHttpUrl("javascript:alert(1)"),
+                "script scheme blocked");
+        assertFalse(RESOLVER.isAllowedHttpUrl("https://user@example.com"),
+                "credentials blocked");
+        assertTrue(RESOLVER.isHttpsUrl("HTTPS://example.com"), "HTTPS recognised");
+        assertFalse(RESOLVER.isHttpsUrl("http://example.com"), "HTTP not secure");
     }
 
     private static void acceptsExplicitHttpAndHttpsUrls() {
@@ -76,6 +88,14 @@ public final class AddressInputResolverSelfTest {
         assertEquals(AddressInputResolver.Kind.INVALID, result.getKind(),
                 "invalid kind for " + input);
         assertEquals(null, result.getDestination(), "invalid destination for " + input);
+    }
+
+    private static void assertTrue(boolean value, String message) {
+        assertEquals(Boolean.TRUE, value, message);
+    }
+
+    private static void assertFalse(boolean value, String message) {
+        assertEquals(Boolean.FALSE, value, message);
     }
 
     private static void assertEquals(Object expected, Object actual, String message) {
