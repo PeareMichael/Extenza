@@ -91,7 +91,11 @@ public final class PluginPackageStore {
                 if (!staging.mkdir()) throw new IOException("Could not create staging directory");
 
                 extractVerified(archive, staging, result);
-                writeRecord(staging, result);
+                if (requireTrustedSignature) {
+                    copyBounded(archive, new File(staging, ".extenza-signed-package"),
+                            PluginPackageValidator.MAX_ARCHIVE_BYTES);
+                }
+                writeRecord(staging, result, requireTrustedSignature);
 
                 File destination = new File(pluginRoot, result.getVersion());
                 if (!pluginRoot.mkdir()) throw new IOException("Could not create plugin registry directory");
@@ -107,7 +111,7 @@ public final class PluginPackageStore {
                     throw exception;
                 }
                 lockDown(destination);
-                return new InstalledPlugin(result, destination);
+                return new InstalledPlugin(result, destination, requireTrustedSignature);
             } finally {
                 if (staging != null) deleteTree(staging);
                 if (archive.exists() && !archive.delete()) archive.deleteOnExit();
@@ -203,9 +207,9 @@ public final class PluginPackageStore {
         }
     }
 
-    private void writeRecord(File staging, PluginPackageValidator.Result result)
-            throws IOException {
-        StringBuilder record = new StringBuilder("format=2\n")
+    private void writeRecord(File staging, PluginPackageValidator.Result result,
+                              boolean publisherVerified) throws IOException {
+        StringBuilder record = new StringBuilder(publisherVerified ? "format=3\n" : "format=2\n")
                 .append("id=").append(result.getPluginId()).append('\n')
                 .append("version=").append(result.getVersion()).append('\n')
                 .append("publisherId=").append(result.getPublisherId()).append('\n')
@@ -214,7 +218,13 @@ public final class PluginPackageStore {
                 .append("entry64=").append(encodeRecordValue(result.getEntryPath())).append('\n')
                 .append("expandedBytes=").append(payloadExpandedBytes(result)).append('\n')
                 .append("fileCount=").append(result.getFiles().size()).append('\n')
-                .append("publisherVerified=false\n").append("enabled=false\n");
+                .append("publisherVerified=").append(publisherVerified).append('\n')
+                .append("enabled=false\n");
+        if (publisherVerified) {
+            File signedArchive = new File(staging, ".extenza-signed-package");
+            record.append("archiveBytes=").append(signedArchive.length()).append('\n')
+                    .append("archiveSha256=").append(sha256File(signedArchive)).append('\n');
+        }
         int index = 0;
         for (PluginPackageValidator.FileRecord item : result.getFiles()) {
             record.append("file.").append(index++).append('=')
@@ -242,6 +252,16 @@ public final class PluginPackageStore {
 
     private void drain(InputStream input, byte[] buffer) throws IOException {
         while (input.read(buffer) != -1) { /* already validated from staged archive */ }
+    }
+
+    private String sha256File(File file) throws IOException {
+        MessageDigest digest = sha256();
+        try (InputStream input = new BufferedInputStream(new FileInputStream(file))) {
+            byte[] buffer = new byte[BUFFER];
+            int read;
+            while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+        }
+        return hex(digest.digest());
     }
 
     private MessageDigest sha256() throws IOException {
@@ -281,9 +301,12 @@ public final class PluginPackageStore {
     public static final class InstalledPlugin {
         private final PluginPackageValidator.Result result;
         private final File directory;
-        InstalledPlugin(PluginPackageValidator.Result result, File directory) {
+        private final boolean publisherVerified;
+        InstalledPlugin(PluginPackageValidator.Result result, File directory,
+                        boolean publisherVerified) {
             this.result = result;
             this.directory = directory;
+            this.publisherVerified = publisherVerified;
         }
         public String getId() { return result.getPluginId(); }
         public String getVersion() { return result.getVersion(); }
@@ -294,6 +317,7 @@ public final class PluginPackageStore {
         public long getExpandedBytes() { return result.getExpandedBytes(); }
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return false; }
-        public boolean isPublisherVerified() { return false; }
+        public boolean isPublisherVerified() { return publisherVerified; }
+        public PluginPackageValidator.Result getValidatedPackage() { return result; }
     }
 }
