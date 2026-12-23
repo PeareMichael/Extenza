@@ -2,6 +2,18 @@
 
 Record material project decisions here. The master plan remains authoritative; this log captures dated decisions and their rationale.
 
+## 2026-12-23 — Approve EXTENZA product direction
+
+- **Decision:** EXTENZA is a complete, plugin-powered browser platform, Android-first, with a modern, polished, simple experience and the previously approved DNA/electric-blue/cyan/purple premium-dark identity.
+- **Architecture:** Core browsing and local plugins work locally; cloud is optional. Evaluate browser rendering engines before selection. Enhanced tabs and custom navigation are plugins, while essential core navigation remains available as a safe fallback.
+- **Ecosystem:** User-created and third-party plugins; JavaScript/TypeScript first; controlled inter-plugin APIs; manual installation initially; catalogue later; optional AI plugins; advanced safeguarded automation; future visual Plugin Studio, SDK, and AI-assisted creation.
+- **Privacy and accounts:** Privacy-first/minimal collection. Core browsing requires no account. Optional accounts and sync may be considered later.
+- **Deferred:** Monetisation and open-source/publication decisions remain open. Additional runtimes and non-Android platforms are future evaluations, not initial build targets.
+- **Delegation:** Routine technical, architectural, sequencing, implementation, testing, documentation, and repair decisions are delegated within scope. Approval gates remain for spending, credentials/security-sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, major scope changes, and significant unresolved security risks.
+- **Rationale:** Establish a complete long-term platform direction while protecting a small, independent, secure browser foundation and avoiding premature commitments.
+- **Authoritative detail:** `docs/APPROVED_PRODUCT_DECISIONS.md`.
+- **Status:** Approved by the product owner.
+
 ## 2026-12-23 — Establish autonomous development workflow
 
 - **Decision:** Use an evidence-led, highly automated development workflow with delegated routine technical decisions.
