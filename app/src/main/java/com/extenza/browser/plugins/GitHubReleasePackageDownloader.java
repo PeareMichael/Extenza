@@ -75,10 +75,9 @@ final class GitHubReleasePackageDownloader {
     }
 
     private static String readText(String address) throws IOException {
-        HttpURLConnection connection = open(address, "application/vnd.github+json");
+        HttpURLConnection connection = openFollowingTrustedRedirects(address, "application/vnd.github+json");
         try {
             int status = connection.getResponseCode();
-            requireTrustedHttpsRedirect(connection);
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException(status == 404
                         ? "GitHub release not found (private repositories are not supported yet)"
@@ -94,7 +93,7 @@ final class GitHubReleasePackageDownloader {
     }
 
     private static File downloadAsset(String address, File cacheDirectory) throws IOException {
-        HttpURLConnection connection = open(address, "application/octet-stream");
+        HttpURLConnection connection = openFollowingTrustedRedirects(address, "application/octet-stream");
         File outputFile = File.createTempFile("extenza-github-plugin-", ".zip", cacheDirectory);
         try {
             int status = connection.getResponseCode();
@@ -131,25 +130,48 @@ final class GitHubReleasePackageDownloader {
         }
     }
 
-    private static void requireTrustedHttpsRedirect(HttpURLConnection connection) throws IOException {
-        URL finalUrl = connection.getURL();
-        String host = finalUrl.getHost().toLowerCase(java.util.Locale.ROOT);
-        boolean trustedHost = "github.com".equals(host)
-                || "api.github.com".equals(host)
-                || "release-assets.githubusercontent.com".equals(host)
-                || "objects.githubusercontent.com".equals(host)
-                || host.endsWith(".githubusercontent.com");
-        if (!"https".equalsIgnoreCase(finalUrl.getProtocol()) || !trustedHost) {
-            throw new IOException("GitHub redirected the download to an untrusted address");
+    /** Follow only a short chain of explicitly trusted HTTPS redirects. */
+    private static HttpURLConnection openFollowingTrustedRedirects(
+            String address, String accept) throws IOException {
+        String next = address;
+        for (int redirects = 0; redirects <= 5; redirects++) {
+            GitHubHttpsRedirectPolicy.requireTrusted(next);
+            HttpURLConnection connection = open(next, accept);
+            connection.setInstanceFollowRedirects(false);
+            final int status;
+            try {
+                status = connection.getResponseCode();
+            } catch (IOException exception) {
+                connection.disconnect();
+                throw exception;
+            }
+            if (status == HttpURLConnection.HTTP_MOVED_PERM
+                    || status == HttpURLConnection.HTTP_MOVED_TEMP
+                    || status == HttpURLConnection.HTTP_SEE_OTHER
+                    || status == 307 || status == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || location.trim().isEmpty()) {
+                    throw new IOException("GitHub redirect did not include a destination");
+                }
+                if (redirects == 5) {
+                    throw new IOException("GitHub used too many redirects");
+                }
+                next = GitHubHttpsRedirectPolicy.resolveTrusted(next, location);
+                continue;
+            }
+            return connection;
         }
+        throw new IOException("GitHub used too many redirects");
     }
+
     private static HttpURLConnection open(String address, String accept) throws IOException {
         URL url = new URL(address);
         if (!"https".equalsIgnoreCase(url.getProtocol())) {
             throw new IOException("Only secure HTTPS GitHub links are supported");
         }
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setInstanceFollowRedirects(true);
+        connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
         connection.setReadTimeout(READ_TIMEOUT_MS);
         connection.setRequestProperty("User-Agent", "EXTENZA-Android-Browser");
