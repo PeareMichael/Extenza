@@ -398,3 +398,15 @@ The dated checklist sections below record earlier intermediate development state
 - Read back the updated `.gitignore` on `feature/github-link-plugin-install`; tracked-file tree inspection at source commit `5cdddf6e45150ad28501c391fb04ea1b9a30f2c1` found no tracked keystore or signing-property files.
 - This is a repository hygiene safeguard, not a substitute for keeping the keystore outside the working tree and passwords in private local Gradle properties.
 - Latest app-source CI evidence remains run #175 (`51458905841`) on app-source commit `d870ebee89d88b12ad6f6482530cb3bbe7ed818c`; the later commits are documentation/repository-hygiene changes only.
+
+
+## Personal-use APK decision and resumed continuation — 2026-12-23
+
+- User confirmed the immediate deliverable is the complete Android browser APK for their own use only; no public distribution or Play Store work is requested.
+- The active checklist removes the separate permanent production-signing-identity setup step. Build the complete release variant and sign it for personal installation using a temporary, locally generated build key. Do not publish a release or expose the signing key. Because the temporary key is not retained, a future differently signed update may require uninstall/reinstall; disclose this at handoff unless a secure owner-held key workflow is later chosen.
+- The exact active checklist is the **Personal APK build and delivery** section above. Plugin integration diagnostics and Admin Diagnostics remain deferred until after APK delivery. The Future section remains out of scope.
+- Current feature branch head after checklist updates: `fcd91cd649c940ed603b634b9a819df49db3d0fe`; PR #1 remains draft/open/unmerged and `main` remains unchanged.
+- Read-back confirmed the personal-use checklist and updated delivery requirement in both `docs/CONTINUATION_CHECKPOINT.md` and `docs/PROJECT_STATUS.md`.
+- CI run #180 (`51459901264`) succeeded on superseded head `f1be2d55d93d587d9129487f7b47fa26d01c5b49`. Run #181 (`51460429856`) was in progress on `fcd91cd649c940ed603b634b9a819df49db3d0fe` at checkpoint inspection; do not claim its result until read back.
+- Source review resumed: Android navigation input policy, WebView hardening, download policy, GitHub release redirect allowlist/downloader, plugin archive bounds and validation, manifest, and release signing configuration inspected. No physical-device acceptance has been performed. Continue the remaining source/security review and adapt the release build to a temporary personal-use signing key; avoid unnecessary CI runs.
+- Exact next action: inspect remaining plugin package signature/runtime and lifecycle paths plus download URL validation; then implement the minimal personal-use release signing/build workflow and perform one meaningful final build, APK signature/integrity verification, and delivery. Do not merge PR #1 or publish a public release.
