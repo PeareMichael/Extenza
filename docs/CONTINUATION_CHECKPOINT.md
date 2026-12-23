@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Status:** Ready to resume — hybrid architecture approved  
+**Status:** Ready to resume — direct Android app development approved  
 **Current phase:** Phase 0 — Specification and architecture freeze
 
 ## Resume command
@@ -12,8 +12,8 @@ Send /continue to resume EXTENZA from this checkpoint.
 
 ## Verified completed work
 
-- Product identity, approved direction, 20 original product decisions, and Master Development Plan v2.2 saved and read back.
-- Hybrid architecture approved: web technologies for interface/plugin UI where suitable, hosted by a real native Android browser shell; plugin execution remains isolated and permission-controlled.
+- Product identity, approved direction, 20 original product decisions, and Master Development Plan v2.3 saved and read back.
+- Direct Android app development approved: build the actual Android browser directly, with a native Android UI. Do not build a separate web app first and do not use a hybrid browser architecture. Web technologies remain suitable for website content and isolated plugins.
 - Autonomous development workflow, decision log, status, and continuation protocol saved and read back.
 - Engineering Architecture Specification v0.1 saved and read back.
 - Plugin Security Threat Model and API Contract v0.1 saved and read back. It includes trust boundaries, attacker assumptions, 25 threat scenarios, package/manifest rules, versioned messaging, capability catalogue, permission lifecycle, and planned negative tests.
@@ -22,11 +22,10 @@ Send /continue to resume EXTENZA from this checkpoint.
 
 ## Current work item
 
-Reconcile the three engineering specifications into a coherent Phase 0 baseline under the newly approved hybrid architecture, then establish the minimal Android project needed to test the engine. Use web technologies to accelerate interface work, but preserve a real native Android browser shell, engine-neutral browser interfaces, and strict separation between open-web content and privileged plugin APIs.
-
+Reconcile the engineering architecture, plugin threat model/API contract, and browser engine evaluation plan into a coherent Phase 0 baseline for a directly built native Android application. Then establish the smallest reproducible native Android project needed to evaluate the rendering engine. Use a native Android UI for the browser shell; keep arbitrary website content separate from privileged applicat
 ## Next exact action
 
-Repository code search has confirmed no AndroidManifest.xml, build.gradle, settings.gradle, or gradlew matches. Next: define and add the smallest reproducible hybrid Android project scaffold, with a trusted local HTML/CSS/JS interface kept separate from a website-rendering WebView. The native Android host owns navigation, scheme/TLS policy, and renderer recovery. Do not add plugin execution or a privileged bridge to arbitrary websites. After scaffold creation, inspect all files and dependencies; run a build only when an actual Android build environment is available and record the exact output.
+Repository code search previously found no AndroidManifest.xml, build.gradle, settings.gradle, or gradlew matches. First inspect the current repository tree and confirm no newer scaffold exists. Then create the smallest reproducible native Android application scaffold, with a native address/search interface and a rendering-engine adapter suitable for a minimal WebView evaluation. Do not add plugin execution or a privileged bridge to arbitrary websites. After scaffold creation, inspect all files and dependencies; run a build only when an actual Android build environment is available and record the exact output. Compare GeckoView only if required by the evaluation plan, and do not claim an engine is selected until evidence supports it.
 
 ## Open engineering decisions
 
