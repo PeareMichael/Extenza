@@ -1,10 +1,11 @@
 # EXTENZA — Project Status
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-23 19:54 UTC  
 **Branch:** main  
-**Latest implementation/test commit:** bcc51f9ee328b700121a460a457a0eb9a12320fe  
-**Current phase:** Phase 2 — plugin security foundations  
-**Overall status:** In progress — native Android browser with package validation, capability allowlist, and tested permission broker  
+**Latest source commit:** 1cab9ff17ce052fb7418d814cd21f35efa52040e  
+**Latest documentation commit:** c6fb20ae0b365faa8d2121d165cd37311e73a2a1  
+**Current phase:** Phase 2 — plugin security foundations and Android browser integration  
+**Overall status:** In progress — native Android browser with strict package validation, host-owned permission broker, atomic persistent grants, and a provisional isolated JavaScript runtime choice  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -36,17 +37,26 @@
 - [x] PluginSession binds host-owned identity/version and declared capabilities; unverified publishers require explicit trust before session creation.
 - [x] PluginPermissionBroker enforces active session, exact declaration/version, exact identity, scope, grant decision, policy version, expiry, and fail-closed grant lookup on every operation.
 - [x] Grant lookups are not cached; revocation is enforced on the next protected call.
-- [x] Dependency-free tests pass: 22 package/capability assertions and 15 permission-broker assertions.
-- [ ] Implement a persistent, atomic, integrity-protected PluginGrantStore.
-- [ ] Implement plugin registry, atomic disabled-only installation, and lifecycle state persistence.
-- [ ] Define publisher signature/trust, key enrolment, revocation, and recovery.
-- [ ] Select and prove an isolated JavaScript runtime and resource controls before enabling execution.
-- [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, and removal.
+- [x] FilePluginGrantStore persists grants in app-private storage with locking, strict parsing, bounded size, owner-only permissions, fsynced temporary writes, atomic replacement, schema/policy validation, and explicit fail-closed corruption recovery.
+- [x] CI tests pass: 22 package/capability assertions, 15 broker assertions, 9 persistent-store assertions, and 44 URL assertions.
+- [ ] Add cryptographic integrity authentication for grant storage using an Android Keystore HMAC key.
+- [ ] Implement disabled-only atomic package installation and persistent plugin registry.
+- [ ] Define publisher signature/trust, key enrolment, revocation, and recovery policy.
+- [ ] Integrate AndroidX JavaScriptSandbox with feature checks, serialized plugin sessions, heap/time limits, and bounded MessagePort protocol.
+- [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
+- [ ] Keep plugin execution disabled until runtime and end-to-end security acceptance checks pass.
+
+### Runtime decision
+
+- [x] Preferred first runtime selected provisionally: stable androidx.javascriptengine:javascriptengine:1.1.1.
+- [x] Security constraints documented: isolated process, one plugin session at a time, required heap-limit/termination/message-port features, fail-closed on unsupported WebView/device.
+- [ ] Dependency integration, runtime adapter, timeout/termination, adversarial tests, and real-device verification remain outstanding.
+- Do not mistake the runtime selection for an implemented or operational plugin runtime.
 
 ### Validation and remaining work
 
-- [x] CI validates Gradle Wrapper, runs three dependency-free test harnesses, assembles the debug APK, and runs Android lint.
-- [x] CI run 51422568699 passed 44 URL assertions, 22 package/capability assertions, 15 broker assertions, :app:assembleDebug, and :app:lintDebug.
+- [x] CI validates Gradle Wrapper, runs four dependency-free test harnesses, assembles the debug APK, and runs Android lint.
+- [x] CI run 51423679196 passed: AddressInputResolver 44, PluginPackageValidator 22, PluginPermissionBroker 15, FilePluginGrantStore 9 assertions; :app:assembleDebug; :app:lintDebug.
 - [ ] Implement a safe download manager and user-controlled site permission grants/revocation.
 - [ ] Complete browser security/functional coverage for redirects, TLS failures, local-resource access, downloads, popups, permissions, and renderer recovery.
 - [ ] Complete lifecycle/recovery and accessibility hardening.
@@ -59,15 +69,15 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 ## Current trust limitations
 
-The package validator proves only that the archive and manifest meet the current structural rules and that listed file hashes match. It does not authenticate the publisher, certify code as safe, or install packages. PluginSession and PluginPermissionBroker are host-side enforcement foundations, but there is no persistent grant store, plugin installer/registry, or runtime. No validated package may execute.
+Package validation is structural only; it does not authenticate publishers or install packages. The grant store is app-private and atomic, but does not yet cryptographically authenticate its contents. PluginSession and PluginPermissionBroker are host-side enforcement foundations, but there is no package installer/registry or JavaScript runtime integration. No validated package may execute.
 
 ## Build and verification evidence
 
 - Gradle Wrapper: 9.6.0; distribution SHA-256: bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01.
-- Successful CI run 51422568699 on commit bcc51f9ee328b700121a460a457a0eb9a12320fe: https://github.com/PeareMichael/Extenza/actions/runs/51422568699
-- Verified: AddressInputResolver 44 assertions; PluginPackageValidator 22 assertions; PluginPermissionBroker 15 assertions; :app:assembleDebug; :app:lintDebug.
-- Debug artifact extenza-debug-apk, ID 17700698649, 899,450 bytes; expires 2026-12-30.
-- Artifact archive digest: sha256:84f8095162ff2d4f70cebfc99e0f8bfd99e5339019894c38dbb55884d3f47506. This is the ZIP archive digest, not the extracted APK digest.
+- Successful CI run 51423679196 on commit 1cab9ff17ce052fb7418d814cd21f35efa52040e: https://github.com/PeareMichael/Extenza/actions/runs/51423679196
+- Verified: 44 URL assertions; 22 package/capability assertions; 15 permission-broker assertions; 9 persistent-grant-store assertions; :app:assembleDebug; :app:lintDebug.
+- Debug artifact ext enza-debug-apk, ID 17701492169, 906,640 bytes; expires 2026-12-30.
+- Artifact archive digest: sha256:a8bf05288d1a02cec8dd5fb3dd7c89237830c410069d02b255894cb160523343. This is the ZIP archive digest, not the extracted APK digest.
 - No real-device installation, browser functional/security test, or performance measurement is verified.
 
 ## Constraints and approval boundaries
@@ -80,4 +90,4 @@ The package validator proves only that the archive and manifest meet the current
 
 ## Next exact action
 
-Implement the persistent grant store and plugin registry with fail-closed storage, then define publisher trust and runtime isolation. Keep plugin execution disabled until those gates are proven.
+Add cryptographic authentication to the app-private grant store using an Android Keystore HMAC key, test tamper detection and fail-closed key invalidation, then build the disabled-only package installer and registry. Keep plugin execution disabled until the AndroidX isolated runtime is integrated and tested.

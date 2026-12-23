@@ -1,11 +1,11 @@
 # EXTENZA — Continuation Checkpoint
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-23 19:54 UTC
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** bcc51f9ee328b700121a460a457a0eb9a12320fe  
-**Status:** Native Android browser with strict plugin package validation, initial capability registry, and tested host-owned permission broker; CI passed  
-**Current phase:** Phase 1 — independent Android browser foundation
+**Latest source commit:** c6fb20ae0b365faa8d2121d165cd37311e73a2a1
+**Status:** Native Android browser with validated plugin packages, tested broker, atomic persistent grants, and provisional AndroidX isolated-runtime selection; CI passed
+**Current phase:** Phase 2 — plugin security foundations and Android browser integration
 
 ## Resume command
 
@@ -45,23 +45,30 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 The Android browser core has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java URL resolver, shared HTTP(S) navigation policy, visible HTTP security warning, and explicit deny-by-default policies for popups, file chooser, and site permissions.
 
 The plugin foundation now includes:
-- StrictJsonParser with duplicate-key, syntax, nesting, node-count, string-size, escape, and Unicode validation.
-- PluginPackageValidator for ZIP signature, manifest v1 schema, package identity, stable semantic versions, runtime/API compatibility, dependencies, capability declarations, exact payload inventory, and SHA-256 hashes.
-- Package bounds: 20 MiB compressed, 50 MiB expanded, 10 MiB per file, 256 entries, 64 KiB manifest, and path depth 8. Paths are ASCII-only and traversal/collision checked.
-- PluginCapabilityRegistry with only browser.navigation.read, storage.plugin.read, and storage.plugin.write enabled. Unknown capabilities and unsupported versions are rejected.
-- PluginSession binds plugin identity/version and manifest declarations to a host-created active session; unverified packages require explicit trust before session creation.
-- PluginPermissionBroker checks session state, exact manifest declaration, capability version, exact plugin/version identity, scope, grant decision, policy version, expiry, and grant-store availability on every call. It does not cache grants; revocation affects the next call.
-- PluginGrantStore is currently an interface only. No persistent production grant store, installation flow, publisher signature verification, plugin registry, or runtime exists yet. Plugin execution remains disabled.
+- StrictJsonParser rejects duplicate keys, malformed JSON, excessive nesting, excessive values, oversized strings, invalid escapes, and invalid Unicode.
+- PluginPackageValidator validates ZIP signature, manifest v1 schema, plugin/publisher IDs, stable semantic versions, runtime/API compatibility, declared capabilities/dependencies/files, exact archive inventory, and SHA-256 file hashes.
+- ZIP constraints: 20 MiB compressed archive, 50 MiB expanded total, 10 MiB per payload file, 256 entries, 64 KiB manifest, and path depth 8. Paths are ASCII-only, relative, and traversal/collision checked. Directory entries are rejected.
+- PluginCapabilityRegistry initially allows only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capabilities and unsupported versions are rejected.
+- PluginSession binds plugin identity/version and manifest declarations to a host-created session; unverified publishers require explicit trust before session creation.
+- PluginPermissionBroker checks active session, exact declaration/version, plugin identity/version, scope, decision, policy version, expiry, and store availability on every call. Grants are not cached; revocation affects the next operation.
+- FilePluginGrantStore persists grants in app-private storage using file locking, bounded strict-JSON parsing, owner-only permissions, fsynced temporary writes, atomic replacement, schema/policy validation, and fail-closed handling of corruption. Reset after corruption is an explicit host action. Its integrity boundary currently relies on Android's app-private storage sandbox; it does not yet use a cryptographic MAC.
+- Dependency-free CI tests pass: 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, and 9 persistent-store assertions.
+- CI run 51423679196 passed all four harnesses, Android debug assembly, and lint. Run: https://github.com/PeareMichael/Extenza/actions/runs/51423679196
+- Latest implementation commit: 1cab9ff17ce052fb7418d814cd21f35efa52040e. Latest documentation commit: c6fb20ae0b365faa8d2121d165cd37311e73a2a1.
 
-Latest implementation/test-harness commit: bcc51f9ee328b700121a460a457a0eb9a12320fe. CI run 51422568699 passed 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, Android debug assembly, and lint.
+Runtime direction:
+- Preferred first runtime is stable AndroidX JavaScriptEngine 1.1.1, using its isolated JavaScriptSandbox process, bounded isolates, feature detection, and MessagePort communication.
+- Stable API only allows one sandbox process per app at a time. Initial execution will be serialized: one plugin per sandbox session, close the sandbox before another plugin session. Do not rely on multiple isolates in one sandbox for strong mutual isolation.
+- Require sandbox support, isolate heap limits, isolate termination, and message-port features. Unsupported devices keep browsing but plugin execution remains disabled.
+- This runtime choice is provisional until dependency/build and real-device tests. No runtime has been integrated; no plugin code may execute.
 
 ## Next exact action
 
-1. Implement a fail-closed persistent PluginGrantStore in app-private storage, with atomic writes and corruption recovery.
-2. Implement the native plugin registry and disabled-only atomic installation path, preserving the current unverified-publisher state.
-3. Define publisher trust/signature policy and revocation before enabling third-party execution.
-4. Choose and prove a JavaScript runtime isolation boundary and resource controls before wiring any plugin code to the broker.
-5. Continue browser core hardening; defer real-device testing until the integrated acceptance gate.
+1. Add tamper-evident authentication for persisted grants using an Android Keystore HMAC key, with a test authenticator for dependency-free tests. Fail closed if the key is missing, invalidated, or verification fails.
+2. Implement a disabled-only, atomic package installer and persistent plugin registry. Import must copy to bounded app-private staging, validate the staged copy, verify payload hashes during extraction/storage, and commit package data before the registry pointer. Unverified publishers remain disabled and untrusted.
+3. Implement the AndroidX JavaScriptSandbox adapter only after its stable API is added and the required runtime features are checked. Keep one plugin session at a time, expose only a bounded MessagePort protocol, and route every operation through PluginPermissionBroker.
+4. Add the sample plugin and end-to-end acceptance checks for import, publisher review, grants, execution, disable, update, revocation, and removal. Do not claim plugin readiness before evidence.
+5. Continue browser core hardening: safe downloads, user-controlled site permission grants/revocation, redirects, lifecycle/recovery, accessibility, and final device/performance acceptance.
 
 ## Interruption protocol
 
