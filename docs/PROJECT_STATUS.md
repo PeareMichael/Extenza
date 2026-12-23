@@ -2,12 +2,14 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 73cd0159cf4c19368d85002e4c00cef1a52afde0
+**Latest implementation commit:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
 **Overall status:** In progress — native Android browser prototype; persistent publisher trust, signed-package admission, restart-time registry attestation, and isolated JavaScript runtime foundations committed. Latest registry-attestation CI pending; plugins remain disabled pending native trust/permission UI and end-to-end acceptance.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
+
+- Download support has been implemented in the Android browser shell; build/device verification is pending.
 
 ### Android browser core
 

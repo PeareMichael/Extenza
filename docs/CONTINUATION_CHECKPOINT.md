@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest repository HEAD:** dc6ea30819d515fef4b0dd0eff636a40e3817314
-**Latest source implementation:** dc6ea30819d515fef4b0dd0eff636a40e3817314
+**Latest repository HEAD:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
+**Latest source implementation:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest registry-attestation CI run is pending.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
@@ -23,7 +23,8 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 ## Verified completed work
 
 - Native Android project and browser prototype exist.
-- Browser prototype provides address/search input, HTTP(S) loading, back/forward/reload, TLS-error cancellation, non-HTTP(S) navigation blocking, disabled file/content access, mixed-content blocking, Safe Browsing where supported, no privileged JavaScript bridge, and renderer recovery.
+- Browser prototype provides address/search input, HTTP(S) loading, back/forward/reload, TLS-error cancellation, non-HTTP(S) navigation blocking, disabled file/content access, mixed-content blocking, Safe Browsing where supported, no privileged JavaScript bridge, renderer recovery, and DownloadManager-backed HTTP(S) downloads to the public Downloads collection.
+- Download requests validate HTTP(S) URLs, derive and sanitize filenames, preserve the page user-agent, and deliberately do not forward website cookies to avoid credential leakage across redirects.
 - Strict JSON and plugin package validation enforce manifest/runtime/API constraints, capability allowlisting, dependency metadata, entry path, exact file inventory, SHA-256 hashes, and bounded ZIP extraction inputs.
 - Host-created plugin sessions and a native permission broker enforce declared capability/version, active session, grant identity/scope/policy version, expiry, and host-verified gesture requirements.
 - Persistent plugin grants use app-private atomic storage and HMAC-SHA-256 integrity through Android Keystore. Real-device provider/key-loss behaviour remains to be checked.
@@ -131,3 +132,13 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - CI run `51433603275` failed on a stale test assertion after trusted installs began reporting verified at admission. The expectation and registry-recovery tests were updated in commits `05a15477f11553dbe515f056f0fb4f5cdc554572` and `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
 - Latest CI run `51434042144` is pending/in progress against `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
 - Next exact action: verify the latest CI run, then implement native publisher fingerprint confirmation and plugin permission management UI. Keep execution disabled until the user has explicitly trusted the publisher and granted the requested capabilities.
+
+
+## Latest browser download implementation — 2026-12-23
+
+- Source commit: `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
+- Extended the engine-neutral download callback with URL, user-agent, content disposition, MIME type, and content length.
+- Connected WebView download events to Android DownloadManager. Downloads are saved to the public Downloads collection with completion notifications; only HTTP(S) URLs are accepted.
+- Filenames are sanitized and bounded. Website cookies are deliberately not copied into DownloadManager request headers, avoiding the risk of credentials being forwarded across redirects; authenticated downloads may therefore require a future safer same-origin transfer design.
+- The latest test/build workflow is queued; this feature is committed and read back from `main`, but has not yet passed Android build/lint or device validation.
+- Next action: verify the queued consolidated Android workflow, then continue with the native plugin import, publisher fingerprint review, capability permission UI, and end-to-end runtime integration.
