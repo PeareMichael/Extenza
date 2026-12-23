@@ -317,3 +317,13 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Read back the updated `.gitignore` on `feature/github-link-plugin-install`; tracked-file tree inspection at source commit `5cdddf6e45150ad28501c391fb04ea1b9a30f2c1` found no tracked keystore or signing-property files.
 - This is a repository hygiene safeguard, not a substitute for keeping the keystore outside the working tree and passwords in private local Gradle properties.
 - Latest app-source CI evidence remains run #175 (`51458905841`) on app-source commit `d870ebee89d88b12ad6f6482530cb3bbe7ed818c`; the later commits are documentation/repository-hygiene changes only.
+
+
+## Release signing guard — CI verified (2026-12-23)
+
+- Workflow change commit: `17c41fe381b8e6d805aab1b4eb5085c2ff27b28e`.
+- CI run #179 (`51459396525`) completed successfully on this workflow commit. Dependency-free tests, Android debug assembly, lint, and the dedicated unsigned-production-build guard all passed. The guard confirmed that `:app:assembleRelease` fails with the expected `Production release signing is not configured.` message when owner signing values are empty.
+- Debug artifact `extenza-debug-apk`, ID `17714958365`, archive size 2,455,390 bytes, SHA-256 `4577591c0c3202da8ecbb846224535f54f739842a9e817355a028c8a80783c69`. Debug-only; not the requested production APK and must not be delivered as final.
+- The release-signing guard is now CI-verified. A signed release has not been built: the project owner must create and retain a private signing keystore and supply its values locally. No signing key or password is stored in GitHub or chat.
+- Admin Diagnostics and final plugin integration checks remain deferred until after APK delivery per the user's master checklist. Physical-device acceptance has not been performed.
+- Next exact action: finish release-critical source review without triggering another CI run; then request the owner-controlled signing setup only when ready to produce the final APK. Use one meaningful final validation build after the signing identity is configured.
