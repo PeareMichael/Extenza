@@ -42,6 +42,7 @@ import java.util.concurrent.Executors;
 public final class PluginManagerActivity extends Activity {
     private static final int REQUEST_PACKAGE = 7104;
     private static final int REQUEST_EXPORT_PACKAGE = 7105;
+    private static final String STATE_PENDING_EXPORT = "extenza.pendingPluginExport";
     private static final int BACKGROUND = Color.rgb(10, 13, 22);
     private static final int SURFACE = Color.rgb(20, 26, 40);
     private static final int ACCENT = Color.rgb(65, 205, 245);
@@ -85,6 +86,7 @@ public final class PluginManagerActivity extends Activity {
         getWindow().setNavigationBarColor(BACKGROUND);
         currentUrl = getIntent() == null ? null
                 : getIntent().getStringExtra(EXTRA_CURRENT_URL);
+        restorePendingExport(savedInstanceState);
         try {
             initialiseServices();
             buildUi();
@@ -93,6 +95,46 @@ public final class PluginManagerActivity extends Activity {
             buildUi();
             showStatus("Plugin services unavailable: " + safeMessage(exception), true);
         }
+    }
+
+
+    private void restorePendingExport(Bundle state) {
+        if (state == null) return;
+        String name = state.getString(STATE_PENDING_EXPORT);
+        if (name == null || !name.startsWith("extenza-created-plugin-")
+                || !name.endsWith(".zip") || name.contains("/") || name.contains("\\\\")) return;
+        try {
+            File cache = getCacheDir().getCanonicalFile();
+            File candidate = new File(cache, name).getCanonicalFile();
+            if (cache.equals(candidate.getParentFile()) && candidate.isFile()) {
+                pendingExportArchive = candidate;
+            }
+        } catch (IOException ignored) {
+            pendingExportArchive = null;
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        if (pendingExportArchive != null) {
+            try {
+                File cache = getCacheDir().getCanonicalFile();
+                File archive = pendingExportArchive.getCanonicalFile();
+                if (cache.equals(archive.getParentFile()) && archive.isFile()) {
+                    outState.putString(STATE_PENDING_EXPORT, archive.getName());
+                }
+            } catch (IOException ignored) {
+                // Never persist a path that cannot be proven to remain inside private cache.
+            }
+        }
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override protected void onDestroy() {
+        if (isFinishing() && pendingExportArchive != null) {
+            pendingExportArchive.delete();
+            pendingExportArchive = null;
+        }
+        super.onDestroy();
     }
 
     private void initialiseServices() throws IOException {
