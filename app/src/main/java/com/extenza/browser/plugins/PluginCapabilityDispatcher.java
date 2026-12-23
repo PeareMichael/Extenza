@@ -61,7 +61,7 @@ public final class PluginCapabilityDispatcher {
                     return;
             }
             callback.onResult(result);
-        } catch (IOException | RuntimeException exception) {
+        } catch (IOException | StrictJsonParser.ParseException | RuntimeException exception) {
             fail(callback, "operation-failed");
         }
     }
