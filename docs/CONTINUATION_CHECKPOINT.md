@@ -207,13 +207,14 @@ User confirmed that the first handoff must be both visually refined and ready to
 - This records the intended ecosystem workflow; it does not claim plugins are automatically created, signed, published, or tested by ChatGPT.
 
 
-## Runtime shutdown race hardening — validation pending — 2026-12-23
+## Runtime shutdown race hardening — CI accepted — 2026-12-23
 
 - Source commits: 0b5b80da5f2cccf0c3b5e643ed1cbfc77708b912, 906abf51d1e1caf25bb3ef69555df79f04c9676a, and 2bec8f7f72a199a2c5393db1b7b07b979593dbde.
 - RuntimeSession.close now marks the PluginSession stopped immediately before dispatching the bounded host-dispatched onStop callback. This prevents further broker authorization while shutdown is pending.
 - Queued host-rendered plugin panels and toast notifications re-check the host session's active state on the main thread and suppress stale UI after stop/revocation. The main-thread check does not perform signature-store I/O.
 - Read-back verified both changed Java files on feature/github-link-plugin-install.
-- CI run 51456289482 (#165) is in progress on source commit 2bec8f7f72a199a2c5393db1b7b07b979593dbde. Do not mark this source batch accepted until tests, Android assembly and lint complete successfully.
+- CI run 51456289482 (#165) passed dependency-free tests, Android debug assembly, lint, and debug artifact upload on source commit 2bec8f7f72a199a2c5393db1b7b07b979593dbde.
+- Artifact ext​enza-debug-apk ID 17714207303, ZIP size 2,454,934 bytes, SHA-256 63a0ac7a66313e52844863836326914fbe2fbe7f8f4891db063c9f45f5efb74f. Debug-only candidate; not a production-signed or device-accepted release.
 - PR #1 remains draft/open/unmerged; main remains unchanged.
 
-**Next exact action:** confirm CI run #165; if it passes, continue source review and target-device acceptance. If it fails, inspect job logs and correct the regression before proceeding.
+**Next exact action:** continue source-level review of package install/trust and capability dispatch failure paths, adding focused regression coverage where useful. Then complete the target-device browser and plugin acceptance sequence. PR #1 remains draft/open/unmerged; main remains unchanged.
