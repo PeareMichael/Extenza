@@ -3,7 +3,6 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest repository HEAD:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Latest source implementation:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest consolidated CI run `51434664455` passed tests, debug APK assembly, lint, and artifact upload.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
@@ -113,42 +112,34 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - CI run 51429757115 is currently validating the corrected source plus AndroidX JavaScriptEngine 1.1.1 dependency and PluginRuntimeGate. Do not claim success until it completes.
 
 
-## Latest runtime hardening checkpoint — 2026-12-23
+## Current verified checkpoint — 2026-12-23
 
-- Added one-plugin-at-a-time isolated JavaScript runtime using AndroidX JavaScriptEngine 1.1.1, a 16 MiB heap limit, bounded source and MessagePort messages, strict request schema validation, host-side permission-broker authorization, per-minute request rate limiting, 15-second capability deadlines, and a 30-minute maximum session lifetime.
-- Runtime requires a PluginSession whose publisher signature was verified against an active enrolled key. It now checks that the supplied entry source matches the signed inventory hash and terminates the sandbox on a timed-out capability request.
-- The manifest runtime uses a classic JavaScript entry script (not ES-module exports); the test fixture has been changed accordingly.
-- Latest source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`; CI run `51433238330` is pending/in progress.
-- CI artifact: `extenza-debug-apk`, ID `17703149374`, 2,393,482 bytes, archive digest `sha256:960ea87bd761c75af16b230a0fc2893a44ef5ef53d774fae8d33d0592ca070e0`.
-- Next exact action: verify CI run 51434042144 for registry re-attestation and recovery tests. If green, build the native package import and exact-fingerprint publisher trust-confirmation UI; then add explicit capability-grant UI and connect it to the verified runtime.
+**Source commit:** `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`  
+**Latest CI run:** `51434664455` — passed.  
+**Artifact:** `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, SHA-256 `e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57`, expires 2026-12-30.
 
+### Browser
+- Native Android browser supports search/address input, HTTP(S) rendering, back/forward/reload/stop, TLS-error cancellation, unsupported-scheme blocking, Safe Browsing where supported, local file/content access disabled, mixed content blocked, popups blocked, file chooser blocked, and renderer recovery.
+- HTTP(S) downloads use Android DownloadManager with sanitized bounded filenames and completion notifications. Website cookies are intentionally not copied into download request headers. Authenticated downloads may therefore require a future same-origin design.
+- WebView remains the provisional rendering engine; final engine selection and device acceptance remain outstanding.
 
-## Latest registry re-attestation checkpoint — 2026-12-23
+### Plugin security and runtime
+- Persistent publisher trust pins use a dedicated Android Keystore HMAC key. Enrolment requires exact fingerprint confirmation; rotation requires an old-key signature; revocation tombstones are persistent; lost/corrupt trust state fails closed.
+- Trusted install path validates the staged package and requires an active enrolled publisher signature. Format-3 installs preserve the signed archive and its size/hash.
+- Registry recovery revalidates the preserved archive, verifies current publisher trust, compares the signed inventory with installed payload, and fails closed when trust services are unavailable. Revoked packages are not recovered; disabled packages can still be removed.
+- Plugin sessions bind the signed entry path, size and SHA-256. They recheck live publisher trust; runtime source must match the signed entry hash.
+- AndroidX JavaScriptEngine 1.1.1 runtime foundation is committed: one plugin at a time, separate sandbox process, 16 MiB heap, bounded source/messages, strict MessagePort request schema, rate limits, 15-second host-request deadline, 30-minute session expiry, and permission-broker authorization. The sandbox is closed on timeout/session end.
+- All plugins remain disabled by default. No sample plugin has completed a real device execution test.
 
-- Latest source commit: `73cd0159cf4c19368d85002e4c00cef1a52afde0` (main).
-- Trusted installs retain the original signed archive and a format-3 host record containing archive size and SHA-256. Registry recovery validates the archive again, checks the current publisher trust pin, and compares the signed file inventory to the installed files. Registry recovery without trust services fails closed for signed packages.
-- Revoked signed packages are excluded from trusted recovery; disabled packages can still be removed without requiring a currently valid signature.
-- `PluginSession` stores the validated signed manifest and verifier; `isPublisherVerified()` rechecks the live trust pin, so existing sessions observe revocation. Runtime checks trust before processing each message and validates entry source against signed file hash.
-- CI run `51433603275` failed on a stale test assertion after trusted installs began reporting verified at admission. The expectation and registry-recovery tests were updated in commits `05a15477f11553dbe515f056f0fb4f5cdc554572` and `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
-- Latest CI run `51434042144` is pending/in progress against `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
-- Next exact action: verify the latest CI run, then implement native publisher fingerprint confirmation and plugin permission management UI. Keep execution disabled until the user has explicitly trusted the publisher and granted the requested capabilities.
+### Latest validation evidence
+- CI run `51434664455` passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload against source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
+- This is CI evidence only. No physical-device install, real Android Keystore key-loss test, live JavaScriptSandbox execution, plugin end-to-end acceptance, final release signing, or independent security audit has been completed.
 
+### Next exact actions
+1. Build the native plugin import and publisher-key fingerprint review/enrolment UI. The signed manifest currently does not carry publisher public-key material, so the first-trust key distribution/enrolment path must be completed before an ordinary user can trust a new publisher.
+2. Build capability permission review/grant/revoke UI and connect it to the existing grant store and PluginPermissionBroker.
+3. Connect the installed-package registry to PluginJavaScriptRuntime and native capability handlers; add a controlled sample plugin.
+4. Verify import, signature trust, permission grant, runtime start/stop, timeout, disable, revocation, uninstall and recovery on a physical Android device.
+5. Complete remaining browser security/functional acceptance, release signing, and final release APK.
 
-## Latest browser download implementation — 2026-12-23
-
-- Source commit: `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
-- Extended the engine-neutral download callback with URL, user-agent, content disposition, MIME type, and content length.
-- Connected WebView download events to Android DownloadManager. Downloads are saved to the public Downloads collection with completion notifications; only HTTP(S) URLs are accepted.
-- Filenames are sanitized and bounded. Website cookies are deliberately not copied into DownloadManager request headers, avoiding the risk of credentials being forwarded across redirects; authenticated downloads may therefore require a future safer same-origin transfer design.
-- CI run `51434664455` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`. Device validation is still pending.
-- Artifact: `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, archive digest `sha256:e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57`.
-- Next action: make signed package imports self-contained by embedding and validating the publisher public key, then implement native publisher fingerprint review, capability permission UI, and end-to-end runtime integration.
-
-
-## Latest consolidated validation — 2026-12-23
-
-- CI run `51434664455` passed all dependency-free test harnesses, `:app:assembleDebug`, `:app:lintDebug`, and APK artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
-- Artifact `extenza-debug-apk`, ID `17705033002`, size 2,396,977 bytes, archive digest `sha256:e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57`.
-- Browser downloads now use Android DownloadManager for HTTP(S), sanitize filenames, and do not forward website cookies to the download request. Device behaviour and authenticated-download compatibility remain untested.
-- Latest source implementation is 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa; docs-only commits may advance main HEAD after it.
-- Next exact action: add an embedded publisher public key to the signed package format so a valid unknown-key signature can be verified before the user explicitly confirms its fingerprint. Then build the native plugin import/trust/permission manager UI. No plugin is currently user-enabled or device-tested.
+Resume with `/continue`. Do not enable plugin execution before the trust UI, permission UI, registry/runtime integration, and end-to-end acceptance are complete.

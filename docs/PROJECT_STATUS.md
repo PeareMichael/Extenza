@@ -4,7 +4,7 @@
 **Branch:** main  
 **Latest implementation commit:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype; persistent publisher trust, signed-package admission, restart-time registry attestation, and isolated JavaScript runtime foundations committed. Latest consolidated CI run 51434664455 passed tests, debug APK assembly, lint, and artifact upload; plugins remain disabled pending native trust/permission UI and end-to-end acceptance.
+**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51434664455 passed tests, debug assembly, lint and artifact upload. Plugins remain disabled pending native trust/permission UI, host capability integration, and real-device acceptance.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -49,7 +49,7 @@
 - [x] Define publisher signature/trust, key enrolment, revocation, rotation, and recovery policy in the security contract.
 - [x] Add P-256 ECDSA/SHA-256 manifest signature parsing, canonical signing payload, fail-closed verifier, trust-store interface, and signed-package test harness. CI validation passed for the latest trust-store and trusted-install batch.
 - [x] Implement persistent HMAC-authenticated publisher key pins with a dedicated Android Keystore key, explicit fingerprint enrollment, old-key-authorised rotation, revocation tombstones, and fail-closed key-loss/corruption handling.
-- [x] Add a trusted package-admission path that verifies signatures against active enrolled publisher keys on the staged archive before installation. Packages remain disabled and registry records remain conservatively unverified until activation policy is completed.
+- [x] Add a trusted package-admission path that verifies signatures against active enrolled publisher keys on the staged archive. Trusted installs preserve the signed archive; registry recovery revalidates it against current trust pins and compares signed inventory to installed payload. Packages remain disabled.
 - [x] Add AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed feature probe for heap limit, termination, and MessagePort support. CI validation pending.
 - [x] Add one-plugin-at-a-time JavaScriptSandbox runtime with bounded heap/source/messages, startup deadlines, host request deadlines, MessagePort protocol, and broker authorization. Runtime hardening CI pending.
 - [x] Persist signed source archive and revalidate publisher signature state during registry recovery; reject signed recovery without trust services and compare the signed inventory to installed payload.
@@ -67,14 +67,13 @@
 
 ### Validation and remaining work
 
-- [x] CI run 51432079494 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`.
-- [x] CI run 51433238330 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK upload on commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
-- [ ] CI run 51434042144 is validating signed-archive registry recovery, current-key revocation, source inventory matching, and safe uninstall on commit `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
-- [x] CI run 51433603275 exposed a stale test expectation after trusted installs began reporting publisher verification at admission; the test and registry recovery path were corrected in subsequent commits.
-- [x] Artifact `extenza-debug-apk`, ID `17703149374`, 2,393,482 bytes; archive digest `sha256:960ea87bd761c75af16b230a0fc2893a44ef5ef53d774fae8d33d0592ca070e0`.
-- [x] Latest debug APK artifact: `extenza-debug-apk`, ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9` (expires 2026-12-30).
+- [x] CI run 51434664455 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
+- [x] Latest artifact: `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, SHA-256 `e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57` (expires 2026-12-30).
+- [x] Browser HTTP(S) download support added through Android DownloadManager; cookies are not forwarded.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
-- [x] Implement one-plugin-at-a-time JavaScriptSandbox runtime with heap/time limits, session termination, and bounded MessagePort routing through PluginPermissionBroker; CI compile/lint passed, physical-device runtime validation pending.
-- [ ] Add a sample plugin and verify import, publisher fingerprint confirmation, permission grant, execution, disable, update, revocation, and removal.
-- [ ] Keep plugin execution disabled until runtime and end-to-end security acceptance checks pass.
+- [ ] Add publisher public-key material to the signed package manifest and implement native first-trust fingerprint review/enrolment.
+- [ ] Add native package import/management UI and capability permission grant/revoke UI.
+- [ ] Connect recovered installed packages to runtime startup and implement native capability handlers/storage namespace.
+- [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, recovery, and removal.
+- [ ] Keep plugin execution disabled until end-to-end acceptance passes on a physical device.
 - [ ] Complete browser security/functional coverage, real-device testing, release signing, and final release APK.
