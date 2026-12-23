@@ -190,3 +190,15 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Artifact `extenza-debug-apk`, ID `17706183048`, size 2,416,875 bytes, archive digest `sha256:436e371b75702a20a58b1d4887770ed62be4f3d0da4e587712e3ea4172e70b32`.
 - No physical-device test, Android Keystore key-loss test, plugin runtime execution test, or release APK validation has occurred.
 - Next exact action: implement host capability handlers and plugin-scoped storage, then integrate runtime start/stop/disable with user-approved permissions and revocation checks.
+
+
+## Runtime integration readiness review — 2026-12-23
+
+- Verified latest source branch head before this checkpoint: `1f18b6518a745943228eae1fcffce16fc40a0130`.
+- CI run `51436041879` completed successfully for source commit `942a0a6b10a93b26d5491636fb5743aa36775a6f`: dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and APK artifact upload all succeeded.
+- Artifact: `extenza-debug-apk`, ID `17706797236`, 2,413,182 bytes, archive digest `sha256:1d25e78904c82c6c9e139acbe1c87fd78fb991bf333c8ff9e4e45627356265e8`, expires 2026-12-30.
+- Latest main head includes the documentation-only checkpoint commit `1f18b6518a745943228eae1fcffce16fc40a0130`; no later source change was made during this validation.
+- Code review confirms the isolated JavaScript runtime foundation exists and enforces signed entry bytes, active trusted publisher, a host-created active session, capability declarations, broker grants, message/rate/request limits, and bounded sandbox resources.
+- Critical remaining lifecycle gap: install records and recovered package objects always report `enabled=false`; the Plugins manager has no enable/start/stop control and runtime is not wired into the app. This is an intentional fail-closed state, not a defect to bypass. A separate authenticated enablement/lifecycle store and explicit user control are prerequisites.
+- Next exact action: design and implement authenticated plugin lifecycle state and safe disable/revocation behaviour; then implement allowlisted native capability handlers and plugin-scoped storage. Keep plugin execution disabled until these controls and regression tests are in place.
+- No physical-device runtime validation or release APK has been completed.

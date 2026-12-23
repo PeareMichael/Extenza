@@ -88,7 +88,7 @@
 - [x] Android document picker, 20 MiB bounded archive copy, strict package validation, and signature verification.
 - [x] Cryptographically valid unknown publishers display publisher identity and the exact embedded public-key SHA-256 fingerprint. The UI warns that embedded key material is not proof of identity and requires explicit user confirmation before enrollment.
 - [x] Trusted atomic package installation; imported packages remain disabled.
-- [ ] Capability grant/revoke UI and installed-plugin lifecycle management remain outstanding.
+- [x] Capability grant/revoke UI and installed-plugin removal/revocation controls are implemented.
 
 
 ### Plugin manager and uninstall consent cleanup — 2026-12-23
@@ -97,4 +97,15 @@
 - [x] Removing a plugin revokes all stored grants for its plugin ID across every version before package deletion. This prevents old consent from silently returning if the same plugin ID/version is installed again.
 - [x] Added dependency-free regression coverage for multi-version grant cleanup while preserving other plugins' grants.
 - [x] Consolidated plugin management entry point: browser opens the Plugins manager; removed the duplicate direct import path from the browser screen.
-- [ ] Validate this source batch in CI; plugin execution remains disabled.
+- [x] CI run `51436041879` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload for source commit `942a0a6b10a93b26d5491636fb5743aa36775a6f`.
+- [ ] Implement authenticated enable/disable lifecycle state and safe runtime orchestration; plugin execution remains disabled.
+
+
+### Runtime integration readiness review — 2026-12-23
+
+- [x] Verified the isolated JavaScript runtime foundation exists with bounded heap, one active plugin session, message-size/rate/time limits, signed-entry hash matching, live publisher trust checks, and permission-broker enforcement.
+- [x] Verified runtime startup requires a host-created active `PluginSession`, a currently verified publisher signature, exact signed entry-point bytes, a permission broker, and a host capability handler.
+- [ ] The package registry and install record deliberately hard-code `enabled=false`; there is no authenticated user enablement state or manager start/stop control. Do not bypass this gate or instantiate active sessions from imported packages.
+- [ ] Implement separate integrity-protected enablement/lifecycle state, including atomic disable/revocation behaviour, before connecting the runtime to the UI.
+- [ ] Implement allowlisted native capability handlers and plugin-scoped storage with strict quotas and integrity protection.
+- [ ] Add runtime protocol, capability dispatch, enable/disable, timeout, publisher revocation, and recovery regression tests.
