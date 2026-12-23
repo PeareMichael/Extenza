@@ -11,7 +11,7 @@
 
 # EXTENZA — Continuation Checkpoint
 
-**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52 on main.
+**Current branch:** feature/github-link-plugin-install (draft PR #1; main unchanged). **Latest app-source commit tested by CI:** 7d2a718a8f6a80822553e2d00b4416cc97a373c6.
 **Latest CI:** run 51447946369 (#128) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This includes the dedicated native panel contract tests.
 **Debug artifact:** ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
 **Extracted APK:** 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. It is an installable debug candidate for device acceptance, not a production-signed release.
