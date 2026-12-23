@@ -420,3 +420,11 @@ The dated checklist sections below record earlier intermediate development state
 - Source review reconfirmed: navigation is HTTP(S)-only; WebView file/content access and mixed content are disabled; TLS errors cancel; no privileged JavaScript bridge is exposed; website media/geolocation permissions and file chooser requests are denied; popups are blocked; plugin packages are bounded and hash-inventoried; publisher signatures and trust are separate gates; plugin runtime feature checks fail closed.
 - Release build currently requires all four local signing values and checks that the keystore exists. This is technically reusable for a personal-use key, but the current docs and error text still say “production”; align those labels and the final build procedure with the user's personal-use-only decision before handoff.
 - Exact next action: complete remaining source-level review; then align the signing guide/build configuration for a personal-use key. Before creating or uploading a personal APK, obtain explicit approval to make the currently public repository private, or use another genuinely private delivery route. Do not change repository visibility without approval, do not upload a personal APK/key to this public repository, do not merge PR #1, and do not start another CI run unless the completed release workflow needs a final meaningful validation.
+
+
+## Personal signing guide alignment — 2026-12-23
+
+- Updated `docs/PRODUCTION_SIGNING.md` to describe a personal-use APK signing key, explicitly state that a permanent production identity, Play Store setup, and public release are not required, and explain secure key retention for future in-place updates.
+- Read-back verified the guide at blob `f96c7477f72570fa74546d4e48cbcc1136b8f382` on `feature/github-link-plugin-install`.
+- Latest PR #1 head at this checkpoint: `8940a4a393134e48c8459994d9d8160f9a44aa7d`. PR remains open/draft/unmerged; `main` unchanged.
+- Remaining release blocker is a private delivery route for the personal APK: the repository is public, so do not upload the user's APK or signing material as an Actions artifact. Obtain explicit approval before changing repository visibility or use another private delivery mechanism.
