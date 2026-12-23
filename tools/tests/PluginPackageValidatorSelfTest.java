@@ -25,6 +25,9 @@ public final class PluginPackageValidatorSelfTest {
         rejectsUnlistedArchiveFiles();
         rejectsInvalidPluginIdentity();
         rejectsUnknownManifestFields();
+        rejectsUnknownCapabilities();
+        rejectsUnsupportedCapabilityVersions();
+        capabilityRegistryStartsWithLeastPrivilege();
         rejectsDirectoryEntries();
         rejectsMalformedZip();
         System.out.println("PluginPackageValidator: " + assertions + " assertions passed");
@@ -77,6 +80,31 @@ public final class PluginPackageValidatorSelfTest {
                 "\"manifestVersion\":1,",
                 "\"manifestVersion\":1,\"trusted\":true,");
         rejects(zip(manifest, payload()), "UNKNOWN_FIELD");
+    }
+
+    private static void rejectsUnknownCapabilities() throws Exception {
+        String manifest = validManifest().replace(
+                "browser.navigation.read", "browser.cookies.read");
+        rejects(zip(manifest, payload()), "UNSUPPORTED_CAPABILITY");
+    }
+
+    private static void rejectsUnsupportedCapabilityVersions() throws Exception {
+        String manifest = validManifest().replace(
+                "\"version\":1,\"reason\":",
+                "\"version\":2,\"reason\":");
+        rejects(zip(manifest, payload()), "UNSUPPORTED_CAPABILITY");
+    }
+
+    private static void capabilityRegistryStartsWithLeastPrivilege() throws Exception {
+        PluginCapabilityRegistry registry = new PluginCapabilityRegistry();
+        equal(3, registry.size(), "initial capability count");
+        equal(PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                registry.find("browser.navigation.read").getScope(),
+                "navigation capability scope");
+        equal(PluginCapabilityRegistry.Scope.PLUGIN_NAMESPACE,
+                registry.find("storage.plugin.write").getScope(),
+                "storage capability scope");
+        equal(null, registry.find("browser.cookies.read"), "cookies capability absent");
     }
 
     private static void rejectsDirectoryEntries() throws Exception {

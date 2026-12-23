@@ -35,6 +35,19 @@ import java.util.zip.ZipInputStream;
  * structurally valid packages disabled until explicit trust/permission review.
  */
 public final class PluginPackageValidator {
+    private final PluginCapabilityRegistry capabilityRegistry;
+
+    public PluginPackageValidator() {
+        this(new PluginCapabilityRegistry());
+    }
+
+    public PluginPackageValidator(PluginCapabilityRegistry capabilityRegistry) {
+        if (capabilityRegistry == null) {
+            throw new IllegalArgumentException("capabilityRegistry is required");
+        }
+        this.capabilityRegistry = capabilityRegistry;
+    }
+
     public static final long MAX_ARCHIVE_BYTES = 20L * 1024L * 1024L;
     public static final long MAX_TOTAL_EXPANDED_BYTES = 50L * 1024L * 1024L;
     public static final long MAX_FILE_BYTES = 10L * 1024L * 1024L;
@@ -269,6 +282,10 @@ public final class PluginPackageValidator {
             if (!ids.add(id)) throw invalid("DUPLICATE_CAPABILITY", "Capability is duplicated");
             int version = integer(capability.get("version"), "capability.version");
             if (version < 1) throw invalid("INVALID_CAPABILITY", "Capability version is invalid");
+            if (!capabilityRegistry.supports(id, version)) {
+                throw invalid("UNSUPPORTED_CAPABILITY",
+                        "Capability is not supported by this host API version");
+            }
             String reason = string(capability.get("reason"), "capability.reason", 200);
             result.add(new CapabilityRequest(id, version, reason));
         }
