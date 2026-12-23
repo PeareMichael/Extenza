@@ -14,8 +14,10 @@
 - [x] Direct Android application development confirmed; no separate web app first and no hybrid browser architecture.
 - [x] Native Android project scaffold and initial WebView evaluation source committed.
 - [x] GitHub Actions Android build workflow configured.
-- [ ] Recover exact failure from workflow run 17 and fix the demonstrated build issue.
-- [ ] Produce a successful reproducible debug APK build and verify lint.
+- [x] Recover exact failure from workflow run 17: debug APK assembly succeeded; lint failed on GestureBackNavigation.
+- [x] Commit a targeted predictive-back handling repair; lint rerun still required.
+- [x] Add the missing Stop-loading control to the browser prototype.
+- [ ] Produce a successful reproducible debug APK build and verify lint on the latest commit.
 - [ ] Add a verified Gradle wrapper with pinned distribution/checksum.
 - [ ] Add/verify an engine adapter and complete minimum navigation/loading controls, including Stop.
 - [ ] Add URL parser tests and clear insecure-HTTP indication.
@@ -34,20 +36,22 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 The repository contains a Java/platform-Views Android app with a WebView-based evaluation prototype. Source currently includes address/search input, HTTP(S) loading, back/forward/reload, scheme filtering, TLS-error cancellation, local file/content access restrictions, mixed-content blocking, Safe Browsing where supported, third-party-cookie restriction, no privileged JavaScript bridge, and renderer recovery.
 
-The prototype is not release-ready. Current known gaps include no successful build evidence, no Gradle wrapper, no dedicated rendering-engine adapter, no stop-loading control, no clear insecure-HTTP indicator, incomplete URL parser coverage, and no device/runtime/security/performance test evidence.
+The prototype is not release-ready. Workflow run 17 successfully completed :app:assembleDebug but failed :app:lintDebug on the obsolete onBackPressed predictive-back handler (GestureBackNavigation); the targeted repair is committed but has not yet been rerun. A Stop control has now been added. Remaining gaps include no Gradle wrapper, no dedicated rendering-engine adapter, no clear insecure-HTTP indicator, incomplete URL parser coverage, and no device/runtime/security/performance test evidence.
 
 ## Validation evidence
 
-- Reviewed branch head before status correction: bf31abbd0aaed154c91686b2c69c49b382e9aba5.
+- Current source-fix commit: 89600fe15990343d94e42c4c1f3f386e0df3d5e6 (predictive-back repair).
+- Current Stop-control commit: 02d4368175743befacdb1519d92deb44f9dd3153.
 - Android workflow run 17: https://github.com/PeareMichael/Extenza/actions/runs/51412666643
 - Checkout, JDK 17, Android SDK 36, and Gradle 9.6 setup steps passed.
-- Combined :app:assembleDebug :app:lintDebug step failed. Exact root cause remains unknown pending detailed workflow log retrieval.
-- No successful APK artifact, on-device installation, browser functional test, application security test, or performance measurement is verified.
+- Workflow run 17 job 158860627900: :app:assembleDebug succeeded; :app:lintDebug failed with one GestureBackNavigation error because onBackPressed is not called for Android 16+ back gestures. The log also reported 15 warnings.
+- The obsolete handler was replaced with Android 13+ OnBackInvokedDispatcher handling and a legacy dispatchKeyEvent path; Stop control was added in a separate commit. Neither change has a later CI result yet.
+- The debug APK was assembled on the runner, but artifact upload was skipped because the combined lint step failed. No retained APK artifact, on-device installation, browser functional test, application security test, or performance measurement is verified.
 - WebView is only the provisional evaluation candidate; the final engine is not selected.
 
 ## Blockers and constraints
 
-- Exact Gradle/AGP build failure must be recovered before making build-system changes.
+- The known lint failure has a targeted source fix; a new workflow run is needed to verify it.
 - Engine not selected; WebView/GeckoView comparison requires a working prototype and measurements.
 - Concrete plugin JavaScript runtime and defensible isolation boundary remain open.
 - Package signature/publisher trust model and hard resource quotas require design/test evidence.
@@ -59,4 +63,4 @@ Send /continue to recover the latest verified checkpoint and resume the exact ne
 
 ## Next action
 
-Retrieve the detailed log for Android workflow run 17, identify the first actionable Gradle error, and make only a targeted evidence-based fix. Then rerun assembleDebug and lintDebug and record the exact result in the continuation checkpoint.
+Run the Android prototype workflow against the latest main commit (02d4368175743befacdb1519d92deb44f9dd3153) and verify assembleDebug plus lintDebug. If no run is triggered automatically, start the existing Android prototype build workflow from GitHub Actions. Then address remaining lint warnings based on the actual report, not guesses.
