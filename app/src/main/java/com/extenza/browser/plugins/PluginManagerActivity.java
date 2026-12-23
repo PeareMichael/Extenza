@@ -17,7 +17,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -39,6 +41,7 @@ import java.util.concurrent.Executors;
  */
 public final class PluginManagerActivity extends Activity {
     private static final int REQUEST_PACKAGE = 7104;
+    private static final int REQUEST_EXPORT_PACKAGE = 7105;
     private static final int BACKGROUND = Color.rgb(10, 13, 22);
     private static final int SURFACE = Color.rgb(20, 26, 40);
     private static final int ACCENT = Color.rgb(65, 205, 245);
@@ -74,6 +77,7 @@ public final class PluginManagerActivity extends Activity {
     private LinearLayout content;
     private TextView status;
     private volatile String currentUrl;
+    private File pendingExportArchive;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -271,59 +275,144 @@ public final class PluginManagerActivity extends Activity {
                 .setTitle("Create a signed plugin")
                 .setView(scroll)
                 .setPositiveButton("Build & install", null)
+                .setNeutralButton("Build & export", null)
                 .setNegativeButton("Cancel", null)
                 .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> {
-                    List<PluginPackageBuilder.CapabilitySpec> capabilities = new ArrayList<>();
-                    if (navigation.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
-                            "browser.navigation.read", 1, "Read the current page origin for context."));
-                    if (storageRead.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
-                            "storage.plugin.read", 1, "Read this plugin's private settings."));
-                    if (storageWrite.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
-                            "storage.plugin.write", 1, "Save this plugin's private settings."));
-                    if (toast.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
-                            "ui.toast.show", 1, "Show brief status messages while running."));
-                    if (panel.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
-                            "ui.panel.show", 1, "Show bounded native information panels."));
-                    String pluginId = id.getText().toString().trim();
-                    String pluginName = name.getText().toString().trim();
-                    String pluginVersion = version.getText().toString().trim();
-                    String pluginDescription = description.getText().toString().trim();
-                    String pluginSource = source.getText().toString();
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-                    showStatus("Building and signing plugin in Android Keystore…", false);
-                    IO.execute(() -> {
-                        File archive = null;
-                        try {
-                            PluginPackageBuilder builder = new PluginPackageBuilder(validator,
-                                    capabilityRegistry, new AndroidKeystorePluginPublisherSigner(),
-                                    publisherTrust, signatureVerifier);
-                            PluginPackageBuilder.BuildResult built = builder.build(pluginId,
-                                    pluginName, pluginVersion, pluginDescription, pluginSource,
-                                    capabilities, getCacheDir());
-                            archive = built.getArchive();
-                            PluginPackageStore.InstalledPlugin installed =
-                                    packageStore.installTrusted(archive, signatureVerifier);
-                            archive.delete();
-                            File finalArchive = archive;
-                            runOnUiThread(() -> {
-                                dialog.dismiss();
-                                showStatus("Created and installed " + installed.getName()
-                                        + " · review its permissions to run", false);
-                                refresh();
-                                showPermissions(built.getValidatedPackage());
-                            });
-                        } catch (Exception exception) {
-                            if (archive != null) archive.delete();
-                            runOnUiThread(() -> {
-                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                                showStatus("Plugin build failed: " + safeMessage(exception), true);
-                            });
-                        }
-                    });
-                }));
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view ->
+                    buildPlugin(id, name, version, description, source, navigation,
+                            storageRead, storageWrite, toast, panel, dialog, false));
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view ->
+                    buildPlugin(id, name, version, description, source, navigation,
+                            storageRead, storageWrite, toast, panel, dialog, true));
+        });
         dialog.show();
+    }
+
+    private void buildPlugin(EditText id, EditText name, EditText version,
+                             EditText description, EditText source, CheckBox navigation,
+                             CheckBox storageRead, CheckBox storageWrite, CheckBox toast,
+                             CheckBox panel, AlertDialog dialog, boolean export) {
+        List<PluginPackageBuilder.CapabilitySpec> capabilities = new ArrayList<>();
+        if (navigation.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                "browser.navigation.read", 1, "Read the current page origin for context."));
+        if (storageRead.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                "storage.plugin.read", 1, "Read this plugin's private settings."));
+        if (storageWrite.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                "storage.plugin.write", 1, "Save this plugin's private settings."));
+        if (toast.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                "ui.toast.show", 1, "Show brief status messages while running."));
+        if (panel.isChecked()) capabilities.add(new PluginPackageBuilder.CapabilitySpec(
+                "ui.panel.show", 1, "Show bounded native information panels."));
+        String pluginId = id.getText().toString().trim();
+        String pluginName = name.getText().toString().trim();
+        String pluginVersion = version.getText().toString().trim();
+        String pluginDescription = description.getText().toString().trim();
+        String pluginSource = source.getText().toString();
+        Button action = dialog.getButton(export ? AlertDialog.BUTTON_NEUTRAL : AlertDialog.BUTTON_POSITIVE);
+        action.setEnabled(false);
+        showStatus("Building and signing plugin in Android Keystore…", false);
+        IO.execute(() -> {
+            File archive = null;
+            try {
+                PluginPackageBuilder builder = new PluginPackageBuilder(validator,
+                        capabilityRegistry, new AndroidKeystorePluginPublisherSigner(),
+                        publisherTrust, signatureVerifier);
+                PluginPackageBuilder.BuildResult built = builder.build(pluginId,
+                        pluginName, pluginVersion, pluginDescription, pluginSource,
+                        capabilities, getCacheDir());
+                archive = built.getArchive();
+                if (export) {
+                    File exportArchive = archive;
+                    runOnUiThread(() -> {
+                        dialog.dismiss();
+                        beginPluginPackageExport(exportArchive, pluginId, pluginVersion);
+                    });
+                    return;
+                }
+                PluginPackageStore.InstalledPlugin installed =
+                        packageStore.installTrusted(archive, signatureVerifier);
+                archive.delete();
+                runOnUiThread(() -> {
+                    dialog.dismiss();
+                    showStatus("Created and installed " + installed.getName()
+                            + " · review its permissions to run", false);
+                    refresh();
+                    showPermissions(built.getValidatedPackage());
+                });
+            } catch (Exception exception) {
+                if (archive != null) archive.delete();
+                runOnUiThread(() -> {
+                    if (dialog.isShowing()) {
+                        dialog.getButton(export ? AlertDialog.BUTTON_NEUTRAL
+                                : AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    }
+                    showStatus("Plugin build failed: " + safeMessage(exception), true);
+                });
+            }
+        });
+    }
+
+    private void beginPluginPackageExport(File archive, String pluginId, String version) {
+        if (pendingExportArchive != null) pendingExportArchive.delete();
+        pendingExportArchive = archive;
+        String safeId = pluginId.replaceAll("[^A-Za-z0-9._-]", "_");
+        String safeVersion = version.replaceAll("[^A-Za-z0-9._-]", "_");
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, safeId + "-" + safeVersion + ".zip");
+        try {
+            startActivityForResult(intent, REQUEST_EXPORT_PACKAGE);
+            showStatus("Choose where to save the signed plugin ZIP.", false);
+        } catch (android.content.ActivityNotFoundException exception) {
+            pendingExportArchive = null;
+            archive.delete();
+            showStatus("No file-saving app is available to export the plugin package.", true);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_EXPORT_PACKAGE) return;
+        File archive = pendingExportArchive;
+        pendingExportArchive = null;
+        if (archive == null) {
+            showStatus("The signed plugin export is no longer available. Build it again.", true);
+            return;
+        }
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            archive.delete();
+            showStatus("Plugin export cancelled.", false);
+            return;
+        }
+        Uri destination = data.getData();
+        IO.execute(() -> {
+            try (InputStream input = new FileInputStream(archive);
+                 OutputStream output = getContentResolver().openOutputStream(destination, "w")) {
+                if (output == null) throw new IOException("Could not open the selected export destination");
+                byte[] buffer = new byte[8192];
+                long total = 0;
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Signed plugin package exceeds the export size limit");
+                    }
+                    output.write(buffer, 0, count);
+                }
+                output.flush();
+                if (output instanceof FileOutputStream) ((FileOutputStream) output).getFD().sync();
+                archive.delete();
+                runOnUiThread(() -> showStatus(
+                        "Signed plugin ZIP exported. Add it as a GitHub Release asset to install by link.",
+                        false));
+            } catch (Exception exception) {
+                archive.delete();
+                runOnUiThread(() -> showStatus(
+                        "Plugin export failed: " + safeMessage(exception), true));
+            }
+        });
     }
 
     private EditText editor(String hint, String value, boolean multiline) {
