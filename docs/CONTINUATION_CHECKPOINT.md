@@ -229,3 +229,15 @@ User confirmed that the first handoff must be both visually refined and ready to
 - CI run #165 (51456289482) passed the prior shutdown-race source batch at 2bec8f7f72a199a2c5393db1b7b07b979593dbde. No matching workflow run has yet been returned for the later publisher-review UI commits; do not treat those later changes as CI-accepted until verified.
 
 **Next exact action:** obtain a successful CI run for latest source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74; then continue source review and device acceptance. PR #1 remains draft/open/unmerged; main remains unchanged.
+
+
+## Storage capability stop-race hardening — validation pending — 2026-12-23
+
+- Source commits: 561a9560c0d69e3329c23f424b56bb26907fe67e and 5d53f499a0741d54c69278160d5bc9bdd81878ea.
+- Source review found a narrow race: a storage read/write could pass the handler's initial active-session check, then overlap a concurrent plugin stop before the storage operation completed.
+- PluginSession disable/stop/quarantine transitions are now synchronized. Host plugin storage reads/writes re-check active state while holding the same session monitor, so stop waits for an already-running storage operation and no new operation starts after stop has completed.
+- Read-back verified both changed Java files on feature/github-link-plugin-install.
+- CI run #169 (51456950264) is queued for source commit 5d53f499a0741d54c69278160d5bc9bdd81878ea. This batch is not accepted until dependency-free tests, Android assembly and lint pass.
+- Previous publisher-review source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74 passed CI run #168 (51456665960): dependency-free tests, Android assembly, lint and debug artifact upload. Artifact 17715341016, 2,455,296 bytes, SHA-256 c105b1c6d516ecd5ac4f8d376d8175340c11f45134514a9c3173327e96a19125. Debug-only, not a production release.
+
+**Next exact action:** confirm CI run #169; if successful, continue source review and device acceptance. PR #1 remains draft/open/unmerged; main remains unchanged.
