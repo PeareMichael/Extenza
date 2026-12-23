@@ -1,4 +1,17 @@
 
+## Host-dispatched plugin lifecycle v1 — CI accepted (2026-12-23)
+
+- Added a versioned host-owned lifecycle contract: plugin entry points may define optional async callbacks on the plain object globalThis.extenzaPlugin.
+- The isolated runtime invokes onStart only after the signed entry point has loaded. A failed or timed-out start fails closed.
+- Stop marks the session closed immediately, then dispatches optional onStop on a dedicated serial stopper executor with a two-second deadline before closing the MessagePort, isolate, and sandbox. Callback failure/timeout cannot prevent sandbox termination. Stop callbacks must not depend on host capability requests.
+- Updated the separate Admin Diagnostics starter to expose globalThis.extenzaPlugin, removed its self-start call, and documented the host-dispatched lifecycle. Updated the manifest's main.js byte size and SHA-256; read-back confirmed 2,599 bytes and digest c132e413e5e0df00bf5ad2df3020501d9b371edbe8d59b7712dd866ee2ce22a2.
+- Added PluginLifecycleContract and eight dependency-free assertions. The standard self-test runner now executes both lifecycle and GitHub redirect contract tests.
+- CI run 51453749658 (#157) passed all self-tests, including eight lifecycle and 19 redirect assertions, Android Java compilation, :app:assembleDebug, :app:lintDebug, and debug APK artifact upload on source commit d3078274c58420d90cfd915c6bf8388dd0c23920.
+- Artifact ext​enza-debug-apk ID 17714092162, ZIP size 2,452,221 bytes, SHA-256 801eeebea0f8d25444d4804dc66efb4884cdb9383d0aea0644ea328711c434a6. Debug test artifact only; not final release or device acceptance.
+- The lifecycle callback protocol is build- and contract-test-validated but not yet exercised on a physical Android device. The sample's actual build/sign/trust/permission/run/stop/uninstall path remains unverified on the target handset.
+
+**Next exact action:** continue validating plugin developer packaging and manager/runtime failure paths; then perform the target-device acceptance sequence and release-signing handoff. PR #1 remains draft/open/unmerged and main remains unchanged.
+
 ## GitHub release redirect hardening — CI accepted (2026-12-23)
 
 - Implemented manual, bounded HTTPS redirect handling in GitHubReleasePackageDownloader. Automatic redirect following is disabled; each redirect destination is checked before connecting against the explicit GitHub release/API asset host allowlist and GitHubusercontent subdomains. The chain is limited to five hops.
