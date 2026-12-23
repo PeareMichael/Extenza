@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** dd0ee972af7a983e2d8b4b88e2e20ac968d96769  
-**Status:** Native Android browser prototype with isolated rendering adapter, shared navigation policy, tested URL resolver, and HTTP security indicator; CI passed  
+**Latest source commit:** 8a7ab02b172019a510e919a8bb9ff468c3ec2561  
+**Status:** Native Android browser prototype with isolated rendering adapter, shared navigation policy, tested URL resolver, HTTP security indicator, and explicit deny-by-default site capability handling; CI passed  
 **Current phase:** Phase 1 — independent Android browser foundation
 
 ## Resume command
@@ -42,13 +42,19 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 
 ## Current work item
 
-The native Android browser has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java AddressInputResolver, and a shared HTTP(S) navigation policy used by both the address bar and connection-status UI. The resolver distinguishes search input from navigation, normalises IDNs, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK test harness passes 44 assertions. The browser status line distinguishes HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning. WebView remains provisional; the final rendering engine is not selected.
+The native Android browser has an engine-neutral BrowserEngine contract, a WebView-only adapter, a pure-Java AddressInputResolver, and a shared HTTP(S) navigation policy. The resolver distinguishes search input from navigation, normalises IDNs, supports bracketed IPv6 and host/port input, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK harness passes 44 assertions. The browser status line distinguishes HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning.
 
-Latest implementation commit: dd0ee972af7a983e2d8b4b88e2e20ac968d96769. CI run 51419124810 passed all 44 resolver assertions, Android debug assembly, and lint.
+The WebView adapter now explicitly blocks popup windows, cancels file chooser requests, denies all WebView device permission requests, and denies geolocation prompts. Downloads remain disabled. These are deliberate deny-by-default policies until safe user-controlled flows are implemented. WebView remains provisional; the final rendering engine is not selected.
+
+Latest implementation commit: 8a7ab02b172019a510e919a8bb9ff468c3ec2561. CI run 51419580539 passed all 44 resolver assertions, Android debug assembly, and lint.
 
 ## Next exact action
 
-Continue implementation and controlled validation of the Android browser core: explicit safe policies for popups, file chooser, downloads, and site permissions; lifecycle/recovery and accessibility hardening; and documented engine acceptance coverage. Keep plugin execution isolated from website content. Defer asking the user to install or test an intermediate APK; real-device and performance validation should happen at the integrated acceptance gate.
+1. Review the existing plugin security threat model and API contract against the implemented browser boundary.
+2. Implement the plugin foundation in safe layers: strict package/manifest validation, plugin registry/lifecycle model, capability registry, and a broker-enforced permission model.
+3. Keep plugin execution separate from arbitrary website content; do not expose WebView or Android internals to plugins.
+4. Continue browser core acceptance work for downloads, permission UX, accessibility, and recovery.
+5. Defer real-device and performance validation until the integrated acceptance gate; do not ask the user to test intermediate APKs.
 
 ## Interruption protocol
 

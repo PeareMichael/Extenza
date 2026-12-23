@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** dd0ee972af7a983e2d8b4b88e2e20ac968d96769  
+**Latest implementation commit:** 8a7ab02b172019a510e919a8bb9ff468c3ec2561  
 **Current phase:** Phase 1 — independent Android browser foundation  
 **Overall status:** In progress — native Android browser and plugin-ready architecture foundations  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
@@ -22,17 +22,23 @@
 - [x] Address entry and browser navigation share the same HTTP(S) validation policy.
 - [x] Dependency-free resolver test harness passes 44 assertions.
 - [x] Browser status line identifies HTTPS and explicitly warns "Not secure · HTTP" for unencrypted pages.
+- [x] Pop-up windows are explicitly blocked; user-initiated attempts receive a short explanation.
+- [x] File chooser requests are cancelled and reported as unsupported.
+- [x] WebView device permission requests and geolocation prompts are explicitly denied by default.
+- [x] Automatic JavaScript-created windows are disabled.
 - [x] CI validates the Gradle Wrapper, builds the debug APK, runs resolver tests, and runs Android lint.
-- [x] CI run 51419124810 passed 44 resolver assertions, :app:assembleDebug, and :app:lintDebug.
-- [ ] Complete controlled browser functional/security tests, including redirects, TLS failures, unsafe schemes, local-resource access, downloads, popups, permissions, and renderer recovery.
-- [ ] Implement explicit safe policies for popups, file chooser, downloads, and site permissions.
+- [x] CI run 51419580539 passed 44 resolver assertions, :app:assembleDebug, and :app:lintDebug.
+- [ ] Implement a safe download manager and recovery behaviour.
+- [ ] Implement user-controlled site permission grants/revocation; current behaviour is deny-by-default.
+- [ ] Complete controlled browser functional/security tests, including redirects, TLS failures, unsafe schemes, local-resource access, and renderer recovery.
 - [ ] Complete lifecycle/recovery and accessibility hardening.
+- [ ] Implement strict plugin package/manifest validation, registry/lifecycle, capability registry, and broker-enforced permission model.
+- [ ] Implement and test an isolated plugin runtime and sample plugin without exposing browser internals or arbitrary website content.
 - [ ] At the integrated acceptance gate, install and test the APK on a real Android device; record device, Android version, WebView provider/version, and actual results.
 - [ ] Measure startup, memory, scrolling, page loading, and package footprint on representative hardware.
 - [ ] Compare GeckoView only if mandatory WebView requirements fail or measured trade-offs justify it.
 - [ ] Select and document the rendering engine and minimum supported API using evidence.
-- [ ] Complete standalone browser acceptance tests.
-- [ ] Implement the isolated plugin runtime, package validation, capability registry, permission broker, lifecycle, and recovery only after their boundaries are proven and testable.
+- [ ] Complete standalone browser and plugin acceptance tests.
 
 ## Approved product direction
 
@@ -40,16 +46,17 @@ EXTENZA is an Android-first browser platform with a secure plugin ecosystem. Bui
 
 ## Current implementation
 
-The browser shell uses the engine-neutral BrowserEngine interface and the provisional WebViewBrowserEngine implementation. AddressInputResolver is independent of Android and has 44 passing automated assertions. Address entry, browser navigation validation, and HTTPS identification use the same URL policy. The status line distinguishes HTTPS from HTTP and visibly labels unencrypted HTTP as not secure.
+The browser shell uses the engine-neutral BrowserEngine interface and provisional WebViewBrowserEngine. AddressInputResolver is independent of Android and has 44 passing automated assertions. Address entry, browser navigation validation, and HTTPS identification use the same URL policy. The status line distinguishes HTTPS from HTTP and visibly labels unencrypted HTTP as not secure.
 
-The app is not release-ready. No real-device installation, browser functional/security test, or performance measurement is verified. WebView is not the final engine decision. Plugin execution is not implemented.
+Popups are blocked, file chooser requests are cancelled, and site device/geolocation permissions are denied by default. Downloads and user-controlled site permission grants are not implemented. No real-device installation, browser functional/security test, or performance measurement is verified. WebView is not the final engine decision. Plugin execution is not implemented.
 
 ## Build and verification evidence
 
 - Gradle Wrapper: 9.6.0; distribution SHA-256: bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01.
-- Successful CI run 51419124810 on commit dd0ee972af7a983e2d8b4b88e2e20ac968d96769: https://github.com/PeareMichael/Extenza/actions/runs/51419124810
+- Successful CI run 51419580539 on commit 8a7ab02b172019a510e919a8bb9ff468c3ec2561: https://github.com/PeareMichael/Extenza/actions/runs/51419580539
 - Verified: AddressInputResolver 44 assertions passed, :app:assembleDebug, and :app:lintDebug.
-- The latest debug APK artifact is available from the successful run. Earlier artifact IDs expire and should not be treated as the latest app build.
+- Debug artifact extenza-debug-apk, ID 17700160391, 878,537 bytes; expires 2026-12-30.
+- Artifact archive digest: sha256:40248942b431e4df75b386f35c6d78cc4d5b110c422e450df62ad72bb506ab5a. This digest covers the ZIP archive, not the extracted APK.
 - No real-device installation, browser functional/security test, or performance measurement is verified.
 
 ## Constraints and approval boundaries
@@ -62,4 +69,4 @@ The app is not release-ready. No real-device installation, browser functional/se
 
 ## Next exact action
 
-Continue hardening the browser core and its safe handling of popups, downloads, file chooser requests, site permissions, lifecycle recovery, and accessibility. Defer user device testing until the integrated acceptance gate.
+Review the plugin threat model and API contract, then implement the plugin package/manifest validation, registry, capability registry, and permission broker foundations while continuing browser-core hardening. Keep the runtime isolated from website content and defer user device testing until the integrated acceptance gate.
