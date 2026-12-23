@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Verified branch head at checkpoint review:** bf31abbd0aaed154c91686b2c69c49b382e9aba5  
-**Status:** Android prototype source exists; CI build currently failing  
+**Latest source commit:** 02d4368175743befacdb1519d92deb44f9dd3153  
+**Status:** Native Android prototype updated; CI verification of latest fixes pending  
 **Current phase:** Phase 0 — Android prototype verification
 
 ## Resume command
@@ -23,25 +23,26 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 - Android prototype source exists: app/build.gradle.kts, AndroidManifest.xml, and app/src/main/java/com/extenza/browser/MainActivity.java.
 - Prototype implements native address/search input, HTTP(S) loading, back/forward/reload, TLS-error cancellation, non-HTTP(S) navigation blocking, disabled file/content access, mixed-content blocking, Safe Browsing where supported, no privileged JavaScript bridge, and renderer recreation.
 - GitHub Actions workflow exists and attempted an Android debug build plus lint.
+- Workflow run 17 logs were retrieved. :app:assembleDebug succeeded; :app:lintDebug failed on the single GestureBackNavigation lint error.
 
 ## Verification evidence and limitations
 
 - Current reviewed branch head: bf31abbd0aaed154c91686b2c69c49b382e9aba5.
 - Android workflow run 17: https://github.com/PeareMichael/Extenza/actions/runs/51412666643
 - Workflow setup steps for checkout, JDK 17, Android SDK 36, and Gradle 9.6 completed.
-- The combined :app:assembleDebug :app:lintDebug step failed. Exact compiler/build failure has not yet been recovered; do not guess its cause.
-- No successful APK artifact, device installation, browser functional test, security test, or performance measurement is verified.
+- Workflow run 17 job 158860627900: :app:assembleDebug passed; :app:lintDebug failed because the deprecated onBackPressed override is not called for Android 16+ predictive-back gestures. Lint reported one error and 15 warnings.
+- The debug APK was assembled on the runner, but artifact upload was skipped after lint failed. No retained APK artifact, device installation, browser functional test, security test, or performance measurement is verified.
 - No Gradle wrapper is committed.
 - The engine is not selected; WebView remains the provisional evaluation candidate.
-- The source is not release-ready. In particular, no dedicated rendering-engine adapter is present, stop-loading control is absent, HTTP insecure-transport indication is absent, and URL parsing needs dedicated tests.
+- The source is not release-ready. No dedicated rendering-engine adapter or clear insecure-HTTP indication is present, and URL parsing needs dedicated tests. Stop-loading control has now been added.
 
 ## Current work item
 
-Verify and repair the existing Android prototype rather than recreating it. Keep plugin execution and privileged website bridges out of scope. First obtain the exact Gradle/AGP failure from workflow run 17 and correct only the demonstrated build issue. Then obtain a successful reproducible debug build, add/verify a pinned Gradle wrapper, and continue with source-level and runtime test coverage.
+Verify and repair the existing Android prototype rather than recreating it. Keep plugin execution and privileged website bridges out of scope. The exact lint issue is known and has a targeted fix committed. The old onBackPressed override was replaced with OnBackInvokedDispatcher on Android 13+ plus legacy key-event handling; a Stop button was added. These commits have not yet been verified by a new CI run.
 
 ## Next exact action
 
-Retrieve the detailed log for workflow run 17 and identify the first actionable Gradle error. Do not make speculative dependency or version changes. After a targeted fix, rerun the Android build and lint, inspect the result, and update this checkpoint with the exact run URL and outcome.
+Run the existing Android prototype workflow against latest main commit 02d4368175743befacdb1519d92deb44f9dd3153. Verify :app:assembleDebug and :app:lintDebug. If no run is triggered automatically, start the existing Android prototype build workflow from GitHub Actions. Then resolve any remaining lint warnings using the actual report.
 
 ## Open decisions
 
