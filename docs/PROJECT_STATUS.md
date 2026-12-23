@@ -318,8 +318,9 @@ The dated checklist sections below record earlier intermediate development state
 
 ### Storage capability stop-race hardening — validation pending
 
-- [x] Synchronize plugin session disable/stop/quarantine state transitions.
+- [x] Synchronize plugin session activation/disable/stop/quarantine state transitions.
 - [x] Guard plugin storage reads and writes with the session lock and re-check active state.
 - [x] Read back both changed Java files from the feature branch.
-- [ ] CI run 51456950264 (#169) must pass dependency-free tests, Android debug assembly and lint.
+- [ ] CI run 51456950264 (#169) must pass dependency-free tests, Android debug assembly and lint for source commit 5d53f499a0741d54c69278160d5bc9bdd81878ea.
+- [ ] Obtain CI evidence for latest synchronization-only follow-up commit e25d1722b9fbe39ce6a9e06ead86c3a349b47d46.
 - [ ] Physical-device lifecycle, storage and plugin UI acceptance remain outstanding.
