@@ -1,7 +1,7 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Package validator, capability allowlist, permission broker, authenticated grant store, disabled-only atomic package store, persistent integrity-checked registry/uninstall, P-256 signature parser/verifier foundation, and AndroidX runtime feature probe implemented. Persistent publisher trust integration and plugin runtime execution remain unimplemented; no plugin executes.
+**Status:** Partially implemented; publisher trust, permission broker, isolated JavaScriptSandbox runtime, authenticated lifecycle and plugin storage are integrated. Not independently audited; physical-device validation remains.
 **Date:** 2026-12-23  
 **Branch:** main
 
@@ -20,24 +20,22 @@ Security objectives:
 8. Permission prompts are host-owned, understandable, scoped, and revocable.
 9. Diagnostics avoid collecting page contents, credentials, or full browsing histories by default.
 
-## Implementation status — 2026-12-23
+## Current implementation status — 2026-12-23
 
-The first structural package-validation layer is implemented in the Android Java source:
+The current Android implementation includes:
 
-- StrictJsonParser rejects duplicate object keys, malformed JSON, invalid escapes/Unicode, excessive nesting, excessive node counts, and oversized strings.
-- PluginPackageValidator accepts manifest version 1 and the initial extenza-js runtime API version 1 only.
-- It checks plugin/publisher IDs, stable semantic versions, API compatibility ranges, capability declarations, dependencies, entry path, exact payload inventory, and SHA-256 hashes.
-- ZIP bounds currently enforced: 20 MiB compressed archive, 50 MiB expanded total, 10 MiB per file, 256 entries, 64 KiB manifest, and path depth 8.
-- Package paths are ASCII-only and relative. Absolute paths, traversal segments, backslashes, colon, non-NFC paths, case-insensitive collisions, unexpected root paths, duplicate paths, and directory entries are rejected.
-- PluginCapabilityRegistry initially supports only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capability IDs and unsupported versions are rejected.
-- PluginSession binds plugin ID/version and declared capabilities from the validated manifest to a host-created session. It requires explicit user trust before creating a session for an unverified publisher.
-- PluginPermissionBroker checks session activity, exact capability declaration/version, exact plugin identity/version, grant decision, scope, grant-policy version, granted-at time, expiry, and store availability on every call. It does not cache grants; revocation affects the next protected call.
-- FilePluginGrantStore implements app-private persistent grant storage with file locking, strict bounded parsing, owner-only permissions, fsynced temporary writes, atomic replacement, and fail-closed corruption handling. Grant payloads are authenticated with HMAC-SHA-256 via AndroidKeystorePluginGrantIntegrity. Verification never creates a replacement key; missing or invalidated keys fail closed. CI tests use a test authenticator to verify MAC tampering and changed-key rejection; actual Android Keystore provider behaviour still requires device testing. The authenticated store uses schema v2; no v1 migration is provided because the product is still an unreleased prototype. A disabled-only atomic package store now copies the import to bounded app-private staging, validates that exact copy, extracts only manifest-listed payload files, rechecks hashes during extraction, writes an unverified/disabled host record, and atomically publishes the completed package directory. It refuses replacement of an installed plugin ID. A persistent registry enumeration/recovery service and uninstall lifecycle are implemented. The registry validates host-owned install records and exact payload inventories. A P-256 signature metadata parser, deterministic canonical signing payload, fail-closed signature verifier, and trust-store interface are now implemented; persistent publisher key enrollment/revocation integration and runtime execution remain outstanding.
-- CI run 51422568699 passed 15 permission-broker assertions, 22 package/capability assertions, 44 URL assertions, Android debug assembly, and lint.
-- The validator now parses optional P-256 signature metadata and produces a deterministic canonical payload; PluginPackageSignatureVerifier verifies signatures against a supplied active trusted key. Persistent publisher-key storage and integration with package registry/UI are not yet implemented. The package store/registry do not enable or execute plugin code. A successful result explicitly reports publisher unverified and requires explicit user trust. Do not treat it as an install or execution approval.
-- The current package layout is manifest.json plus declared payload files under plugin/. An optional signature object in manifest.json carries SHA256withECDSA, the public-key fingerprint, and a canonical base64url signature. The signature envelope itself is excluded from the deterministic canonical payload; algorithm and key fingerprint are included. Signature verification requires an active publisher key from a host-owned trust store.
+- Strict JSON and bounded ZIP/manifest validation, exact file inventory and SHA-256 payload checks.
+- P-256 ECDSA/SHA-256 publisher signatures, embedded public-key fingerprints, first-use user confirmation, persistent authenticated publisher trust, authorised rotation, and revocation.
+- A native plugin manager for signed import, permission grant/deny review, enable/run, stop/disable, publisher revocation, and uninstall.
+- An isolated AndroidX JavaScriptSandbox runtime with bounded source, heap, message sizes, deadlines, signed-entry rechecks, and per-call permission-broker enforcement. One plugin runtime is active at a time.
+- Authenticated lifecycle records bound to plugin ID/version, publisher fingerprint, and signed archive digest; pending starts are cancelled on stop/removal/revocation.
+- HMAC-authenticated per-plugin JSON storage with quotas and uninstall cleanup.
+- Current host capability allowlist: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show. The toast handler validates text length/control characters and rate-limits each plugin. Arbitrary HTML, DOM, native code, cookies, credentials, and unrestricted website-to-host bridges are not exposed.
+- CI run 51442305107 passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This does not prove physical-device behavior or provide an independent security audit.
 
-Remaining security gates: physical-device verification of Android Keystore HMAC and key-loss recovery; persistent publisher-key enrollment, rotation, revocation, and recovery; package-registry integration of signature state; serialized JavaScriptSandbox sessions and bounded MessagePort broker; plugin lifecycle/UI; and full hostile-package/broker/isolation tests. CI run 51429757115 is pending for the new signature verifier and runtime feature probe. The current tests are engineering checks, not an independent security audit.
+**Remaining gates:** physical-device browser and Android Keystore acceptance; constrained host-rendered plugin UI contribution API; end-to-end plugin runtime tests on device; external developer/sample-plugin workflow; independent security review. Sample-plugin and distribution work are intentionally deferred until standalone browser acceptance.
+
+Historical implementation notes below are retained for context and may describe earlier states. The current authoritative progress is [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Runtime selection — preferred Android sandbox
 

@@ -1,24 +1,21 @@
 # EXTENZA — Project Status
 
-**Last updated:** 2026-12-23  
-**Branch:** main  
-**Latest implementation commit:** ae98b3bdd37641a94a0d7a927338e49a3886e91f
-**Current phase:** Phase 3 — plugin runtime integration and developer-facing extension surface  
-**Overall status:** In progress — native Android browser, signed plugin admission, permission/lifecycle management, and isolated JavaScript runtime are integrated. CI run 51440399077 passed tests, debug assembly, lint, and artifact upload. Physical-device acceptance, plugin UI contributions, developer package/signing tools, sample plugin, and final release packaging remain.
-**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are development history; the latest verified state is recorded first.
+**Last updated:** 2026-12-23
+**Branch:** main
+**Latest browser implementation commit:** 4e493b98ff1ed9c221fdc17d3b3f4c491a902b0c
+**Current focus:** Phase 1 — standalone Android browser completion and acceptance
+**Overall status:** Browser features, visual identity, and core plugin security/runtime foundations are implemented. CI run 51442305107 passed tests, debug APK assembly, lint, and artifact upload. Physical-device acceptance, Android Keystore invalidation checks, and production release packaging remain. Sample-plugin development, Plugin Store, catalogue, and marketplace work are deliberately paused until the browser is accepted.
+**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are retained as development history.
 
 ## Verified progress
-
-- Download support has been implemented in the Android browser shell; build/device verification is pending.
 
 ### Android browser core
 
 - [x] Approved Android-first product direction and Master Development Plan recorded.
 - [x] Native Android Java/platform-Views project and Gradle 9.6.0 Wrapper committed.
-- [x] Address/search input, HTTP(S) page loading, back/forward/reload/stop controls.
+- [x] Search/address input, HTTP(S) page loading, back/forward/reload/stop controls.
 - [x] Engine-neutral BrowserEngine interface; WebView-specific implementation isolated in WebViewBrowserEngine.
-- [x] WebView remains provisional; final engine selection is evidence-led.
-- [x] TLS certificate errors cancelled; unsupported URL schemes blocked.
+- [x] TLS certificate errors cancelled; unsupported schemes blocked.
 - [x] Local file/content access and mixed content disabled; Safe Browsing enabled where supported; third-party cookies disabled.
 - [x] No privileged JavaScript bridge exposed to arbitrary websites.
 - [x] Renderer exit recreates the adapter and restores the last allowed URL.
@@ -26,6 +23,29 @@
 - [x] URL resolver tests pass 44 assertions.
 - [x] HTTPS is identified as secure transport; HTTP is visibly labelled "Not secure · HTTP".
 - [x] Popups blocked; file chooser requests cancelled; device and geolocation permissions denied by default.
+- [x] HTTP(S) downloads use Android DownloadManager without forwarding browser cookies.
+- [x] EXTENZA DNA identity is applied to the main screen and adaptive launcher icon; dark theme and accessible 48 dp controls are in place.
+- [ ] Complete physical-device browser acceptance, including Android Keystore behavior, renderer recovery, downloads, accessibility, and offline handling.
+- [ ] Prepare a versioned production release build and documented signing process after device acceptance.
+
+### Plugin security foundations already integrated
+
+- [x] Signed package validation and P-256 ECDSA/SHA-256 publisher verification.
+- [x] First-use publisher fingerprint review, authenticated trust enrollment, key rotation, and revocation.
+- [x] Native Plugins manager supports import, permission grant/deny review, enable/run, stop/disable, publisher revocation, and uninstall.
+- [x] Isolated JavaScriptSandbox runtime checks signed entry bytes, current publisher trust, lifecycle identity, and per-call permission broker.
+- [x] Authenticated lifecycle records bind plugin ID/version to publisher fingerprint and signed archive hash.
+- [x] Per-plugin HMAC-authenticated JSON storage has strict quotas and is cleared on uninstall.
+- [x] Current allowlisted capabilities: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show.
+- [ ] Constrained host-rendered plugin UI contributions and the external developer/sample-plugin workflow remain deferred until browser acceptance.
+
+### Latest validation evidence
+
+- [x] CI run 51442305107 (#116) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload on source commit 4e493b98ff1ed9c221fdc17d3b3f4c491a902b0c.
+- [x] Debug artifact ext​enza-debug-apk ID 17709162381, ZIP size 2,442,869 bytes, digest sha256:1493c133993b125f3b6cc3450d22fa220fbe453ec172474f5905066281ecd737.
+- [x] Extracted APK size 2,479,744 bytes; SHA-256 62308b9409acbe5d8523639d602ddbf016631754bb0510307da48c6454a06936.
+- [ ] Physical-device runtime/Keystore acceptance and independent security review.
+- [ ] Final production release signing and packaging.
 
 ### Plugin security foundations
 

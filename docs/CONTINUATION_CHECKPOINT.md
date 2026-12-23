@@ -1,31 +1,31 @@
 # EXTENZA — Continuation Checkpoint
 
-**Current source commit:** ae98b3bdd37641a94a0d7a927338e49a3886e91f on main
-**Latest verified CI:** run 51440399077 passed dependency-free tests, Android debug APK assembly, lint, and artifact upload.
-**Artifact:** ext​enza-debug-apk, ID 17708405966, 2,430,008 bytes, digest sha256:7c5445ee603dd7dff501a3ee0bee3b617d066635b869a42f44d05d8afa275854.
-
-> This current status supersedes the older dated checkpoint entries below. Those entries are retained as development history.
+**Latest browser source commit:** 4e493b98ff1ed9c221fdc17d3b3f4c491a902b0c on main
+**Latest verified CI:** run 51442305107 (#116) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload.
+**Artifact:** ext​enza-debug-apk, ID 17709162381, ZIP size 2,442,869 bytes, ZIP digest sha256:1493c133993b125f3b6cc3450d22fa220fbe453ec172474f5905066281ecd737.
+**Extracted APK:** 2,479,744 bytes, SHA-256 62308b9409acbe5d8523639d602ddbf016631754bb0510307da48c6454a06936.
+**Current priority:** finish and accept the standalone native Android browser before resuming sample-plugin development, plugin distribution, or marketplace work.
 
 ## Current verified state
 
-- Native Android browser core: search/address, HTTP(S) rendering, essential navigation, TLS failure blocking, safe defaults, renderer recovery, and HTTP(S) download support.
-- Signed plugin package validation, P-256 signature verification, first-use publisher fingerprint confirmation, authenticated publisher trust, key rotation and revocation.
-- Native Plugins manager supports import, permission grant/deny review, enable/run, stop/disable, publisher revocation, and uninstall.
-- Isolated JavaScriptSandbox runtime is connected to the manager and permission broker. Startup rechecks the signed entry bytes, publisher trust, lifecycle identity, and capability decisions.
-- Authenticated lifecycle records bind plugin ID/version to publisher fingerprint and archive SHA-256. Publisher-key revocation stops pending/active plugin sessions and disables every lifecycle record bound to that key.
-- Per-plugin HMAC-authenticated JSON storage has strict quotas and is cleared on uninstall.
-- Current host capabilities: browser.navigation.read, storage.plugin.read, and storage.plugin.write. Navigation reveals only the successfully loaded HTTP(S) origin and secure-transport status.
-- CI run 51440399077 passed tests, :app:assembleDebug, :app:lintDebug, and artifact upload.
-- No physical-device runtime test, Android Keystore invalidation test, independent security audit, or production release build has occurred.
+- Native Android browser core includes search/address resolution, HTTP(S) rendering, back/forward/reload/stop, TLS certificate failure blocking, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
+- BrowserEngine keeps the shell separate from the WebView adapter.
+- The main screen now carries the EXTENZA DNA identity, with a matching adaptive launcher icon, premium dark theme, accessible control descriptions, live status announcements, and 48 dp navigation touch targets.
+- The plugin manager and isolated JavaScriptSandbox runtime remain integrated, with signed package admission, publisher fingerprint trust, capability grant/deny review, authenticated lifecycle state, publisher revocation, and per-plugin authenticated storage.
+- Current allowlisted host capabilities: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show. Arbitrary plugin UI contribution is not implemented.
+- Latest CI run 51442305107 passed all dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload.
+- No physical-device acceptance, Android Keystore key-invalidation test, independent security audit, or production release build has occurred.
+- Admin Diagnostics starter repository remains separate and unchanged; its package/signing and GitHub distribution work is paused.
 
 ## Next exact work
 
-1. Add a constrained, host-rendered plugin UI contribution capability (plain-text panels first; no arbitrary HTML or native code).
-2. Add an on-device-friendly plugin package builder/signing workflow and a sample plugin demonstrating navigation, storage, and UI contribution.
-3. Add end-to-end tests for import → trust → permission review → run → stop → revoke → uninstall, including pending-start cancellation and recovery.
-4. Complete physical Android acceptance and prepare the final installable APK.
+1. Complete physical-device browser acceptance on the supported Android baseline: launch, address/search, HTTP and HTTPS pages, navigation controls, offline/failure handling, downloads, TLS rejection, renderer recovery, layout, and accessibility.
+2. Fix only defects found by that acceptance, batch changes, and run one meaningful final validation build.
+3. Prepare the versioned installable release build and signing procedure after device acceptance; do not publish publicly without approval.
+4. Resume plugin UI contribution, sample-plugin packaging, and distribution only after the browser completion gate is accepted.
 
-Keep all plugin execution behind signature verification, explicit permission decisions, and the isolated runtime. Do not enable unknown capabilities or expose arbitrary website JavaScript to the host bridge.
+Keep plugins optional and preserve browser operation when plugins are disabled, unavailable, or removed. Never claim physical-device or release validation without evidence.
+
 ## Authenticated lifecycle and plugin data foundations — 2026-12-23
 
 - Source commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac` passed CI run `51437681730`: dependency-free tests, Android debug APK assembly, lint, and artifact upload.

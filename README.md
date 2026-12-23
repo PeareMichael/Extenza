@@ -23,12 +23,12 @@ The current implementation includes:
 - An isolated AndroidX JavaScriptSandbox runtime with bounded resources and MessagePort communication.
 - Authenticated plugin enablement state bound to the exact publisher fingerprint and package archive hash.
 - HMAC-protected per-plugin JSON storage with strict quotas and uninstall cleanup.
-- Host capabilities currently implemented: browser.navigation.read, storage.plugin.read, and storage.plugin.write.
+- Host capabilities currently implemented: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show.
 - Navigation access is limited to the successfully loaded HTTP(S) origin and secure-transport status; it does not disclose paths, query strings, fragments, page content, cookies, or credentials.
 
 Only one plugin runtime is active at a time. A plugin must have a valid publisher signature and reviewed capability decisions before it can be started. Denied capabilities remain unavailable.
 
-**Not yet complete:** a constrained host-rendered plugin UI contribution API, the developer package/signing tool, a sample end-to-end plugin, full on-device acceptance, and release packaging. The current runtime path has passed CI build/test/lint, but it has not yet been validated on a physical Android device.
+**Current completion gate:** physical-device browser acceptance, Android Keystore behavior, and production release packaging. Plugin UI contributions, developer tooling, sample-plugin packaging, and distribution are deferred until the standalone browser is accepted.
 
 ## Build
 
@@ -42,10 +42,10 @@ The project includes its Gradle Wrapper. CI also runs the dependency-free securi
 
 ## Latest verified CI build
 
-- Workflow run: https://github.com/PeareMichael/Extenza/actions/runs/51440399077
+- Workflow run: https://github.com/PeareMichael/Extenza/actions/runs/51442305107
 - Result: dependency-free tests, :app:assembleDebug, :app:lintDebug, and debug APK artifact upload passed.
-- Artifact: ext​enza-debug-apk, ID 17708405966, size 2,430,008 bytes.
-- Archive digest: sha256:7c5445ee603dd7dff501a3ee0bee3b617d066635b869a42f44d05d8afa275854.
+- Artifact: ext​enza-debug-apk, ID 17709162381, ZIP size 2,442,869 bytes.
+- ZIP digest: sha256:1493c133993b125f3b6cc3450d22fa220fbe453ec172474f5905066281ecd737.
 
 Download the APK from the workflow run's Artifacts section. It is a debug build, not a production release.
 
