@@ -5,7 +5,7 @@
 **Branch:** main  
 **Latest repository HEAD:** dc6ea30819d515fef4b0dd0eff636a40e3817314
 **Latest source implementation:** dc6ea30819d515fef4b0dd0eff636a40e3817314
-**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, and a one-plugin-at-a-time JavaScriptSandbox runtime are committed. Runtime sessions now require a currently trusted publisher signature and signed entry-point source. Latest runtime hardening CI passed for the source commit; artifact upload succeeded.
+**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest registry-attestation CI run is pending.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -31,7 +31,8 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - Persistent package registry reconstructs installed packages from host-owned records and verifies exact payload inventory, sizes, and SHA-256 hashes. Tampered packages are reported and not recovered as valid installed packages.
 - Uninstall atomically moves a verified package out of the live registry and removes it. Installed package files remain read-only during normal operation.
 - Installed packages remain disabled until explicit user enablement and permission approval. No production plugin has been enabled or accepted through an end-to-end UI flow.
-- `PluginJavaScriptRuntime` uses a single legacy isolated sandbox process and one isolate at a time; it enforces a 16 MiB heap, bounded source/message/response sizes, 10-second startup evaluation deadlines, 15-second host request deadlines, rate limiting, MessagePort-only communication, and a 30-minute session expiry.
+- `PluginJavaScriptRuntime` uses a single legacy isolated sandbox process and one isolate at a time; it enforces a 16 MiB heap, bounded source/message/response sizes, 10-second startup evaluation deadlines, 15-second host request deadlines, rate limiting before parsing, MessagePort-only communication, and a 30-minute session expiry.
+- Runtime sessions re-check the active publisher signature before processing each host request. Revocation is observed by the session and prevents further capability calls.
 - `PluginSession` can only be marked publisher-verified when its manifest signature verifies against an active enrolled publisher key. Runtime admission also checks that the exact JavaScript source matches the signed entry-point inventory hash. Timed-out host capability requests terminate the session.
 - Added AndroidX JavaScriptEngine 1.1.1 and a fail-closed PluginRuntimeGate probe. It checks sandbox availability and mandatory heap-limit, termination, and MessagePort features, then closes the sandbox. It does not create an isolate or execute plugin code; runtime integration remains incomplete.
 - Added optional P-256 ECDSA/SHA-256 signature metadata to the strict manifest parser, a deterministic canonical signature payload, and a fail-closed verifier that checks publisher/key identity, enrolled-key state, P-256 curve, fingerprint, and signature. Added a trust-store interface and dependency-free signed-package tests. This is backed by a persistent app-private trust store authenticated with a dedicated Android Keystore HMAC-SHA-256 key. Explicit fingerprint enrolment, signed key rotation, and revocation tombstones are implemented. The Android Keystore key is not silently recreated if missing; trust-store verification fails closed. This does not enable plugins or prove real-world publisher identity.
@@ -41,7 +42,8 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - `FilePluginPublisherTrustStore` persists publisher key pins with a sorted, bounded, atomically replaced record set authenticated on every read using HMAC-SHA-256.
 - `AndroidKeystorePluginPublisherTrustIntegrity` supplies a dedicated Android Keystore HMAC key; `PluginPublisherTrustStores` creates the app-private trust store.
 - Publisher enrolment requires exact SHA-256 fingerprint confirmation. A publisher may have only one active key; rotation requires a valid P-256 ECDSA authorisation signed by the old key. Revoked/rotated keys remain tombstoned and cannot be re-enrolled.
-- `PluginPackageStore.installTrusted` validates the staged archive and requires a valid signature from an active enrolled publisher key before admission. Packages remain disabled after installation.
+- `PluginPackageStore.installTrusted` validates the staged archive and requires a valid signature from an active enrolled publisher key before admission. It retains the original signed archive with a host-owned format-3 record.
+- `PluginPackageRegistry` can revalidate the retained signed archive after restart, compare its signed inventory with installed payload files, and recover publisher-verified state only when the current trust store still has the active key. Without trust services, signed installs fail closed during recovery. Revoked packages are reported and can still be uninstalled while disabled.
 - `PluginJavaScriptRuntime` provides the isolated runtime, but must only be called with a verified `PluginSession` and the exact signed entry source. No production plugin has been enabled through a native trust/permission UI yet.
 - Next exact implementation phase: complete publisher trust attestation across registry recovery, build the native import/fingerprint-confirmation/permission UI, and connect the verified package to the runtime. Then complete browser download, permission, lifecycle, accessibility, and security hardening.
 
@@ -49,7 +51,8 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 
 - Latest source implementation: `dc6ea30819d515fef4b0dd0eff636a40e3817314` (main branch may also contain documentation-only commits).
 - CI run **51432079494** completed successfully against source commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`, including tests, Android debug APK assembly, lint, and artifact upload.
-- Latest runtime hardening source commit: `dc6ea30819d515fef4b0dd0eff636a40e3817314`. CI run `51433238330` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload against source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
+- Latest runtime hardening source commit: `dc6ea30819d515fef4b0dd0eff636a40e3817314`. CI run `51433238330` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload.
+- The first retained-archive run `51433603275` exposed a stale assertion expecting trusted installs to remain unverified; that expectation was corrected as the registry attestation path was added. Do not treat that failed run as validation.
 - Earlier CI run **51431047983** completed successfully against `98c4d03db24532266cbec569b8ff17a796751c81`, validating the persistent publisher trust-store implementation and tests.
 - Latest debug APK artifact: `extenza-debug-apk`, artifact ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9`. Temporary GitHub artifact expires 2026-12-30.
 - Workflow: https://github.com/PeareMichael/Extenza/actions/runs/51432079494
@@ -116,4 +119,15 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - The manifest runtime uses a classic JavaScript entry script (not ES-module exports); the test fixture has been changed accordingly.
 - Latest source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`; CI run `51433238330` is pending/in progress.
 - CI artifact: `extenza-debug-apk`, ID `17703149374`, 2,393,482 bytes, archive digest `sha256:960ea87bd761c75af16b230a0fc2893a44ef5ef53d774fae8d33d0592ca070e0`.
-- Next exact action: add a test for signed entry-source mismatch and move MessagePort rate limiting ahead of parsing. Then build persistent registry re-attestation and native publisher fingerprint confirmation UI before allowing execution.
+- Next exact action: verify CI run 51434042144 for registry re-attestation and recovery tests. If green, build the native package import and exact-fingerprint publisher trust-confirmation UI; then add explicit capability-grant UI and connect it to the verified runtime.
+
+
+## Latest registry re-attestation checkpoint — 2026-12-23
+
+- Latest source commit: `73cd0159cf4c19368d85002e4c00cef1a52afde0` (main).
+- Trusted installs retain the original signed archive and a format-3 host record containing archive size and SHA-256. Registry recovery validates the archive again, checks the current publisher trust pin, and compares the signed file inventory to the installed files. Registry recovery without trust services fails closed for signed packages.
+- Revoked signed packages are excluded from trusted recovery; disabled packages can still be removed without requiring a currently valid signature.
+- `PluginSession` stores the validated signed manifest and verifier; `isPublisherVerified()` rechecks the live trust pin, so existing sessions observe revocation. Runtime checks trust before processing each message and validates entry source against signed file hash.
+- CI run `51433603275` failed on a stale test assertion after trusted installs began reporting verified at admission. The expectation and registry-recovery tests were updated in commits `05a15477f11553dbe515f056f0fb4f5cdc554572` and `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
+- Latest CI run `51434042144` is pending/in progress against `73cd0159cf4c19368d85002e4c00cef1a52afde0`.
+- Next exact action: verify the latest CI run, then implement native publisher fingerprint confirmation and plugin permission management UI. Keep execution disabled until the user has explicitly trusted the publisher and granted the requested capabilities.
