@@ -6,7 +6,7 @@
 - Downloaded packages enter the existing signed-package validation and publisher fingerprint review flow. They remain disabled until the user explicitly reviews and saves permissions. No silent publisher trust or execution.
 - Public GitHub repositories only. Private-repository authentication and automatic updates are not part of this change.
 - README now documents the supported links and release-asset format.
-- Validation: first CI run 51450013320 passed all dependency-free plugin/security tests but exposed one Java long-to-int constant mismatch during Android compilation. Fixed in commit 7d2a718a8f6a80822553e2d00b4416cc97a373c6. Follow-up CI run 51450200120 is currently in progress; its final result has not yet been observed.
+- Validation: CI run 51450200120 passed all dependency-free tests, Android debug assembly, lint, and APK artifact upload at app-source commit 7d2a718a8f6a80822553e2d00b4416cc97a373c6. Artifact ext​enza-debug-apk ID 17712666996, ZIP size 2,451,123 bytes, SHA-256 b8108e86363a57ef027aee0ed6f442c5a5065494554f622340a4b0165db3d8d7. This remains a debug candidate, not a production-signed or device-accepted release.
 - Still required before final handoff: successful CI build/test/lint, end-to-end sample plugin build/sign/install/trust/permission/run/stop/uninstall, target-device browser and plugin-runtime acceptance, and final APK production/verification. Do not mark finished or claim a release APK until these pass.
 
 # EXTENZA — Project Status
