@@ -1,0 +1,138 @@
+package com.extenza.browser.plugins;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Native handler for the initial plugin storage API; unknown capabilities fail closed. */
+public final class PluginHostCapabilityHandler
+        implements PluginJavaScriptRuntime.CapabilityHandler {
+    private final PluginNamespaceStore storage;
+
+    public PluginHostCapabilityHandler(PluginNamespaceStore storage) {
+        if (storage == null) throw new IllegalArgumentException("Plugin storage is required");
+        this.storage = storage;
+    }
+
+    @Override
+    public void handle(PluginSession session, String capabilityId,
+                       Map<String, Object> payload,
+                       PluginJavaScriptRuntime.CapabilityResultCallback callback) {
+        if (session == null || !session.isActive() || callback == null) {
+            if (callback != null) callback.onError("invalid-session");
+            return;
+        }
+        try {
+            if ("storage.plugin.read".equals(capabilityId)) {
+                requireKeys(payload, "key");
+                String key = requireString(payload.get("key"));
+                String value = storage.read(session.getPluginId(), key);
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("found", value != null);
+                if (value != null) result.put("value", StrictJsonParser.parse(value));
+                callback.onResult(result);
+                return;
+            }
+            if ("storage.plugin.write".equals(capabilityId)) {
+                requireKeys(payload, "key", "value");
+                String key = requireString(payload.get("key"));
+                storage.write(session.getPluginId(), key, encode(payload.get("value")));
+                callback.onResult(Collections.<String, Object>singletonMap("saved", true));
+                return;
+            }
+            callback.onError("capability-unavailable");
+        } catch (Exception exception) {
+            callback.onError("storage-operation-failed");
+        }
+    }
+
+    private void requireKeys(Map<String, Object> payload, String... keys) throws IOException {
+        if (payload == null || payload.size() != keys.length) {
+            throw new IOException("Unexpected capability payload");
+        }
+        for (String key : keys) if (!payload.containsKey(key)) {
+            throw new IOException("Missing capability payload field");
+        }
+    }
+
+    private String requireString(Object value) throws IOException {
+        if (!(value instanceof String) || ((String) value).isEmpty()
+                || ((String) value).length() > 128) {
+            throw new IOException("Invalid storage key");
+        }
+        return (String) value;
+    }
+
+    private String encode(Object value) throws IOException {
+        StringBuilder output = new StringBuilder();
+        append(output, value, 0);
+        if (output.length() > 8192) throw new IOException("Storage value too large");
+        return output.toString();
+    }
+
+    private void append(StringBuilder output, Object value, int depth) throws IOException {
+        if (depth > 8 || output.length() > 8192) throw new IOException("Storage value too complex");
+        if (value == null) { output.append("null"); return; }
+        if (value instanceof Boolean || value instanceof java.math.BigDecimal) {
+            output.append(value.toString()); return;
+        }
+        if (value instanceof String) {
+            quote(output, (String) value); return;
+        }
+        if (value instanceof Map) {
+            output.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> item : ((Map<?, ?>) value).entrySet()) {
+                if (!(item.getKey() instanceof String)) throw new IOException("Invalid JSON object key");
+                if (!first) output.append(',');
+                first = false;
+                quote(output, (String) item.getKey());
+                output.append(':');
+                append(output, item.getValue(), depth + 1);
+            }
+            output.append('}');
+            return;
+        }
+        if (value instanceof java.util.List) {
+            output.append('[');
+            boolean first = true;
+            for (Object item : (java.util.List<?>) value) {
+                if (!first) output.append(',');
+                first = false;
+                append(output, item, depth + 1);
+            }
+            output.append(']');
+            return;
+        }
+        throw new IOException("Unsupported JSON value");
+    }
+
+    private void quote(StringBuilder output, String value) throws IOException {
+        if (value.length() > 8192) throw new IOException("String too large");
+        output.append('"');
+        for (int index = 0; index < value.length(); index++) {
+            char c = value.charAt(index);
+            switch (c) {
+                case '"': output.append("\\\""); break;
+                case '\\': output.append("\\\\"); break;
+                case '\b': output.append("\\b"); break;
+                case '\f': output.append("\\f"); break;
+                case '\n': output.append("\\n"); break;
+                case '\r': output.append("\\r"); break;
+                case '\t': output.append("\\t"); break;
+                default:
+                    if (c < 0x20) output.append(String.format("\\u%04x", (int)c));
+                    else if (Character.isHighSurrogate(c)) {
+                        if (index + 1 >= value.length()
+                                || !Character.isLowSurrogate(value.charAt(index + 1))) {
+                            throw new IOException("Invalid Unicode");
+                        }
+                        output.append(c).append(value.charAt(++index));
+                    } else if (Character.isLowSurrogate(c)) throw new IOException("Invalid Unicode");
+                    else output.append(c);
+            }
+        }
+        output.append('"');
+    }
+}

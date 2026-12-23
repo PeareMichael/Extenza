@@ -98,15 +98,16 @@
 - [x] Added dependency-free regression coverage for multi-version grant cleanup while preserving other plugins' grants.
 - [x] Consolidated plugin management entry point: browser opens the Plugins manager; removed the duplicate direct import path from the browser screen.
 - [x] CI run `51436041879` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload for source commit `942a0a6b10a93b26d5491636fb5743aa36775a6f`.
-- [ ] Implement authenticated enable/disable lifecycle state and safe runtime orchestration; plugin execution remains disabled.
+- [x] Add a separate HMAC-authenticated lifecycle state store bound to plugin ID, version, publisher fingerprint, and signed archive hash.
+- [ ] Connect lifecycle state to explicit manager enable/disable/start/stop controls and safe runtime orchestration; plugin execution remains disabled.
 
 
 ### Runtime integration readiness review — 2026-12-23
 
 - [x] Verified the isolated JavaScript runtime foundation exists with bounded heap, one active plugin session, message-size/rate/time limits, signed-entry hash matching, live publisher trust checks, and permission-broker enforcement.
 - [x] Verified runtime startup requires a host-created active `PluginSession`, a currently verified publisher signature, exact signed entry-point bytes, a permission broker, and a host capability handler.
-- [ ] The package registry and install record deliberately hard-code `enabled=false`; there is no authenticated user enablement state or manager start/stop control. Do not bypass this gate or instantiate active sessions from imported packages.
-- [ ] Implement separate integrity-protected enablement/lifecycle state, including atomic disable/revocation behaviour, before connecting the runtime to the UI.
+- [x] The package registry and install record deliberately hard-code `enabled=false`; separate authenticated lifecycle state is now implemented and bound to exact package identity.
+- [ ] Connect lifecycle state to explicit manager start/stop controls and enforce atomic disable/revocation behaviour before runtime activation. Do not bypass this gate or instantiate active sessions from imported packages.
 - [ ] Implement allowlisted native capability handlers and plugin-scoped storage with strict quotas and integrity protection.
 - [ ] Add runtime protocol, capability dispatch, enable/disable, timeout, publisher revocation, and recovery regression tests.
 
@@ -118,3 +119,13 @@
 - [x] Clear plugin-owned storage during uninstall so reinstalling the same plugin ID cannot recover stale private data.
 - [x] Add dependency-free regression tests for persistence, namespace isolation, bounds, tampering, wrong-key detection, capability declaration/payload checks, origin-only navigation data, and uninstall cleanup.
 - [ ] Validate this source batch in CI. The dispatcher is not yet connected to the sandbox runtime; no plugins are enabled.
+
+
+### Plugin-scoped storage and capability handler — 2026-12-23
+
+- [x] Added isolated per-plugin key/value namespaces with strict ID/key validation, atomic writes, 8 KiB per-value, 128-key and 128 KiB per-plugin limits.
+- [x] Added a dedicated Android Keystore HMAC-SHA-256 key for plugin storage record integrity; tampering and missing keys fail closed.
+- [x] Added host dispatch for `storage.plugin.read` and `storage.plugin.write`; unimplemented capabilities return a safe error.
+- [x] Added dependency-free tests for namespace isolation, persistence, JSON validation, quotas, deletion, and tamper detection.
+- [ ] Validate the storage batch in CI. The handler is not yet connected to plugin activation; all plugins remain disabled.
+- [ ] Add a browser navigation snapshot provider and connect the lifecycle store, manager controls, runtime, permission broker, and capability handler behind explicit user approval.

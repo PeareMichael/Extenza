@@ -213,3 +213,15 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Added signed-session tests for the dispatcher and dependency-free persistence, isolation, quota, tamper, key mismatch, origin-only disclosure, and uninstall-cleanup tests. CI script includes the new sources and test class.
 - Lifecycle-state foundation has also landed in commits `832d06d` through `fa868a6`; it provides authenticated identity-bound enabled state but is not yet integrated into manager controls or runtime orchestration.
 - Next: validate this batch in CI, then connect lifecycle state and capability dispatcher to the isolated runtime with explicit enable/disable controls and immediate stop on trust revocation.
+
+
+## Plugin lifecycle and storage foundation — 2026-12-23
+
+- Latest base branch at start of this batch: `0daca854c622b733499f36cc9391f7e73c26e7e8`.
+- CI run `51436041879` completed successfully: dependency-free tests, debug APK assembly, lint, and artifact upload. Artifact ID `17706797236`, size 2,413,182 bytes, archive digest `sha256:1d25e78904c82c6c9e139acbe1c87fd78fb991bf333c8ff9e4e45627356265e8`.
+- A separate HMAC-authenticated lifecycle store is now present. It binds enablement to plugin ID/version, publisher fingerprint, and signed archive hash. It is not yet connected to manager controls or runtime start/stop.
+- Added plugin-scoped key/value storage with strict identifiers, atomic records, 8 KiB value limit, 128-key and 128 KiB namespace quotas, and fail-closed integrity checks.
+- Added a dedicated Android Keystore HMAC-SHA-256 key for plugin storage records. Missing keys and tampered records block reads.
+- Added host capability dispatch for `storage.plugin.read` and `storage.plugin.write`; other capabilities remain unavailable until an explicit safe implementation exists.
+- Added dependency-free tests for plugin namespace isolation, persistence, JSON validation, quotas, deletion and tamper detection.
+- Next: validate this source batch in CI. Then connect authenticated lifecycle state to explicit manager enable/disable/start/stop controls, integrate runtime and permission broker, and provide a safe browser navigation snapshot. Keep plugins disabled until those paths are complete and device-validated.

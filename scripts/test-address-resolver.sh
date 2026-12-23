@@ -19,6 +19,8 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrant.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrantStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrantIntegrity.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginNamespaceStore.java" \
+  "$ROOT_DIR/tools/tests/PluginNamespaceStoreSelfTest.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginGrantStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginLifecycleStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginLifecycleStore.java" \
@@ -44,3 +46,4 @@ java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginGrantStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginNamespaceStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginLifecycleStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginPublisherTrustStoreSelfTest
+java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginNamespaceStoreSelfTest
