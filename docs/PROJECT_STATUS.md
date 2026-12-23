@@ -322,5 +322,6 @@ The dated checklist sections below record earlier intermediate development state
 - [x] Guard plugin storage reads and writes with the session lock and re-check active state.
 - [x] Read back both changed Java files from the feature branch.
 - [ ] CI run 51456950264 (#169) was cancelled before tests/build completed; no acceptance evidence.
-- [ ] CI run 51457035468 (#170) is currently running; it must pass dependency-free tests, Android debug assembly and lint for latest source commit e25d1722b9fbe39ce6a9e06ead86c3a349b47d46.
-- [ ] Physical-device lifecycle, storage and plugin UI acceptance remain outstanding.
+- [x] CI run 51457035468 (#170) passed dependency-free tests, Android debug assembly, lint and artifact upload for latest source commit e25d1722b9fbe39ce6a9e06ead86c3a349b47d46.
+- [x] Debug candidate artifact ext​enza-debug-apk ID 17715781197, 2,455,389 bytes, SHA-256 446c3b028347f207542bf7a7c791bc631a5b897b97861f3bdf6c17d2f00c2969; available for initial device testing, not a production release.
+- [ ] Physical-device browser, lifecycle, storage and plugin UI acceptance remain outstanding.
