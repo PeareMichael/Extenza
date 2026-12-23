@@ -1,5 +1,6 @@
 plugins { id("com.android.application") }
 
+// Production credentials are supplied only by the project owner at release-build time.
 val releaseStoreFile = providers.gradleProperty("EXTENZA_RELEASE_STORE_FILE")
     .orElse(providers.environmentVariable("EXTENZA_RELEASE_STORE_FILE"))
 val releaseStorePassword = providers.gradleProperty("EXTENZA_RELEASE_STORE_PASSWORD")
