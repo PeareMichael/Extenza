@@ -301,10 +301,10 @@ public final class PluginManagerActivity extends Activity {
         form.addView(description);
         form.addView(text("JavaScript entry point (main.js)", 12, ACCENT));
         form.addView(source);
-        CheckBox navigation = check("Read current page origin", true);
+        CheckBox navigation = check("Read current page origin", false);
         CheckBox storageRead = check("Read plugin's private storage", false);
-        CheckBox storageWrite = check("Write plugin's private storage", true);
-        CheckBox toast = check("Show brief status messages", true);
+        CheckBox storageWrite = check("Write plugin's private storage", false);
+        CheckBox toast = check("Show brief status messages", false);
         CheckBox panel = check("Show host-rendered information panels", false);
         form.addView(navigation);
         form.addView(storageRead);
