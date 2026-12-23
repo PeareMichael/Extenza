@@ -62,7 +62,7 @@ public final class PluginPackageRegistry {
   if(m.size()!=11+count||sum!=expanded||!expected.containsKey(entry))throw new IOException("Inventory totals/fields mismatch");
   for(Map.Entry<String,Entry> e:expected.entrySet()){Path f=dir.resolve(e.getKey()).normalize();if(!f.startsWith(dir)||!safeFile(dir,f)||Files.size(f)!=e.getValue().size||!hash(f).equals(e.getValue().hash))throw new IOException("Package payload integrity mismatch");}
   Set<String> actual=new HashSet<>();Files.walkFileTree(dir,new SimpleFileVisitor<Path>(){
-   public FileVisitResult preVisitDirectory(Path p,BasicFileAttributes a)throws IOException{if(a.isSymbolicLink())throw new IOException("Symlink in package");return FileVisitResult.CONTINUE;}
+   public FileVisitResult preVisitDirectory(Path p,BasicFileAttributes a)throws IOException{if(a.isSymbolicLink())throw new IOException("Symlink in package");p.toFile().setWritable(true,true);p.toFile().setExecutable(true,true);return FileVisitResult.CONTINUE;}
    public FileVisitResult visitFile(Path p,BasicFileAttributes a)throws IOException{if(a.isSymbolicLink()||!a.isRegularFile())throw new IOException("Non-regular package file");String rel=dir.relativize(p).toString().replace(File.separatorChar,'/');if(!rel.equals(".extenza-install-record"))actual.add(rel);return FileVisitResult.CONTINUE;}
   });
   if(!actual.equals(expected.keySet()))throw new IOException("Unexpected package files");
