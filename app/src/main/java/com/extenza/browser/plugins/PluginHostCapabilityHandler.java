@@ -1,6 +1,7 @@
 package com.extenza.browser.plugins;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -9,10 +10,19 @@ import java.util.Map;
 public final class PluginHostCapabilityHandler
         implements PluginJavaScriptRuntime.CapabilityHandler {
     private final PluginNamespaceStore storage;
+    private final PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot;
 
     public PluginHostCapabilityHandler(PluginNamespaceStore storage) {
-        if (storage == null) throw new IllegalArgumentException("Plugin storage is required");
+        this(storage, () -> null);
+    }
+
+    public PluginHostCapabilityHandler(PluginNamespaceStore storage,
+            PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot) {
+        if (storage == null || navigationSnapshot == null) {
+            throw new IllegalArgumentException("Plugin storage and navigation snapshot are required");
+        }
         this.storage = storage;
+        this.navigationSnapshot = navigationSnapshot;
     }
 
     @Override
@@ -24,6 +34,11 @@ public final class PluginHostCapabilityHandler
             return;
         }
         try {
+            if ("browser.navigation.read".equals(capabilityId)) {
+                requireKeys(payload);
+                callback.onResult(navigationResult(navigationSnapshot.currentUrl()));
+                return;
+            }
             if ("storage.plugin.read".equals(capabilityId)) {
                 requireKeys(payload, "key");
                 String key = requireString(payload.get("key"));
@@ -45,6 +60,29 @@ public final class PluginHostCapabilityHandler
         } catch (Exception exception) {
             callback.onError("storage-operation-failed");
         }
+    }
+
+    private Map<String, Object> navigationResult(String rawUrl) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        try {
+            URI uri = URI.create(rawUrl == null ? "" : rawUrl);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (host == null || !("http".equalsIgnoreCase(scheme)
+                    || "https".equalsIgnoreCase(scheme))) {
+                result.put("available", Boolean.FALSE);
+                return result;
+            }
+            String origin = scheme.toLowerCase(java.util.Locale.ROOT) + "://"
+                    + host.toLowerCase(java.util.Locale.ROOT);
+            if (uri.getPort() != -1) origin += ":" + uri.getPort();
+            result.put("available", Boolean.TRUE);
+            result.put("origin", origin);
+            result.put("secure", "https".equalsIgnoreCase(scheme));
+        } catch (RuntimeException exception) {
+            result.put("available", Boolean.FALSE);
+        }
+        return result;
     }
 
     private void requireKeys(Map<String, Object> payload, String... keys) throws IOException {

@@ -92,8 +92,11 @@ public final class MainActivity extends Activity {
         pluginsButton.setTextSize(11);
         addressRow.addView(pluginsButton, new LinearLayout.LayoutParams(dp(76), dp(48)));
         root.addView(addressRow);
-        pluginsButton.setOnClickListener(view ->
-                startActivity(new Intent(MainActivity.this, PluginManagerActivity.class)));
+        pluginsButton.setOnClickListener(view -> {
+            Intent managerIntent = new Intent(MainActivity.this, PluginManagerActivity.class);
+            managerIntent.putExtra(PluginManagerActivity.EXTRA_CURRENT_URL, lastUrl);
+            startActivity(managerIntent);
+        });
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);

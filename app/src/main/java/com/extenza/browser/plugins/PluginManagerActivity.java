@@ -18,8 +18,16 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,11 +41,21 @@ public final class PluginManagerActivity extends Activity {
     private static final int SURFACE = Color.rgb(29, 33, 47);
     private static final int ACCENT = Color.rgb(40, 200, 232);
     private static final int WARNING = Color.rgb(235, 174, 73);
+    public static final String EXTRA_CURRENT_URL = "com.extenza.browser.plugins.CURRENT_URL";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "extenza-plugin-manager");
         thread.setDaemon(true);
         return thread;
     });
+    private static final ExecutorService RUNTIME_CALLBACKS = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "extenza-plugin-runtime-callbacks");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final Map<String, PluginJavaScriptRuntime.RuntimeSession> ACTIVE_SESSIONS =
+            new ConcurrentHashMap<>();
+    private static final java.util.Set<String> PENDING_STARTS =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private PluginPackageValidator validator;
     private PluginPublisherTrustStore publisherTrust;
@@ -50,11 +68,14 @@ public final class PluginManagerActivity extends Activity {
     private FilePluginLifecycleStore lifecycleStore;
     private LinearLayout content;
     private TextView status;
+    private volatile String currentUrl;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
+        currentUrl = getIntent() == null ? null
+                : getIntent().getStringExtra(EXTRA_CURRENT_URL);
         try {
             initialiseServices();
             buildUi();
@@ -92,7 +113,7 @@ public final class PluginManagerActivity extends Activity {
 
         TextView heading = text("EXTENZA Plugins", 22, Color.WHITE);
         root.addView(heading);
-        TextView intro = text("Import signed packages, review publisher identity, and manage requested capabilities. Plugins stay disabled until runtime acceptance is complete.",
+        TextView intro = text("Import signed packages, review publisher identity and permissions, then explicitly enable and run plugins.",
                 13, Color.LTGRAY);
         intro.setPadding(0, dp(6), 0, dp(10));
         root.addView(intro);
@@ -155,16 +176,28 @@ public final class PluginManagerActivity extends Activity {
                     showStatus("Publisher verification is no longer valid", true);
                 }
             });
+            Button run = smallButton(isRuntimeActive(item) ? "Stop"
+                    : (item.isEnabled() ? "Start" : "Enable & run"));
+            run.setEnabled(item.isPublisherVerified());
+            run.setOnClickListener(view -> {
+                if (isRuntimeActive(item)) stopPlugin(item);
+                else startPlugin(item);
+            });
+            actions.addView(permissions, new LinearLayout.LayoutParams(0, dp(42), 1));
+            actions.addView(run, new LinearLayout.LayoutParams(0, dp(42), 1));
+            panel.addView(actions);
+
+            LinearLayout management = new LinearLayout(this);
+            management.setOrientation(LinearLayout.HORIZONTAL);
             Button remove = smallButton("Remove");
             remove.setOnClickListener(view -> confirmRemoval(item.getId()));
-            actions.addView(permissions, new LinearLayout.LayoutParams(0, dp(42), 1));
-            actions.addView(remove, new LinearLayout.LayoutParams(0, dp(42), 1));
+            management.addView(remove, new LinearLayout.LayoutParams(0, dp(40), 1));
             if (item.isPublisherVerified()) {
                 Button revoke = smallButton("Revoke key");
                 revoke.setOnClickListener(view -> confirmPublisherRevocation(item));
-                actions.addView(revoke, new LinearLayout.LayoutParams(0, dp(42), 1));
+                management.addView(revoke, new LinearLayout.LayoutParams(0, dp(40), 1));
             }
-            panel.addView(actions);
+            panel.addView(management);
             content.addView(panel);
         }
         for (String issue : result.getIssues()) {
@@ -391,6 +424,167 @@ public final class PluginManagerActivity extends Activity {
         }
     }
 
+    private String runtimeKey(PluginPackageRegistry.InstalledPackage item) {
+        return item.getId() + "|" + item.getVersion();
+    }
+
+    private boolean isRuntimeActive(PluginPackageRegistry.InstalledPackage item) {
+        String key = runtimeKey(item);
+        PluginJavaScriptRuntime.RuntimeSession runtime = ACTIVE_SESSIONS.get(key);
+        if (runtime == null) return false;
+        if (runtime.isClosed()) {
+            ACTIVE_SESSIONS.remove(key, runtime);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean hasAllCapabilitiesGranted(PluginPackageValidator.Result validated)
+            throws IOException {
+        long now = System.currentTimeMillis();
+        for (PluginPackageValidator.CapabilityRequest request : validated.getCapabilities()) {
+            PluginGrant grant = grantStore.find(validated.getPluginId(), validated.getVersion(),
+                    request.getId(), request.getVersion());
+            if (grant == null || grant.getDecision() != PluginGrant.Decision.GRANTED
+                    || grant.getGrantPolicyVersion() != PluginPermissionBroker.CURRENT_GRANT_POLICY_VERSION
+                    || (grant.getExpiresAtEpochMillis() != 0
+                    && now >= grant.getExpiresAtEpochMillis())) return false;
+        }
+        return true;
+    }
+
+    private void startPlugin(PluginPackageRegistry.InstalledPackage item) {
+        if (!item.isPublisherVerified()) {
+            showStatus("A currently trusted publisher signature is required", true);
+            return;
+        }
+        final PluginPackageValidator.Result validated = item.getValidatedPackage();
+        try {
+            if (!hasAllCapabilitiesGranted(validated)) {
+                showPermissions(validated);
+                showStatus("Review and grant every requested capability before running", false);
+                return;
+            }
+        } catch (IOException exception) {
+            showStatus("Permission state unavailable: " + safeMessage(exception), true);
+            return;
+        }
+        String key = runtimeKey(item);
+        if (isRuntimeActive(item) || !PENDING_STARTS.add(key)) return;
+        for (Map.Entry<String, PluginJavaScriptRuntime.RuntimeSession> active
+                : ACTIVE_SESSIONS.entrySet()) {
+            if (!active.getValue().isClosed() && !active.getKey().equals(key)) {
+                PENDING_STARTS.remove(key);
+                showStatus("Only one plugin runtime can run at a time. Stop the other plugin first.", true);
+                return;
+            }
+        }
+        showStatus("Starting isolated plugin runtime…", false);
+        IO.execute(() -> {
+            try {
+                String source = readSignedEntry(item);
+                PluginSession session = new PluginSession(validated, signatureVerifier, true);
+                if (!session.matchesSignedEntry(source)) {
+                    throw new SecurityException("Installed entry does not match signed package");
+                }
+                lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                        item.getPublisherFingerprint(), item.getArchiveSha256(),
+                        true, System.currentTimeMillis());
+                PluginPermissionBroker broker = new PluginPermissionBroker(
+                        capabilityRegistry, grantStore);
+                final String urlSnapshot = currentUrl;
+                PluginHostCapabilityHandler handler = new PluginHostCapabilityHandler(
+                        namespaceStore, () -> urlSnapshot);
+                PluginJavaScriptRuntime.start(getApplicationContext(), session, broker,
+                        source, RUNTIME_CALLBACKS, handler)
+                        .whenComplete((runtime, failure) -> {
+                            PENDING_STARTS.remove(key);
+                            if (failure != null) {
+                                try {
+                                    lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                                            item.getPublisherFingerprint(), item.getArchiveSha256(),
+                                            false, System.currentTimeMillis());
+                                } catch (IOException ignored) { }
+                                runOnUiThread(() -> {
+                                    showStatus("Plugin runtime failed: " + safeMessage(
+                                            failure instanceof Exception ? (Exception) failure
+                                                    : new Exception(failure)), true);
+                                    refresh();
+                                });
+                                return;
+                            }
+                            ACTIVE_SESSIONS.put(key, runtime);
+                            runOnUiThread(() -> {
+                                showStatus("Plugin running: " + item.getName(), false);
+                                refresh();
+                            });
+                        });
+            } catch (Exception exception) {
+                PENDING_STARTS.remove(key);
+                try {
+                    lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                            item.getPublisherFingerprint(), item.getArchiveSha256(),
+                            false, System.currentTimeMillis());
+                } catch (IOException ignored) { }
+                runOnUiThread(() -> showStatus("Plugin start blocked: "
+                        + safeMessage(exception), true));
+            }
+        });
+    }
+
+    private String readSignedEntry(PluginPackageRegistry.InstalledPackage item) throws IOException {
+        Path base = item.getDirectory().getCanonicalFile().toPath();
+        Path entry = base.resolve(item.getEntryPath()).normalize();
+        if (!entry.startsWith(base) || Files.isSymbolicLink(entry)
+                || !Files.isRegularFile(entry)) {
+            throw new IOException("Signed plugin entry path is unsafe");
+        }
+        long size = Files.size(entry);
+        if (size < 1 || size > 512L * 1024L) {
+            throw new IOException("Signed plugin entry exceeds runtime limit");
+        }
+        byte[] bytes = Files.readAllBytes(entry);
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException exception) {
+            throw new IOException("Signed plugin entry is not valid UTF-8", exception);
+        }
+    }
+
+    private void stopPlugin(PluginPackageRegistry.InstalledPackage item) {
+        String key = runtimeKey(item);
+        PluginJavaScriptRuntime.RuntimeSession runtime = ACTIVE_SESSIONS.remove(key);
+        if (runtime != null) runtime.close();
+        IO.execute(() -> {
+            try {
+                lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                        item.getPublisherFingerprint(), item.getArchiveSha256(),
+                        false, System.currentTimeMillis());
+                runOnUiThread(() -> {
+                    showStatus("Plugin stopped and disabled: " + item.getName(), false);
+                    refresh();
+                });
+            } catch (Exception exception) {
+                runOnUiThread(() -> showStatus("Could not persist plugin disable: "
+                        + safeMessage(exception), true));
+            }
+        });
+    }
+
+    private void stopRuntimeForPlugin(String pluginId) {
+        String prefix = pluginId + "|";
+        for (Map.Entry<String, PluginJavaScriptRuntime.RuntimeSession> entry
+                : ACTIVE_SESSIONS.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) {
+                PluginJavaScriptRuntime.RuntimeSession runtime = ACTIVE_SESSIONS.remove(entry.getKey());
+                if (runtime != null) runtime.close();
+            }
+        }
+    }
+
     private void confirmPublisherRevocation(PluginPackageRegistry.InstalledPackage item) {
         PluginPackageValidator.Result validated = item.getValidatedPackage();
         new AlertDialog.Builder(this)
@@ -400,6 +594,8 @@ public final class PluginManagerActivity extends Activity {
                         + ". All packages signed by this key will fail trusted recovery and cannot start.")
                 .setPositiveButton("Revoke key", (dialog, which) -> IO.execute(() -> {
                     try {
+                        stopRuntimeForPlugin(item.getId());
+                        lifecycleStore.removeAllForPlugin(item.getId());
                         publisherTrust.revoke(validated.getPublisherId(),
                                 validated.getPublisherKeyFingerprint(), System.currentTimeMillis());
                         runOnUiThread(() -> {
@@ -421,6 +617,8 @@ public final class PluginManagerActivity extends Activity {
                 .setMessage("Remove " + id + " and its installed files? This cannot be undone.")
                 .setPositiveButton("Remove", (dialog, which) -> IO.execute(() -> {
                     try {
+                        stopRuntimeForPlugin(id);
+                        lifecycleStore.removeAllForPlugin(id);
                         // Remove grants first so reinstalling the same ID/version cannot resurrect consent.
                         grantStore.revokeAllForPlugin(id);
                         namespaceStore.clearPlugin(id);

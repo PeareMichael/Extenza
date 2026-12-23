@@ -372,6 +372,8 @@ public final class PluginJavaScriptRuntime {
             } catch (RuntimeException ignored) { }
         }
 
+        public boolean isClosed() { return closed.get(); }
+
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
             if (expiry != null) expiry.cancel(false);
