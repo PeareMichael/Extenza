@@ -201,20 +201,6 @@ public final class PluginPackageSignatureSelfTest {
                 }
             }
         }
-        @Override public void disableAllForPublisher(String fingerprint, long changedAt) {
-            for (Map.Entry<String, LifecycleRecord> entry
-                    : new java.util.ArrayList<>(records.entrySet())) {
-                LifecycleRecord record = entry.getValue();
-                if (record.getPublisherFingerprint().equals(fingerprint) && record.isEnabled()) {
-                    if (changedAt < record.getChangedAtEpochMillis()) {
-                        throw new IllegalArgumentException("Lifecycle timestamp moved backwards");
-                    }
-                    records.put(entry.getKey(), new LifecycleRecord(record.getPluginId(),
-                            record.getPluginVersion(), record.getPublisherFingerprint(),
-                            record.getArchiveSha256(), false, changedAt));
-                }
-            }
-        }
     }
 
     private static void equal(Object expected,Object actual,String label){
