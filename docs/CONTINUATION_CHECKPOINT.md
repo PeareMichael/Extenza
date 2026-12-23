@@ -356,3 +356,16 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Read-back verified the guide at blob `f96c7477f72570fa74546d4e48cbcc1136b8f382` on `feature/github-link-plugin-install`.
 - Latest PR #1 head at this checkpoint: `8940a4a393134e48c8459994d9d8160f9a44aa7d`. PR remains open/draft/unmerged; `main` unchanged.
 - Remaining release blocker is a private delivery route for the personal APK: the repository is public, so do not upload the user's APK or signing material as an Actions artifact. Obtain explicit approval before changing repository visibility or use another private delivery mechanism.
+
+
+## Personal APK build pipeline prepared — 2026-12-23
+
+- User explicitly confirmed the repository may remain public and accepted proceeding with a publicly accessible GitHub Actions artifact for the personal-use APK. The repository visibility remains public; no visibility change was made.
+- Added shared HTTP(S) URL-policy validation before downloads are passed to Android DownloadManager in `MainActivity.enqueueDownload` (blob `30983bc475669074955c0c5e76acb3f51b4cc95f`).
+- Updated the release signing guard messages to personal-use APK terminology (blob `2132794948a697213f63ceda3bcac2ac3e78c8e4`).
+- Updated `.github/workflows/android-build.yml` to generate a random temporary JKS key on the runner, build the signed release APK, verify it with `apksigner`, calculate SHA-256, and upload `extenza-personal-use-apk` as a seven-day Actions artifact. The ephemeral key/passwords are masked and are not uploaded or committed. Because the key is not retained, a future APK update signed with a different key may require uninstall/reinstall.
+- Workflow read-back verified at blob `4d0c5b6419eca27e827b762e46bb62d4572db7fd`; shell line continuations and output formatting were corrected and read back.
+- Final pipeline validation is running as Actions run #188 (`51461578776`) on feature head `b141abe806a60ab5203e30205e31bd7c3bb6fd83`. Do not claim success or deliver the APK until the run completes successfully, the signed APK artifact exists, and signature/integrity evidence is read back.
+- Repository remains public by user's explicit choice. Anyone with repository read access may access public workflow artifacts. No APK artifact is available yet.
+- PR #1 remains open, draft, unmerged; `main` remains unchanged. Admin Diagnostics and final plugin integration checks remain deferred until after APK delivery.
+- Exact next action: monitor run #188; inspect failed step logs if it fails and fix the pipeline, or download the release artifact and independently verify APK bytes/signature and SHA-256 if it succeeds. Then deliver the APK download link.
