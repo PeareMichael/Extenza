@@ -67,7 +67,7 @@ public final class FilePluginGrantStore implements PluginGrantStore {
         storePath = directory.resolve(STORE_NAME);
         lockPath = directory.resolve(LOCK_NAME);
         this.capabilityRegistry = capabilityRegistry;
-        restrictPermissions(canonicalDirectory);
+        restrictDirectoryPermissions(canonicalDirectory);
     }
 
     @Override
@@ -332,6 +332,16 @@ public final class FilePluginGrantStore implements PluginGrantStore {
 
     private String quote(String value) {
         return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    private void restrictDirectoryPermissions(File file) throws IOException {
+        file.setReadable(false, false);
+        file.setWritable(false, false);
+        file.setExecutable(false, false);
+        if (!file.setReadable(true, true) || !file.setWritable(true, true)
+                || !file.setExecutable(true, true)) {
+            throw new IOException("Cannot restrict grant store directory permissions");
+        }
     }
 
     private void restrictPermissions(File file) throws IOException {
