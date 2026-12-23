@@ -1,0 +1,255 @@
+package com.extenza.browser.plugins;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Immutable app-private package store. Installation is atomic and never
+ * enables or executes a plugin. Replacement/updates are intentionally disabled
+ * until publisher signatures, rollback and update-consent policy are complete.
+ */
+public final class PluginPackageStore {
+    private static final Object LOCK = new Object();
+    private static final AtomicLong IDS = new AtomicLong();
+    private static final int BUFFER = 8192;
+    private final File root;
+    private final PluginPackageValidator validator;
+
+    public PluginPackageStore(File privateRoot, PluginPackageValidator validator)
+            throws IOException {
+        if (privateRoot == null || validator == null) {
+            throw new IllegalArgumentException("Private root and validator are required");
+        }
+        if (!privateRoot.exists() && !privateRoot.mkdirs()) {
+            throw new IOException("Could not create plugin storage");
+        }
+        if (!privateRoot.isDirectory() || Files.isSymbolicLink(privateRoot.toPath())) {
+            throw new IOException("Plugin storage root must be a real private directory");
+        }
+        this.root = privateRoot.getCanonicalFile();
+        this.validator = validator;
+    }
+
+    public InstalledPlugin install(File source) throws IOException,
+            PluginPackageValidator.ValidationException {
+        if (source == null || !source.isFile() || Files.isSymbolicLink(source.toPath())) {
+            throw new IOException("A regular package archive is required");
+        }
+        synchronized (LOCK) {
+            File archive = new File(root, ".incoming-" + IDS.incrementAndGet());
+            File staging = null;
+            try {
+                copyBounded(source, archive, PluginPackageValidator.MAX_ARCHIVE_BYTES);
+                final PluginPackageValidator.Result result;
+                try (InputStream input = new BufferedInputStream(new FileInputStream(archive))) {
+                    result = validator.validate(input);
+                }
+
+                File pluginRoot = new File(root, result.getPluginId());
+                if (pluginRoot.exists()) {
+                    throw new IOException("Plugin ID is already installed; replacement is disabled");
+                }
+                staging = new File(root, ".staging-" + IDS.incrementAndGet());
+                if (!staging.mkdir()) throw new IOException("Could not create staging directory");
+
+                extractVerified(archive, staging, result);
+                writeRecord(staging, result);
+
+                File destination = new File(pluginRoot, result.getVersion());
+                if (!pluginRoot.mkdir()) throw new IOException("Could not create plugin registry directory");
+                try {
+                    Files.move(staging.toPath(), destination.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE);
+                    staging = null;
+                } catch (AtomicMoveNotSupportedException exception) {
+                    deleteTree(pluginRoot);
+                    throw new IOException("Atomic installation unavailable; package not installed", exception);
+                } catch (IOException exception) {
+                    deleteTree(pluginRoot);
+                    throw exception;
+                }
+                lockDown(destination);
+                return new InstalledPlugin(result, destination);
+            } finally {
+                if (staging != null) deleteTree(staging);
+                if (archive.exists() && !archive.delete()) archive.deleteOnExit();
+            }
+        }
+    }
+
+    private void copyBounded(File source, File target, long maximum) throws IOException {
+        long count = 0;
+        byte[] buffer = new byte[BUFFER];
+        try (InputStream in = new BufferedInputStream(new FileInputStream(source));
+             FileOutputStream raw = new FileOutputStream(target, false);
+             BufferedOutputStream out = new BufferedOutputStream(raw)) {
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                count += read;
+                if (count > maximum) throw new IOException("Compressed package exceeds size limit");
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            raw.getFD().sync();
+        } catch (IOException exception) {
+            target.delete();
+            throw exception;
+        }
+        if (count == 0) throw new IOException("Package archive is empty");
+    }
+
+    private void extractVerified(File archive, File staging,
+                                 PluginPackageValidator.Result result) throws IOException {
+        Map<String, PluginPackageValidator.FileRecord> expected = new HashMap<>();
+        for (PluginPackageValidator.FileRecord file : result.getFiles()) {
+            expected.put(file.getPath(), file);
+        }
+        Map<String, Boolean> done = new HashMap<>();
+        byte[] buffer = new byte[BUFFER];
+        String stagingPath = staging.getCanonicalPath() + File.separator;
+
+        try (ZipInputStream zip = new ZipInputStream(
+                new BufferedInputStream(new FileInputStream(archive)))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (entry.isDirectory()) throw new IOException("Directory entries are not supported");
+                if ("manifest.json".equals(entry.getName())) {
+                    drain(zip, buffer);
+                    zip.closeEntry();
+                    continue;
+                }
+                PluginPackageValidator.FileRecord record = expected.get(entry.getName());
+                if (record == null || done.containsKey(entry.getName())) {
+                    throw new IOException("Package changed after validation");
+                }
+                File output = new File(staging, entry.getName());
+                if (!output.getCanonicalPath().startsWith(stagingPath)) {
+                    throw new IOException("Package path escaped staging directory");
+                }
+                File parent = output.getParentFile();
+                if (!parent.exists() && !parent.mkdirs()) {
+                    throw new IOException("Could not create package directory");
+                }
+                if (Files.isSymbolicLink(parent.toPath())
+                        || !parent.getCanonicalPath().startsWith(stagingPath)) {
+                    throw new IOException("Unsafe package directory");
+                }
+
+                MessageDigest digest = sha256();
+                long size = 0;
+                try (FileOutputStream raw = new FileOutputStream(output, false);
+                     BufferedOutputStream out = new BufferedOutputStream(raw)) {
+                    int read;
+                    while ((read = zip.read(buffer)) != -1) {
+                        size += read;
+                        if (size > PluginPackageValidator.MAX_FILE_BYTES) {
+                            throw new IOException("Expanded file exceeds size limit");
+                        }
+                        digest.update(buffer, 0, read);
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    raw.getFD().sync();
+                }
+                if (size != record.getSize()
+                        || !hex(digest.digest()).equals(record.getSha256())) {
+                    throw new IOException("Extracted file failed integrity verification");
+                }
+                done.put(entry.getName(), Boolean.TRUE);
+                zip.closeEntry();
+            }
+        }
+        if (done.size() != expected.size()
+                || !new File(staging, result.getEntryPath()).isFile()) {
+            throw new IOException("Installed package inventory is incomplete");
+        }
+    }
+
+    private void writeRecord(File staging, PluginPackageValidator.Result result)
+            throws IOException {
+        String record = "format=1\n"
+                + "id=" + result.getPluginId() + "\n"
+                + "version=" + result.getVersion() + "\n"
+                + "publisherId=" + result.getPublisherId() + "\n"
+                + "publisherVerified=false\n"
+                + "enabled=false\n";
+        File file = new File(staging, ".extenza-install-record");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(record.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+    }
+
+    private void drain(InputStream input, byte[] buffer) throws IOException {
+        while (input.read(buffer) != -1) { /* already validated from staged archive */ }
+    }
+
+    private MessageDigest sha256() throws IOException {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IOException("SHA-256 unavailable", exception);
+        }
+    }
+
+    private String hex(byte[] bytes) { return toHex(bytes); }
+    private static String toHex(byte[] bytes) {
+        StringBuilder value = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            value.append(Character.forDigit((b >>> 4) & 15, 16));
+            value.append(Character.forDigit(b & 15, 16));
+        }
+        return value.toString();
+    }
+
+    private void lockDown(File file) {
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) lockDown(child);
+        file.setWritable(false, true);
+        file.setReadable(true, true);
+        if (file.isDirectory()) file.setExecutable(true, true);
+    }
+
+    private void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        file.setWritable(true, true);
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteTree(child);
+        file.delete();
+    }
+
+    public static final class InstalledPlugin {
+        private final PluginPackageValidator.Result result;
+        private final File directory;
+        InstalledPlugin(PluginPackageValidator.Result result, File directory) {
+            this.result = result;
+            this.directory = directory;
+        }
+        public String getId() { return result.getPluginId(); }
+        public String getVersion() { return result.getVersion(); }
+        public String getName() { return result.getName(); }
+        public String getPublisherId() { return result.getPublisherId(); }
+        public String getPublisherName() { return result.getPublisherName(); }
+        public int getFileCount() { return result.getFileCount(); }
+        public long getExpandedBytes() { return result.getExpandedBytes(); }
+        public File getDirectory() { return directory; }
+        public boolean isEnabled() { return false; }
+        public boolean isPublisherVerified() { return false; }
+    }
+}
