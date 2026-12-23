@@ -1,0 +1,480 @@
+package com.extenza.browser.plugins;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Native package import, publisher trust review, permission management and
+ * removal UI. Plugin execution remains deliberately unavailable here.
+ */
+public final class PluginManagerActivity extends Activity {
+    private static final int REQUEST_PACKAGE = 7104;
+    private static final int BACKGROUND = Color.rgb(16, 18, 27);
+    private static final int SURFACE = Color.rgb(29, 33, 47);
+    private static final int ACCENT = Color.rgb(40, 200, 232);
+    private static final int WARNING = Color.rgb(235, 174, 73);
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "extenza-plugin-manager");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private PluginPackageValidator validator;
+    private PluginPublisherTrustStore publisherTrust;
+    private PluginPackageSignatureVerifier signatureVerifier;
+    private PluginPackageStore packageStore;
+    private PluginPackageRegistry packageRegistry;
+    private PluginCapabilityRegistry capabilityRegistry;
+    private FilePluginGrantStore grantStore;
+    private LinearLayout content;
+    private TextView status;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(BACKGROUND);
+        getWindow().setNavigationBarColor(BACKGROUND);
+        try {
+            initialiseServices();
+            buildUi();
+            refresh();
+        } catch (Exception exception) {
+            buildUi();
+            showStatus("Plugin services unavailable: " + safeMessage(exception), true);
+        }
+    }
+
+    private void initialiseServices() throws IOException {
+        validator = new PluginPackageValidator();
+        capabilityRegistry = new PluginCapabilityRegistry();
+        publisherTrust = PluginPublisherTrustStores.create(getApplicationContext());
+        signatureVerifier = new PluginPackageSignatureVerifier(publisherTrust);
+        File packageRoot = new File(getFilesDir(), "plugins");
+        packageStore = new PluginPackageStore(packageRoot, validator);
+        packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier);
+        grantStore = new FilePluginGrantStore(new File(getFilesDir(), "plugin-grants"),
+                capabilityRegistry, new AndroidKeystorePluginGrantIntegrity());
+    }
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BACKGROUND);
+        root.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        TextView heading = text("EXTENZA Plugins", 22, Color.WHITE);
+        root.addView(heading);
+        TextView intro = text("Import signed packages, review publisher identity, and manage requested capabilities. Plugins stay disabled until runtime acceptance is complete.",
+                13, Color.LTGRAY);
+        intro.setPadding(0, dp(6), 0, dp(10));
+        root.addView(intro);
+
+        Button importButton = button("Import signed plugin");
+        root.addView(importButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+        importButton.setOnClickListener(view -> choosePackage());
+
+        status = text("Loading plugin registry…", 12, ACCENT);
+        status.setPadding(0, dp(10), 0, dp(8));
+        root.addView(status);
+
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+
+        Button close = button("Back to browser");
+        root.addView(close, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        close.setOnClickListener(view -> finish());
+        setContentView(root);
+    }
+
+    private void refresh() {
+        if (packageRegistry == null) return;
+        showStatus("Checking installed packages…", false);
+        IO.execute(() -> {
+            try {
+                PluginPackageRegistry.ScanResult result = packageRegistry.scan();
+                runOnUiThread(() -> render(result));
+            } catch (Exception exception) {
+                runOnUiThread(() -> showStatus(
+                        "Could not read plugin registry: " + safeMessage(exception), true));
+            }
+        });
+    }
+
+    private void render(PluginPackageRegistry.ScanResult result) {
+        content.removeAllViews();
+        for (PluginPackageRegistry.InstalledPackage item : result.getInstalled()) {
+            LinearLayout panel = panel();
+            String trust = item.isPublisherVerified()
+                    ? "Publisher signature verified" : "Unverified · quarantined";
+            TextView details = text(item.getName() + "  " + item.getVersion()
+                    + "\n" + item.getPublisherName() + " · " + item.getPublisherId()
+                    + "\n" + trust + " · Disabled", 14, Color.WHITE);
+            panel.addView(details);
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            Button permissions = smallButton("Permissions");
+            permissions.setEnabled(item.isPublisherVerified());
+            permissions.setOnClickListener(view -> {
+                try { showPermissions(item.getValidatedPackage()); }
+                catch (RuntimeException exception) {
+                    showStatus("Publisher verification is no longer valid", true);
+                }
+            });
+            Button remove = smallButton("Remove");
+            remove.setOnClickListener(view -> confirmRemoval(item.getId()));
+            actions.addView(permissions, new LinearLayout.LayoutParams(0, dp(42), 1));
+            actions.addView(remove, new LinearLayout.LayoutParams(0, dp(42), 1));
+            if (item.isPublisherVerified()) {
+                Button revoke = smallButton("Revoke key");
+                revoke.setOnClickListener(view -> confirmPublisherRevocation(item));
+                actions.addView(revoke, new LinearLayout.LayoutParams(0, dp(42), 1));
+            }
+            panel.addView(actions);
+            content.addView(panel);
+        }
+        for (String issue : result.getIssues()) {
+            LinearLayout panel = panel();
+            panel.addView(text("Quarantined: " + issue, 13, WARNING));
+            String id = issue.contains(":") ? issue.substring(0, issue.indexOf(':')) : "";
+            if (!id.isEmpty()) {
+                Button remove = smallButton("Remove quarantined package");
+                remove.setOnClickListener(view -> confirmRemoval(id));
+                panel.addView(remove);
+            }
+            content.addView(panel);
+        }
+        if (result.getInstalled().isEmpty() && result.getIssues().isEmpty()) {
+            content.addView(text("No plugins installed.", 14, Color.LTGRAY));
+        }
+        showStatus(result.getInstalled().size() + " installed · "
+                + result.getIssues().size() + " registry issue(s)", false);
+    }
+
+    private void choosePackage() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQUEST_PACKAGE);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PACKAGE || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        showStatus("Validating signed package…", false);
+        IO.execute(() -> inspectPackage(uri));
+    }
+
+    private void inspectPackage(Uri uri) {
+        File archive = null;
+        try {
+            archive = copyToPrivateCache(uri);
+            final PluginPackageValidator.Result validated;
+            try (InputStream input = new java.io.FileInputStream(archive)) {
+                validated = validator.validate(input);
+            }
+            if (!validated.hasSignature()) {
+                throw new IOException("Unsigned packages cannot be trusted or executed");
+            }
+            PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
+            if (verification.isVerified()) {
+                installVerified(archive, validated);
+            } else if (verification.getStatus() == PluginPackageSignatureVerifier.Status.UNKNOWN_KEY) {
+                File pendingArchive = archive;
+                runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
+                archive = null;
+            } else {
+                throw new IOException("Publisher signature rejected: " + verification.getStatus());
+            }
+        } catch (Exception exception) {
+            File failed = archive;
+            if (failed != null) failed.delete();
+            runOnUiThread(() -> showStatus("Import blocked: " + safeMessage(exception), true));
+        }
+    }
+
+    private File copyToPrivateCache(Uri uri) throws IOException {
+        File target = File.createTempFile("extenza-plugin-import-", ".zip", getCacheDir());
+        long total = 0;
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             FileOutputStream output = new FileOutputStream(target)) {
+            if (input == null) throw new IOException("Selected file cannot be opened");
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
+                    throw new IOException("Package exceeds the 20 MiB compressed limit");
+                }
+                output.write(buffer, 0, read);
+            }
+            output.flush();
+            output.getFD().sync();
+        } catch (IOException exception) {
+            target.delete();
+            throw exception;
+        }
+        if (total == 0) {
+            target.delete();
+            throw new IOException("Selected package is empty");
+        }
+        return target;
+    }
+
+    private void showPublisherFingerprintReview(File archive,
+                                                  PluginPackageValidator.Result validated) {
+        LinearLayout review = new LinearLayout(this);
+        review.setOrientation(LinearLayout.VERTICAL);
+        review.setPadding(dp(8), dp(4), dp(8), dp(4));
+        review.addView(text("Package: " + validated.getName() + " " + validated.getVersion(),
+                14, Color.WHITE));
+        review.addView(text("Publisher: " + validated.getPublisherName()
+                + " (" + validated.getPublisherId() + ")", 13, Color.LTGRAY));
+        review.addView(text("SHA-256 public-key fingerprint", 12, ACCENT));
+        TextView fingerprint = text(validated.getPublisherKeyFingerprint(), 13, Color.WHITE);
+        fingerprint.setTextIsSelectable(true);
+        review.addView(fingerprint);
+        review.addView(text("Only trust this key if the full fingerprint matches a value published independently by the publisher. EXTENZA cannot verify real-world identity. Trusting it allows this key to sign packages for this publisher.",
+                13, WARNING));
+        new AlertDialog.Builder(this)
+                .setTitle("Review publisher identity")
+                .setView(review)
+                .setPositiveButton("Trust key & install", (dialog, which) ->
+                        IO.execute(() -> enrollAndInstall(archive, validated)))
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    archive.delete();
+                    showStatus("Publisher was not trusted; package not installed", false);
+                })
+                .setOnCancelListener(dialog -> archive.delete())
+                .show();
+    }
+
+    private void enrollAndInstall(File archive, PluginPackageValidator.Result validated) {
+        try {
+            publisherTrust.enroll(validated.getPublisherId(), validated.getPublisherPublicKey(),
+                    validated.getPublisherKeyFingerprint(), System.currentTimeMillis());
+            PluginPackageSignatureVerifier.Result result = signatureVerifier.verify(validated);
+            if (!result.isVerified()) throw new IOException("Publisher key enrollment did not verify");
+            installVerified(archive, validated);
+        } catch (Exception exception) {
+            archive.delete();
+            runOnUiThread(() -> showStatus("Publisher trust was not saved: "
+                    + safeMessage(exception), true));
+        }
+    }
+
+    private void installVerified(File archive, PluginPackageValidator.Result validated) {
+        try {
+            PluginPackageStore.InstalledPlugin installed = packageStore.installTrusted(
+                    archive, signatureVerifier);
+            archive.delete();
+            runOnUiThread(() -> {
+                showStatus("Installed " + installed.getName() + " · still disabled", false);
+                refresh();
+                showPermissions(validated);
+            });
+        } catch (Exception exception) {
+            archive.delete();
+            runOnUiThread(() -> showStatus("Install failed: " + safeMessage(exception), true));
+        }
+    }
+
+    private void showPermissions(PluginPackageValidator.Result validated) {
+        if (validated == null || !signatureVerifier.verify(validated).isVerified()) {
+            showStatus("Publisher trust is not current; permissions cannot be changed", true);
+            return;
+        }
+        List<PluginPackageValidator.CapabilityRequest> requests = validated.getCapabilities();
+        if (requests.isEmpty()) {
+            showStatus("This plugin requests no capabilities. It remains disabled.", false);
+            return;
+        }
+        IO.execute(() -> {
+            boolean[] checked = new boolean[requests.size()];
+            String[] labels = new String[requests.size()];
+            try {
+                for (int index = 0; index < requests.size(); index++) {
+                    PluginPackageValidator.CapabilityRequest request = requests.get(index);
+                    PluginCapabilityRegistry.Definition definition =
+                            capabilityRegistry.find(request.getId());
+                    if (definition == null) throw new IOException("Unknown capability in validated package");
+                    PluginGrant existing = grantStore.find(validated.getPluginId(),
+                            validated.getVersion(), request.getId(), request.getVersion());
+                    checked[index] = existing != null
+                            && existing.getDecision() == PluginGrant.Decision.GRANTED;
+                    labels[index] = request.getId() + " v" + request.getVersion()
+                            + "\n" + definition.getPurpose()
+                            + " · " + definition.getRisk().name()
+                            + "\nPublisher reason: " + request.getReason();
+                }
+                runOnUiThread(() -> showPermissionChoices(validated, requests, labels, checked));
+            } catch (Exception exception) {
+                runOnUiThread(() -> showStatus("Could not read permission grants: "
+                        + safeMessage(exception), true));
+            }
+        });
+    }
+
+    private void showPermissionChoices(PluginPackageValidator.Result validated,
+            List<PluginPackageValidator.CapabilityRequest> requests,
+            String[] labels, boolean[] checked) {
+        new AlertDialog.Builder(this)
+                .setTitle("Review plugin capabilities")
+                .setMultiChoiceItems(labels, checked,
+                        (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Save decisions", (dialog, which) ->
+                        IO.execute(() -> savePermissions(validated, requests, checked)))
+                .setNegativeButton("Cancel", (dialog, which) ->
+                        showStatus("No permission changes made. Plugin remains disabled.", false))
+                .show();
+    }
+
+    private void savePermissions(PluginPackageValidator.Result validated,
+            List<PluginPackageValidator.CapabilityRequest> requests, boolean[] checked) {
+        try {
+            if (!signatureVerifier.verify(validated).isVerified()) {
+                throw new IOException("Publisher trust changed; permission update blocked");
+            }
+            long now = System.currentTimeMillis();
+            for (int index = 0; index < requests.size(); index++) {
+                PluginPackageValidator.CapabilityRequest request = requests.get(index);
+                PluginCapabilityRegistry.Definition definition =
+                        capabilityRegistry.find(request.getId());
+                PluginGrant grant = new PluginGrant(validated.getPluginId(),
+                        validated.getVersion(), request.getId(), request.getVersion(),
+                        definition.getScope(), checked[index]
+                                ? PluginGrant.Decision.GRANTED : PluginGrant.Decision.DENIED,
+                        now, 0, PluginPermissionBroker.CURRENT_GRANT_POLICY_VERSION);
+                grantStore.save(grant);
+            }
+            runOnUiThread(() -> showStatus("Permission decisions saved. Plugin remains disabled.", false));
+        } catch (Exception exception) {
+            runOnUiThread(() -> showStatus("Permission update failed: "
+                    + safeMessage(exception), true));
+        }
+    }
+
+    private void confirmPublisherRevocation(PluginPackageRegistry.InstalledPackage item) {
+        PluginPackageValidator.Result validated = item.getValidatedPackage();
+        new AlertDialog.Builder(this)
+                .setTitle("Revoke publisher key?")
+                .setMessage("This revokes " + validated.getPublisherKeyFingerprint()
+                        + " for publisher " + validated.getPublisherId()
+                        + ". All packages signed by this key will fail trusted recovery and cannot start.")
+                .setPositiveButton("Revoke key", (dialog, which) -> IO.execute(() -> {
+                    try {
+                        publisherTrust.revoke(validated.getPublisherId(),
+                                validated.getPublisherKeyFingerprint(), System.currentTimeMillis());
+                        runOnUiThread(() -> {
+                            showStatus("Publisher key revoked. Signed packages are quarantined.", true);
+                            refresh();
+                        });
+                    } catch (Exception exception) {
+                        runOnUiThread(() -> showStatus("Key revocation failed: "
+                                + safeMessage(exception), true));
+                    }
+                }))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmRemoval(String id) {
+        new AlertDialog.Builder(this)
+                .setTitle("Remove plugin?")
+                .setMessage("Remove " + id + " and its installed files? This cannot be undone.")
+                .setPositiveButton("Remove", (dialog, which) -> IO.execute(() -> {
+                    try {
+                        packageRegistry.uninstall(id);
+                        runOnUiThread(() -> {
+                            showStatus("Plugin removed: " + id, false);
+                            refresh();
+                        });
+                    } catch (Exception exception) {
+                        runOnUiThread(() -> showStatus("Removal failed: "
+                                + safeMessage(exception), true));
+                    }
+                }))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private LinearLayout panel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(10), dp(10), dp(10), dp(10));
+        panel.setBackgroundColor(SURFACE);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(8);
+        panel.setLayoutParams(params);
+        return panel;
+    }
+
+    private Button button(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(SURFACE));
+        return button;
+    }
+
+    private Button smallButton(String label) {
+        Button button = button(label);
+        button.setTextSize(11);
+        return button;
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        return view;
+    }
+
+    private void showStatus(String value, boolean error) {
+        if (status != null) {
+            status.setText(value);
+            status.setTextColor(error ? WARNING : ACCENT);
+        }
+    }
+
+    private String safeMessage(Exception exception) {
+        String message = exception.getMessage();
+        if (message == null || message.trim().isEmpty()) return exception.getClass().getSimpleName();
+        return message.length() > 180 ? message.substring(0, 180) : message;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

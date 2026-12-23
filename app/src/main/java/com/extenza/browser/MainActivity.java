@@ -1,5 +1,7 @@
 package com.extenza.browser;
 
+import com.extenza.browser.plugins.PluginManagerActivity;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -99,8 +101,13 @@ public final class MainActivity extends Activity {
                 android.content.res.ColorStateList.valueOf(ACCENT));
         addressRow.addView(addressInput, new LinearLayout.LayoutParams(0, dp(48), 1));
         Button goButton = makeButton("Go");
-        addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(58), dp(48)));
+        addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(54), dp(48)));
+        Button pluginsButton = makeButton("Plugins");
+        pluginsButton.setTextSize(11);
+        addressRow.addView(pluginsButton, new LinearLayout.LayoutParams(dp(76), dp(48)));
         root.addView(addressRow);
+        pluginsButton.setOnClickListener(view ->
+                startActivity(new Intent(MainActivity.this, PluginManagerActivity.class)));
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
