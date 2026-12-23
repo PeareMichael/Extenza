@@ -2,10 +2,10 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0
-**Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51435682183 passed tests, debug assembly, lint and artifact upload. Native signed import, publisher trust review, installed-package management, key revocation, and permission grant/deny UI are implemented. Plugins remain disabled pending host capability integration, runtime activation, and real-device acceptance.
-**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
+**Latest implementation commit:** ae98b3bdd37641a94a0d7a927338e49a3886e91f
+**Current phase:** Phase 3 — plugin runtime integration and developer-facing extension surface  
+**Overall status:** In progress — native Android browser, signed plugin admission, permission/lifecycle management, and isolated JavaScript runtime are integrated. CI run 51440399077 passed tests, debug assembly, lint, and artifact upload. Physical-device acceptance, plugin UI contributions, developer package/signing tools, sample plugin, and final release packaging remain.
+**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md). Historical dated entries below are development history; the latest verified state is recorded first.
 
 ## Verified progress
 
@@ -28,6 +28,12 @@
 - [x] Popups blocked; file chooser requests cancelled; device and geolocation permissions denied by default.
 
 ### Plugin security foundations
+
+- [x] Isolated JavaScriptSandbox runtime connected to explicit manager enable/run and stop/disable controls; runtime checks signed entry bytes, current publisher trust, lifecycle identity, and per-call permission broker.
+- [x] Authenticated lifecycle state bound to plugin ID/version, publisher fingerprint, and signed archive hash; publisher revocation cancels pending/active sessions and disables all records for the revoked key.
+- [x] Per-plugin HMAC-authenticated JSON storage with strict quotas and uninstall cleanup.
+- [x] Host handlers for origin-only navigation metadata and plugin-scoped storage.
+- [ ] Add constrained host-rendered plugin UI contributions and a developer package/signing workflow.
 
 - [x] Strict JSON parser rejects duplicate keys and bounds input size, depth, node count, string size, escapes, and Unicode.
 - [x] ZIP package validator checks ZIP signature, strict manifest v1 schema, package identity, runtime/API compatibility, dependencies, capabilities, file inventory, and SHA-256 hashes.
@@ -159,3 +165,15 @@
 - CI run `51438352695` reached the dependency-free test harness and failed in `PluginPackageSignatureSelfTest`: its generic equality helper dereferenced an expected null when asserting lifecycle consent had been removed after uninstall.
 - The test helper now compares null safely; the expected production behaviour is unchanged.
 - Awaiting a fresh CI run for this correction.
+
+### Latest verified runtime and revocation state — 2026-12-23
+
+- [x] CI run 51440399077 passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload on source commit ae98b3bdd37641a94a0d7a927338e49a3886e91f.
+- [x] Artifact ext​enza-debug-apk ID 17708405966, size 2,430,008 bytes; digest sha256:7c5445ee603dd7dff501a3ee0bee3b617d066635b869a42f44d05d8afa275854.
+- [x] Plugin manager runtime enable/run and stop/disable controls are connected to JavaScriptSandbox, signed package verification, lifecycle records, and per-call permission checks.
+- [x] Permission review requires a decision for each declared capability; DENIED decisions remain denied by the broker but do not prevent a plugin from running with its other granted capabilities.
+- [x] Pending runtime starts are cancelled safely on stop/removal; a late sandbox completion is closed instead of becoming active.
+- [x] Publisher revocation stops active and pending runtime sessions and disables every lifecycle record bound to the revoked publisher fingerprint.
+- [x] Navigation capability reads the live last-successfully-loaded HTTP(S) origin only; path, query, fragment, cookies, and page content are not exposed.
+- [ ] Add host-rendered plugin UI contributions, developer package builder/signing workflow, and a sample plugin.
+- [ ] Physical-device runtime/Keystore acceptance and final release APK remain outstanding.

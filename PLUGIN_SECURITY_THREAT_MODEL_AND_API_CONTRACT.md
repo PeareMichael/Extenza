@@ -1,10 +1,15 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Phase 0 engineering specification; not implemented or independently audited  
+**Status:** Partially implemented; not independently audited  
 **Date:** 2026-12-23  
 **Branch:** main
 
+## Implementation status — 2026-12-23
+
+The following parts of this contract are implemented in the current Android prototype and CI-validated: signed package validation/admission, P-256 publisher signatures and trust enrollment/revocation, capability grant/deny decisions, per-call permission enforcement, isolated JavaScriptSandbox execution, authenticated lifecycle state, plugin-scoped HMAC storage, and origin-only navigation metadata.
+
+The runtime currently exposes browser.navigation.read, storage.plugin.read, and storage.plugin.write. The specified UI contribution and richer plugin-to-host messaging surfaces are not yet implemented. A developer package/signing tool, sample plugin, physical-device acceptance, Android Keystore invalidation testing, and independent security review remain outstanding. CI run 51440399077 passed tests, debug APK assembly, lint, and artifact upload; this is not evidence of on-device isolation or a security audit.
 ## 1. Purpose and security objectives
 
 This specification defines the trust model, threats, package contract, capability permissions, and host/plugin message protocol. Plugins and websites are untrusted code. The goal is to constrain their authority, contain failures, and preserve an independently usable browser core.
