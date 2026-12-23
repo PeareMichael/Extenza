@@ -88,3 +88,21 @@ Keep plugins optional and preserve browser operation when plugins are disabled, 
 - Scope matches the approved minimal starter: manifest/capability declarations, isolated runtime entry point, example storage/navigation calls, lifecycle method convention, and a clearly inactive UI placeholder. It is not a full diagnostics suite.
 - Important integration boundary: current EXTENZA runtime does not dispatch formal plugin lifecycle callbacks or render plugin HTML/UI contributions. The sample README correctly documents these limitations. No private signing key or fabricated publisher signature is present; package is not yet a trusted installable plugin.
 - Next: keep sample separate from browser core; complete the versioned host-owned plugin UI contribution/lifecycle contract and developer package/signing workflow, then package and validate the sample against the real host. Physical-device browser and Android Keystore acceptance remain outstanding. Do not claim the sample is installable or device-validated yet.
+
+
+## Final plugin-ready handoff target — confirmed 2026-12-23
+
+User confirmed that the first handoff must be both visually refined and ready to install/use plugins immediately. Do not call the browser finished or hand over the final APK until the complete target is met:
+- Consistent polished native appearance across browser and Plugins manager.
+- Signed plugin package import/build, publisher trust/review/revocation, explicit capability decisions, isolated runtime, safe stop/disable/uninstall and recovery.
+- Implemented, versioned, host-rendered plugin UI contribution contract with a safe extension surface (no arbitrary plugin HTML/JS in the open-web WebView).
+- Separate Admin Diagnostics starter plugin successfully packaged, installed, trusted, permission-reviewed, started, stopped, and removed through the actual host.
+- Automated tests/build/lint plus physical Android acceptance, including browser navigation/download/offline/renderer recovery and Android Keystore behavior.
+- Final installable APK generated and saved for user download only after acceptance.
+
+### Plugins manager visual refinement — 2026-12-23
+- Updated native Plugins manager palette to match the browser's midnight surfaces and cyan accent.
+- Added rounded outlined cards, status surface, editor surfaces, consistent control sizing, and matching checkbox tint.
+- Source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
+- CI validation for this change is pending; do not mark it passed yet.
+- Plugin UI contribution contract and real sample package end-to-end validation remain the next major implementation work.
