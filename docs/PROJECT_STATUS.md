@@ -236,3 +236,12 @@ The dated checklist sections below record earlier intermediate development state
 - [ ] Formal lifecycle callback dispatch and trusted host-rendered plugin UI contribution are not yet supported by EXTENZA host.
 - [ ] Developer package/signing workflow and trusted sample package validation remain.
 - [ ] Physical-device browser acceptance and Android Keystore behavior remain unverified.
+
+
+## Current verified continuation state — 2026-12-23 22:17 UTC
+
+- App-source head `a8d4a5c1e0df0275983ab006906e8355a0e63df9` passed CI run `51451091344` (#140): dependency-free tests, Android debug assembly, lint, and artifact upload.
+- Debug artifact ID `17710729185` (`extenza-debug-apk`), ZIP digest `sha256:acf79b77e7efd87f6cf982cc90d4d85e6f190ce43c5a492d46317abd0b076c0a`. It is not production-signed or device-accepted.
+- Latest documentation checkpoint commit: `8fe9d19d076e9fae108af23dcd6190674e363791`; checkpoint was read back and verified.
+- Draft PR #1 remains open/unmerged. The feature branch is the only target for current work; main is unchanged.
+- Remaining release gates: plugin lifecycle acceptance on a real Android device, browser/device security and usability acceptance, Android Keystore validation, and production signing with a user-controlled keystore. No release APK is available yet.
