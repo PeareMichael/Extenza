@@ -4,6 +4,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Host-created identity for one enabled plugin runtime session.
@@ -21,6 +24,9 @@ public final class PluginSession {
     private final String pluginVersion;
     private final Map<String, Integer> declaredCapabilities;
     private final boolean publisherVerified;
+    private final String entryPath;
+    private final long entrySize;
+    private final String entrySha256;
     private volatile State state;
 
     PluginSession(PluginPackageValidator.Result validatedPackage,
@@ -43,6 +49,10 @@ public final class PluginSession {
             declarations.put(request.getId(), request.getVersion());
         }
         declaredCapabilities = Collections.unmodifiableMap(declarations);
+        PluginPackageValidator.FileRecord entry = findEntry(validatedPackage);
+        entryPath = entry.getPath();
+        entrySize = entry.getSize();
+        entrySha256 = entry.getSha256();
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
 
@@ -67,11 +77,40 @@ public final class PluginSession {
             declarations.put(request.getId(), request.getVersion());
         }
         declaredCapabilities = Collections.unmodifiableMap(declarations);
+        PluginPackageValidator.FileRecord entry = findEntry(validatedPackage);
+        entryPath = entry.getPath();
+        entrySize = entry.getSize();
+        entrySha256 = entry.getSha256();
         publisherVerified = true;
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
 
     public boolean isPublisherVerified() { return publisherVerified; }
+
+    boolean matchesSignedEntry(String source) {
+        if (source == null || source.isEmpty()) return false;
+        byte[] bytes = source.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length != entrySize) return false;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : digest) {
+                hex.append(Character.forDigit((value >>> 4) & 15, 16));
+                hex.append(Character.forDigit(value & 15, 16));
+            }
+            return entrySha256.equals(hex.toString());
+        } catch (NoSuchAlgorithmException exception) {
+            return false;
+        }
+    }
+
+    private static PluginPackageValidator.FileRecord findEntry(
+            PluginPackageValidator.Result validatedPackage) {
+        for (PluginPackageValidator.FileRecord file : validatedPackage.getFiles()) {
+            if (validatedPackage.getEntryPath().equals(file.getPath())) return file;
+        }
+        throw new IllegalArgumentException("Validated package entry is missing from inventory");
+    }
 
     public String getPluginId() {
         return pluginId;
