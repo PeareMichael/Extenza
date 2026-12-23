@@ -611,17 +611,39 @@ public final class PluginManagerActivity extends Activity {
         review.setPadding(dp(8), dp(4), dp(8), dp(4));
         review.addView(text("Package: " + validated.getName() + " " + validated.getVersion(),
                 14, Color.WHITE));
+        review.addView(text("Plugin ID: " + validated.getPluginId(), 12, MUTED));
         review.addView(text("Publisher: " + validated.getPublisherName()
                 + " (" + validated.getPublisherId() + ")", 13, Color.LTGRAY));
+        review.addView(text("Signature: valid · publisher key not yet trusted", 12, ACCENT));
+        review.addView(text("Requested capabilities", 13, ACCENT));
+        List<PluginPackageValidator.CapabilityRequest> requested = validated.getCapabilities();
+        if (requested.isEmpty()) {
+            review.addView(text("No host capabilities requested.", 12, Color.WHITE));
+        } else {
+            for (PluginPackageValidator.CapabilityRequest request : requested) {
+                PluginCapabilityRegistry.Definition definition =
+                        capabilityRegistry.find(request.getId());
+                String purpose = definition == null
+                        ? "Unrecognised capability" : definition.getPurpose();
+                String risk = definition == null
+                        ? "UNKNOWN RISK" : definition.getRisk().name();
+                review.addView(text(request.getId() + " v" + request.getVersion()
+                        + " · " + risk + "\\n" + purpose
+                        + "\\nPublisher reason: " + request.getReason(),
+                        12, Color.WHITE));
+            }
+        }
         review.addView(text("SHA-256 public-key fingerprint", 12, ACCENT));
         TextView fingerprint = text(validated.getPublisherKeyFingerprint(), 13, Color.WHITE);
         fingerprint.setTextIsSelectable(true);
         review.addView(fingerprint);
         review.addView(text("Only trust this key if the full fingerprint matches a value published independently by the publisher. EXTENZA cannot verify real-world identity. Trusting it allows this key to sign packages for this publisher.",
                 13, WARNING));
+        ScrollView reviewScroll = new ScrollView(this);
+        reviewScroll.addView(review);
         new AlertDialog.Builder(this)
-                .setTitle("Review publisher identity")
-                .setView(review)
+                .setTitle("Review publisher identity and requested access")
+                .setView(reviewScroll)
                 .setPositiveButton("Trust key & install", (dialog, which) ->
                         IO.execute(() -> enrollAndInstall(archive, validated)))
                 .setNegativeButton("Cancel", (dialog, which) -> {
@@ -669,7 +691,7 @@ public final class PluginManagerActivity extends Activity {
         }
         List<PluginPackageValidator.CapabilityRequest> requests = validated.getCapabilities();
         if (requests.isEmpty()) {
-            showStatus("This plugin requests no capabilities. It remains disabled.", false);
+            showStatus("No host capabilities requested. Plugin stays disabled until you choose Enable & run.", false);
             return;
         }
         IO.execute(() -> {
