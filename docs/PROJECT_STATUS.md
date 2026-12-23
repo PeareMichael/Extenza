@@ -62,7 +62,8 @@
 ### Validation and remaining work
 
 - [x] CI run 51432079494 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`.
-- [ ] CI run 51433238330 is validating the JavaScript runtime, verified publisher sessions, signed-entry source matching, and timeout termination on commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
+- [x] CI run 51433238330 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK upload on commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
+- [x] Artifact `extenza-debug-apk`, ID `17703149374`, 2,393,482 bytes; archive digest `sha256:960ea87bd761c75af16b230a0fc2893a44ef5ef53d774fae8d33d0592ca070e0`.
 - [x] Latest debug APK artifact: `extenza-debug-apk`, ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9` (expires 2026-12-30).
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [ ] Integrate serialized one-plugin-at-a-time JavaScriptSandbox sessions, heap/time limits, session termination, and bounded MessagePort routing through PluginPermissionBroker.

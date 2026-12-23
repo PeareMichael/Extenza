@@ -5,7 +5,7 @@
 **Branch:** main  
 **Latest repository HEAD:** dc6ea30819d515fef4b0dd0eff636a40e3817314
 **Latest source implementation:** dc6ea30819d515fef4b0dd0eff636a40e3817314
-**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, and a one-plugin-at-a-time JavaScriptSandbox runtime are committed. Runtime sessions now require a currently trusted publisher signature and signed entry-point source. Latest runtime hardening CI is pending.
+**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, and a one-plugin-at-a-time JavaScriptSandbox runtime are committed. Runtime sessions now require a currently trusted publisher signature and signed entry-point source. Latest runtime hardening CI passed for the source commit; artifact upload succeeded.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -49,7 +49,7 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 
 - Latest source implementation: `dc6ea30819d515fef4b0dd0eff636a40e3817314` (main branch may also contain documentation-only commits).
 - CI run **51432079494** completed successfully against source commit `8e7bdf78ac7409d411d6173d10e812638fd5dc0d`, including tests, Android debug APK assembly, lint, and artifact upload.
-- Latest runtime hardening source commit: `dc6ea30819d515fef4b0dd0eff636a40e3817314`. CI run `51433238330` is pending/in progress; do not claim that the new signed-entry-source check and timeout termination have passed until it completes.
+- Latest runtime hardening source commit: `dc6ea30819d515fef4b0dd0eff636a40e3817314`. CI run `51433238330` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload against source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`.
 - Earlier CI run **51431047983** completed successfully against `98c4d03db24532266cbec569b8ff17a796751c81`, validating the persistent publisher trust-store implementation and tests.
 - Latest debug APK artifact: `extenza-debug-apk`, artifact ID `17702849353`, SHA-256 `e92d70c7cffe3d7df5ce201f002f087fb42ef306b692e682cc927e8586cd58d9`. Temporary GitHub artifact expires 2026-12-30.
 - Workflow: https://github.com/PeareMichael/Extenza/actions/runs/51432079494
@@ -115,4 +115,5 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - Runtime requires a PluginSession whose publisher signature was verified against an active enrolled key. It now checks that the supplied entry source matches the signed inventory hash and terminates the sandbox on a timed-out capability request.
 - The manifest runtime uses a classic JavaScript entry script (not ES-module exports); the test fixture has been changed accordingly.
 - Latest source commit `dc6ea30819d515fef4b0dd0eff636a40e3817314`; CI run `51433238330` is pending/in progress.
-- Next exact action: validate the runtime hardening in CI, then add a test for signed entry-source mismatch and move MessagePort rate limiting ahead of parsing. Next build persistent registry re-attestation and native publisher fingerprint confirmation UI before allowing execution.
+- CI artifact: `extenza-debug-apk`, ID `17703149374`, 2,393,482 bytes, archive digest `sha256:960ea87bd761c75af16b230a0fc2893a44ef5ef53d774fae8d33d0592ca070e0`.
+- Next exact action: add a test for signed entry-source mismatch and move MessagePort rate limiting ahead of parsing. Then build persistent registry re-attestation and native publisher fingerprint confirmation UI before allowing execution.
