@@ -242,6 +242,7 @@ public final class PluginJavaScriptRuntime {
             try { raw = message.getString(); }
             catch (RuntimeException exception) { return; }
             if (raw == null || raw.length() > MAX_MESSAGE_CHARS) return;
+            if (!allowRate()) return;
 
             final Map<String, Object> request;
             try {
@@ -269,11 +270,6 @@ public final class PluginJavaScriptRuntime {
                 sendError(id, "invalid-request");
                 return;
             }
-            if (!allowRate()) {
-                sendError(id, "rate-limited");
-                return;
-            }
-
             PluginPermissionBroker.AuthorizationResult authorization =
                     permissionBroker.authorize(pluginSession, capability, version,
                             false, System.currentTimeMillis());

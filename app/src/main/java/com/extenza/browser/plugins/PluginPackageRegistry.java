@@ -1,58 +1,38 @@
 package com.extenza.browser.plugins;
 
-import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.nio.charset.*;
+import java.security.*;
+import java.util.*;
 import java.util.regex.Pattern;
 
-/**
- * Persistent fail-closed registry. Trusted v3 installs are recovered only by
- * revalidating their preserved signed archive and current publisher pin.
- */
+/** Persistent fail-closed registry reconstructed from host-owned install records. */
 public final class PluginPackageRegistry {
     private static final Object LOCK = new Object();
-    private static final Pattern ID = Pattern.compile(
-            "^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+$");
-    private static final Pattern VERSION = Pattern.compile(
-            "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
-    private static final Pattern HASH = Pattern.compile("^[0-9a-f]{64}$");
-    private static final String INSTALL_RECORD = ".extenza-install-record";
     private static final String SIGNED_ARCHIVE = ".extenza-signed-package";
+    private static final Pattern ID = Pattern.compile("^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+$");
+    private static final Pattern VERSION = Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
+    private static final Pattern HASH = Pattern.compile("^[0-9a-f]{64}$");
 
     private final Path root;
     private final PluginPackageValidator validator;
     private final PluginPackageSignatureVerifier signatureVerifier;
 
-    /** Recovers legacy v2 quarantined installs only. */
     public PluginPackageRegistry(File privateRoot) throws IOException {
         this(privateRoot, null, null);
     }
 
-    /** Enables recovery of trusted v3 installs using current publisher trust pins. */
     public PluginPackageRegistry(File privateRoot, PluginPackageValidator validator,
                                  PluginPackageSignatureVerifier signatureVerifier)
             throws IOException {
+        if ((validator == null) != (signatureVerifier == null)) {
+            throw new IllegalArgumentException("Validator and signature verifier must be supplied together");
+        }
         if (privateRoot == null || Files.isSymbolicLink(privateRoot.toPath())) {
             throw new IOException("Unsafe plugin root");
         }
@@ -60,9 +40,6 @@ public final class PluginPackageRegistry {
             throw new IOException("Cannot create plugin root");
         }
         if (!privateRoot.isDirectory()) throw new IOException("Plugin root is not a directory");
-        if ((validator == null) != (signatureVerifier == null)) {
-            throw new IllegalArgumentException("Validator and signature verifier must be supplied together");
-        }
         root = privateRoot.getCanonicalFile().toPath();
         this.validator = validator;
         this.signatureVerifier = signatureVerifier;
@@ -83,7 +60,7 @@ public final class PluginPackageRegistry {
                     continue;
                 }
                 try {
-                    installed.add(read(directory.toPath(), id));
+                    installed.add(read(directory.toPath(), id, true));
                 } catch (IOException exception) {
                     issues.add(id + ": " + (exception.getMessage() == null
                             ? "invalid package" : exception.getMessage()));
@@ -97,8 +74,8 @@ public final class PluginPackageRegistry {
         if (id == null || !ID.matcher(id).matches()) throw new IOException("Invalid plugin ID");
         synchronized (LOCK) {
             Path source = root.resolve(id);
-            InstalledPackage item = read(source, id);
-            if (item.enabled) throw new IOException("Active packages must be stopped before removal");
+            InstalledPackage item = read(source, id, false);
+            if (item.enabled) throw new IOException("Active plugins must be stopped before removal");
             Path tombstone = root.resolve(".removing-" + id + "-" + System.nanoTime());
             try {
                 Files.move(source, tombstone, StandardCopyOption.ATOMIC_MOVE);
@@ -109,7 +86,8 @@ public final class PluginPackageRegistry {
         }
     }
 
-    private InstalledPackage read(Path plugin, String id) throws IOException {
+    private InstalledPackage read(Path plugin, String id, boolean attestPublisher)
+            throws IOException {
         if (Files.isSymbolicLink(plugin) || !Files.isDirectory(plugin)) {
             throw new IOException("Unsafe plugin directory");
         }
@@ -124,110 +102,79 @@ public final class PluginPackageRegistry {
             throw new IOException("Invalid version directory");
         }
 
-        Path recordPath = directory.resolve(INSTALL_RECORD);
-        if (Files.isSymbolicLink(recordPath) || !Files.isRegularFile(recordPath)
-                || Files.size(recordPath) < 1 || Files.size(recordPath) > 65536) {
+        Path recordFile = directory.resolve(".extenza-install-record");
+        if (Files.isSymbolicLink(recordFile) || !Files.isRegularFile(recordFile)
+                || Files.size(recordFile) < 1 || Files.size(recordFile) > 65536) {
             throw new IOException("Invalid install record");
         }
-        String content;
+        final String recordText;
         try {
-            content = StandardCharsets.UTF_8.newDecoder()
+            recordText = StandardCharsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(java.nio.ByteBuffer.wrap(Files.readAllBytes(recordPath))).toString();
+                    .decode(java.nio.ByteBuffer.wrap(Files.readAllBytes(recordFile))).toString();
         } catch (CharacterCodingException exception) {
-            throw new IOException("Invalid record encoding", exception);
+            throw new IOException("Invalid record encoding");
         }
-        Map<String, String> fields = new HashMap<>();
-        for (String line : content.split("\\n", -1)) {
+
+        Map<String, String> record = new HashMap<>();
+        for (String line : recordText.split("\\n", -1)) {
             if (line.isEmpty()) continue;
             int separator = line.indexOf('=');
-            if (separator < 1 || fields.put(line.substring(0, separator),
+            if (separator < 1 || record.put(line.substring(0, separator),
                     line.substring(separator + 1)) != null) {
                 throw new IOException("Ambiguous install record");
             }
         }
 
-        String format = required(fields, "format");
-        boolean trusted;
-        if ("2".equals(format)) trusted = false;
-        else if ("3".equals(format)) trusted = true;
-        else throw new IOException("Unsupported install record format");
-        if (!id.equals(fields.get("id")) || !version.equals(fields.get("version"))
-                || !"false".equals(fields.get("enabled"))
-                || !Boolean.toString(trusted).equals(fields.get("publisherVerified"))) {
+        String format = required(record, "format");
+        boolean signedInstall = "3".equals(format);
+        if ((!signedInstall && !"2".equals(format))
+                || !id.equals(record.get("id"))
+                || !version.equals(record.get("version"))
+                || !"false".equals(record.get("enabled"))
+                || !Boolean.toString(signedInstall).equals(record.get("publisherVerified"))) {
             throw new IOException("Install record identity/state mismatch");
         }
 
-        String publisher = required(fields, "publisherId");
+        String publisher = required(record, "publisherId");
         if (!ID.matcher(publisher).matches()) throw new IOException("Invalid publisher ID");
-        String name = decode(required(fields, "name64"));
-        String publisherName = decode(required(fields, "publisherName64"));
-        String entry = decode(required(fields, "entry64"));
-        int count = integer(required(fields, "fileCount"));
-        long expanded = number(required(fields, "expandedBytes"));
+        String name = decode(required(record, "name64"));
+        String publisherName = decode(required(record, "publisherName64"));
+        String entry = decode(required(record, "entry64"));
+        int count = integer(required(record, "fileCount"));
+        long expanded = number(required(record, "expandedBytes"));
         if (count < 1 || count > PluginPackageValidator.MAX_ENTRIES
                 || expanded < 0 || expanded > PluginPackageValidator.MAX_TOTAL_EXPANDED_BYTES) {
             throw new IOException("Inventory bounds invalid");
         }
 
         Map<String, Entry> expected = new HashMap<>();
-        long total = 0;
+        long sum = 0;
         for (int index = 0; index < count; index++) {
-            String[] values = required(fields, "file." + index).split("\\|", -1);
-            if (values.length != 3) throw new IOException("Malformed inventory entry");
-            String filePath = decode(values[0]);
-            long size = number(values[1]);
-            if (!safePath(filePath) || size < 0
-                    || size > PluginPackageValidator.MAX_FILE_BYTES
-                    || !HASH.matcher(values[2]).matches()
-                    || expected.put(filePath, new Entry(size, values[2])) != null) {
+            String[] fields = required(record, "file." + index).split("\\|", -1);
+            if (fields.length != 3) throw new IOException("Malformed inventory entry");
+            String path = decode(fields[0]);
+            long size = number(fields[1]);
+            if (!safePath(path) || size < 0 || size > PluginPackageValidator.MAX_FILE_BYTES
+                    || !HASH.matcher(fields[2]).matches()
+                    || expected.put(path, new Entry(size, fields[2])) != null) {
                 throw new IOException("Invalid inventory entry");
             }
-            total += size;
+            sum += size;
         }
-        int baseFields = trusted ? 13 : 11;
-        if (fields.size() != baseFields + count || total != expanded
+        int expectedRecordFields = signedInstall ? 13 + count : 11 + count;
+        if (record.size() != expectedRecordFields || sum != expanded
                 || !expected.containsKey(entry)) {
             throw new IOException("Inventory totals/fields mismatch");
         }
 
         for (Map.Entry<String, Entry> item : expected.entrySet()) {
             Path file = directory.resolve(item.getKey()).normalize();
-            Entry expectedFile = item.getValue();
+            Entry metadata = item.getValue();
             if (!file.startsWith(directory) || !safeFile(directory, file)
-                    || Files.size(file) != expectedFile.size
-                    || !hash(file).equals(expectedFile.hash)) {
+                    || Files.size(file) != metadata.size || !hash(file).equals(metadata.hash)) {
                 throw new IOException("Package payload integrity mismatch");
-            }
-        }
-
-        PluginPackageValidator.Result validatedPackage = null;
-        if (trusted) {
-            if (validator == null || signatureVerifier == null) {
-                throw new IOException("Trusted package recovery requires publisher trust services");
-            }
-            Path archive = directory.resolve(SIGNED_ARCHIVE);
-            long archiveBytes = number(required(fields, "archiveBytes"));
-            String archiveHash = required(fields, "archiveSha256");
-            if (archiveBytes < 1 || archiveBytes > PluginPackageValidator.MAX_ARCHIVE_BYTES
-                    || !HASH.matcher(archiveHash).matches()
-                    || Files.isSymbolicLink(archive) || !Files.isRegularFile(archive)
-                    || Files.size(archive) != archiveBytes || !hash(archive).equals(archiveHash)) {
-                throw new IOException("Preserved signed archive is missing or changed");
-            }
-            try (InputStream input = new BufferedInputStream(Files.newInputStream(archive))) {
-                validatedPackage = validator.validate(input);
-            } catch (PluginPackageValidator.ValidationException exception) {
-                throw new IOException("Preserved signed archive failed validation: "
-                        + exception.getCode(), exception);
-            }
-            verifyArchiveMatchesRecord(validatedPackage, id, version, name, publisher,
-                    publisherName, entry, expected, expanded);
-            PluginPackageSignatureVerifier.Result signature =
-                    signatureVerifier.verify(validatedPackage);
-            if (!signature.isVerified()) {
-                throw new IOException("Publisher trust is no longer valid: " + signature.getStatus());
             }
         }
 
@@ -245,50 +192,80 @@ public final class PluginPackageRegistry {
                 }
                 String relative = directory.relativize(path).toString()
                         .replace(File.separatorChar, '/');
-                if (!INSTALL_RECORD.equals(relative)
-                        && !(trusted && SIGNED_ARCHIVE.equals(relative))) actual.add(relative);
+                if (!relative.equals(".extenza-install-record")
+                        && !relative.equals(SIGNED_ARCHIVE)) actual.add(relative);
                 return FileVisitResult.CONTINUE;
             }
         });
         if (!actual.equals(expected.keySet())) throw new IOException("Unexpected package files");
 
-        return new InstalledPackage(id, version, name, publisher, publisherName, entry,
-                count, expanded, directory.toFile(), trusted, validatedPackage);
-    }
-
-    private void verifyArchiveMatchesRecord(PluginPackageValidator.Result result,
-            String id, String version, String name, String publisher, String publisherName,
-            String entry, Map<String, Entry> expected, long expanded) throws IOException {
-        if (!id.equals(result.getPluginId()) || !version.equals(result.getVersion())
-                || !name.equals(result.getName()) || !publisher.equals(result.getPublisherId())
-                || !publisherName.equals(result.getPublisherName())
-                || !entry.equals(result.getEntryPath()) || result.getFileCount() != expected.size()) {
-            throw new IOException("Signed archive identity does not match install record");
+        boolean publisherVerified = false;
+        Path signedArchive = directory.resolve(SIGNED_ARCHIVE);
+        if (!signedInstall && Files.exists(signedArchive, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Unsigned install contains a signed source archive");
         }
-        long total = 0;
-        for (PluginPackageValidator.FileRecord file : result.getFiles()) {
-            Entry record = expected.get(file.getPath());
-            if (record == null || record.size != file.getSize()
-                    || !record.hash.equals(file.getSha256())) {
-                throw new IOException("Signed archive inventory does not match installed payload");
+        if (signedInstall && attestPublisher) {
+            if (Files.isSymbolicLink(signedArchive) || !Files.isRegularFile(signedArchive)) {
+                throw new IOException("Signed source archive is missing or unsafe");
             }
-            total += file.getSize();
+            long archiveBytes = number(required(record, "archiveBytes"));
+            String archiveHash = required(record, "archiveSha256");
+            if (archiveBytes < 1 || archiveBytes > PluginPackageValidator.MAX_ARCHIVE_BYTES
+                    || !HASH.matcher(archiveHash).matches()
+                    || Files.size(signedArchive) != archiveBytes
+                    || !hash(signedArchive).equals(archiveHash)) {
+                throw new IOException("Signed source archive integrity mismatch");
+            }
+            if (signatureVerifier != null) {
+                final PluginPackageValidator.Result signedPackage;
+                try (InputStream input = new FileInputStream(signedArchive.toFile())) {
+                    signedPackage = validator.validate(input);
+                } catch (PluginPackageValidator.ValidationException exception) {
+                    throw new IOException("Stored signed package is invalid", exception);
+                }
+                if (!id.equals(signedPackage.getPluginId())
+                        || !version.equals(signedPackage.getVersion())
+                        || !publisher.equals(signedPackage.getPublisherId())
+                        || !name.equals(signedPackage.getName())
+                        || !publisherName.equals(signedPackage.getPublisherName())
+                        || !entry.equals(signedPackage.getEntryPath())
+                        || signedPackage.getFileCount() != expected.size()
+                        || signedPackage.getExpandedBytes() != expanded) {
+                    throw new IOException("Signed archive identity differs from install record");
+                }
+                for (PluginPackageValidator.FileRecord file : signedPackage.getFiles()) {
+                    Entry installed = expected.get(file.getPath());
+                    if (installed == null || installed.size != file.getSize()
+                            || !installed.hash.equals(file.getSha256())) {
+                        throw new IOException("Installed payload differs from signed archive");
+                    }
+                }
+                PluginPackageSignatureVerifier.Result verification =
+                        signatureVerifier.verify(signedPackage);
+                if (!verification.isVerified()) {
+                    throw new IOException("Publisher signature is not currently trusted: "
+                            + verification.getStatus().name());
+                }
+                publisherVerified = true;
+            }
         }
-        if (total != expanded) throw new IOException("Signed archive expanded size mismatch");
+
+        return new InstalledPackage(id, version, name, publisher, publisherName,
+                entry, count, expanded, directory.toFile(), publisherVerified);
     }
 
     private boolean safePath(String value) {
         if (value == null || !value.startsWith("plugin/") || value.startsWith("/")
-                || value.contains("\\") || value.contains(":")) return false;
+                || value.contains("\\\\") || value.contains(":")) return false;
         String[] parts = value.split("/", -1);
         if (parts.length < 2 || parts.length > 8) return false;
         for (String part : parts) {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) return false;
-            for (char character : part.toCharArray()) {
-                if (!(character >= 'a' && character <= 'z')
-                        && !(character >= 'A' && character <= 'Z')
-                        && !(character >= '0' && character <= '9')
-                        && character != '.' && character != '_' && character != '-') return false;
+            for (char c : part.toCharArray()) {
+                if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z')
+                        && !(c >= '0' && c <= '9') && c != '.' && c != '_' && c != '-') {
+                    return false;
+                }
             }
         }
         return true;
@@ -306,20 +283,16 @@ public final class PluginPackageRegistry {
     private String decode(String value) throws IOException {
         try {
             byte[] bytes = Base64.getUrlDecoder().decode(value);
-            if (!Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).equals(value)) {
-                throw new IOException("Non-canonical record encoding");
-            }
-            return StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
+            return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(java.nio.ByteBuffer.wrap(bytes)).toString();
         } catch (IllegalArgumentException | CharacterCodingException exception) {
-            throw new IOException("Bad record encoding", exception);
+            throw new IOException("Bad record encoding");
         }
     }
 
-    private String required(Map<String, String> fields, String key) throws IOException {
-        String value = fields.get(key);
+    private String required(Map<String, String> values, String key) throws IOException {
+        String value = values.get(key);
         if (value == null) throw new IOException("Missing " + key);
         return value;
     }
@@ -327,12 +300,12 @@ public final class PluginPackageRegistry {
     private long number(String value) throws IOException {
         try {
             if (value == null || value.isEmpty() || value.length() > 19
-                    || value.length() > 1 && value.charAt(0) == '0') {
+                    || (value.length() > 1 && value.charAt(0) == '0')) {
                 throw new NumberFormatException();
             }
             return Long.parseLong(value);
-        } catch (NumberFormatException exception) {
-            throw new IOException("Invalid record number", exception);
+        } catch (RuntimeException exception) {
+            throw new IOException("Invalid record number");
         }
     }
 
@@ -350,19 +323,19 @@ public final class PluginPackageRegistry {
                 int read;
                 while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
             }
-            StringBuilder result = new StringBuilder(64);
+            StringBuilder output = new StringBuilder(64);
             for (byte value : digest.digest()) {
-                result.append(Character.forDigit((value >>> 4) & 15, 16));
-                result.append(Character.forDigit(value & 15, 16));
+                output.append(Character.forDigit((value >>> 4) & 15, 16));
+                output.append(Character.forDigit(value & 15, 16));
             }
-            return result.toString();
+            return output.toString();
         } catch (NoSuchAlgorithmException exception) {
             throw new IOException("SHA-256 unavailable", exception);
         }
     }
 
-    private void deleteTree(Path root) throws IOException {
-        Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+    private void deleteTree(Path path) throws IOException {
+        Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
             @Override public FileVisitResult preVisitDirectory(Path directory,
                     BasicFileAttributes attributes) throws IOException {
                 if (attributes.isSymbolicLink()) throw new IOException("Symlink in removal tree");
@@ -400,11 +373,10 @@ public final class PluginPackageRegistry {
         private final File directory;
         private final boolean enabled = false;
         private final boolean verified;
-        private final PluginPackageValidator.Result validatedPackage;
 
         InstalledPackage(String id, String version, String name, String publisherId,
-                String publisherName, String entry, int count, long bytes, File directory,
-                boolean verified, PluginPackageValidator.Result validatedPackage) {
+                         String publisherName, String entry, int count, long bytes,
+                         File directory, boolean verified) {
             this.id = id;
             this.version = version;
             this.name = name;
@@ -415,7 +387,6 @@ public final class PluginPackageRegistry {
             this.bytes = bytes;
             this.directory = directory;
             this.verified = verified;
-            this.validatedPackage = validatedPackage;
         }
         public String getId() { return id; }
         public String getVersion() { return version; }
@@ -428,7 +399,6 @@ public final class PluginPackageRegistry {
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return enabled; }
         public boolean isPublisherVerified() { return verified; }
-        public PluginPackageValidator.Result getValidatedPackage() { return validatedPackage; }
     }
 
     public static final class ScanResult {
