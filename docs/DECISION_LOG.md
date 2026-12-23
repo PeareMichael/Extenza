@@ -28,4 +28,12 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Decision:** Adopt a layered Android architecture with an engine-neutral browser domain, rendering adapter, isolated plugin lifecycle/runtime, versioned capability registry, central permission broker, namespaced plugin data, validated messaging, and safe recovery mode.
 - **Rationale:** Preserve an independently functioning minimal browser while enabling a secure, extensible plugin platform without exposing privileged browser internals.
 - **Engine evaluation:** Prototype Android System WebView first for minimum footprint; retain GeckoView as the browser-oriented alternative if WebView fails required compatibility, control, or security acceptance tests. Do not build a custom Chromium fork for the initial release.
-- **Status:** Initial specification recorded in docs/ENGINEERING_ARCHITECTURE_SPECIFICATION.md. This is an engineering baseline, not proof of implementation or final engine selection. Final engine selection requires prototype measurements and acceptance evidence.
+- **Status:** Initial specification recorded in docs/ENGINEERING_ARCHITECTURE_SPECIFICATION.md. This is an engineering baseline, not proof of implementation or final engine selection.
+
+## 2026-12-23 — Establish plugin threat model and API contract baseline
+
+- **Decision:** Treat all website content and plugin code as untrusted. Keep privileged native APIs out of the open-web browsing context. Bind plugin identity to a native runtime instance, mediate every protected operation through a fail-closed permission broker, deny capabilities by default, isolate plugin data, require renewed consent for broader update permissions, and preserve core browsing through plugin faults.
+- **Rationale:** Reduce risks from malicious websites/plugins, bridge abuse, privilege escalation, cross-plugin access, package tampering, replay, resource exhaustion, and interrupted updates.
+- **Implementation constraint:** A WebView-based plugin UI is not automatically a secure sandbox. Do not enable third-party plugin execution until the selected runtime isolation boundary and broker have passed their security tests.
+- **Initial capability scope:** Prototype only read-only navigation metadata and plugin-owned storage. Defer network and sensitive device capabilities until separately justified and tested.
+- **Status:** Design baseline recorded in docs/PLUGIN_SECURITY_THREAT_MODEL_AND_API_CONTRACT.md. No security tests have yet run; signature/publisher trust policy and runtime implementation remain open.
