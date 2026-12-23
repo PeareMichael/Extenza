@@ -135,12 +135,14 @@ public final class PluginManagerActivity extends Activity {
         createButton.setOnClickListener(view -> showPluginCreator());
 
         status = text("Loading plugin registry…", 12, ACCENT);
-        status.setPadding(dp(10), dp(8), dp(10), dp(8));\n        status.setBackground(rounded(SURFACE, OUTLINE, 12));
+        status.setPadding(dp(10), dp(8), dp(10), dp(8));
+        status.setBackground(rounded(SURFACE, OUTLINE, 12));
         root.addView(status);
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);\n        content.setPadding(0, dp(4), 0, dp(8));
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, dp(4), 0, dp(8));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
@@ -319,7 +321,8 @@ public final class PluginManagerActivity extends Activity {
         edit.setHint(hint);
         edit.setText(value);
         edit.setTextColor(Color.WHITE);
-        edit.setHintTextColor(MUTED);\n        edit.setPadding(dp(12), dp(8), dp(12), dp(8));\n        edit.setBackground(rounded(RAISED, OUTLINE, 12));
+        edit.setHintTextColor(MUTED);
+        edit.setPadding(dp(12), dp(8), dp(12), dp(8));\n        edit.setBackground(rounded(RAISED, OUTLINE, 12));
         edit.setTextSize(13);
         edit.setSingleLine(!multiline);
         if (multiline) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -331,7 +334,8 @@ public final class PluginManagerActivity extends Activity {
     private CheckBox check(String label, boolean checked) {
         CheckBox box = new CheckBox(this);
         box.setText(label);
-        box.setTextColor(Color.WHITE);\n        box.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        box.setTextColor(Color.WHITE);
+        box.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         box.setChecked(checked);
         return box;
     }
@@ -828,7 +832,16 @@ public final class PluginManagerActivity extends Activity {
         return panel;
     }
 
-    private android.graphics.drawable.GradientDrawable rounded(int fill, int stroke, int radiusDp) {\n        android.graphics.drawable.GradientDrawable drawable = new android.graphics.drawable.GradientDrawable();\n        drawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);\n        drawable.setColor(fill);\n        drawable.setCornerRadius(dp(radiusDp));\n        drawable.setStroke(dp(1), stroke);\n        return drawable;\n    }\n\n    private Button button(String label) {
+    private android.graphics.drawable.GradientDrawable rounded(int fill, int stroke, int radiusDp) {
+        android.graphics.drawable.GradientDrawable drawable = new android.graphics.drawable.GradientDrawable();
+        drawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private Button button(String label) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
