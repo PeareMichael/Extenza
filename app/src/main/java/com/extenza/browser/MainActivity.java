@@ -28,9 +28,11 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 public final class MainActivity extends Activity {
-    private static final int BACKGROUND = Color.rgb(16, 18, 27);
-    private static final int SURFACE = Color.rgb(29, 33, 47);
-    private static final int ACCENT = Color.rgb(40, 200, 232);
+    private static final int BACKGROUND = Color.rgb(10, 13, 22);
+    private static final int SURFACE = Color.rgb(20, 26, 40);
+    private static final int SURFACE_RAISED = Color.rgb(27, 35, 53);
+    private static final int OUTLINE = Color.rgb(49, 65, 91);
+    private static final int ACCENT = Color.rgb(65, 205, 245);
     private static final int WARNING = Color.rgb(235, 174, 73);
     private static final int ERROR = Color.rgb(255, 112, 112);
 
@@ -61,64 +63,77 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
-        root.setPadding(dp(10), dp(8), dp(10), dp(6));
+        root.setPadding(dp(16), dp(12), dp(16), dp(10));
         // Android 15+ enforces edge-to-edge for newer target SDKs. Apply the
         // system-bar insets so the browser controls remain clear of status/nav bars.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(dp(10) + insets.getSystemWindowInsetLeft(),
-                    dp(8) + insets.getSystemWindowInsetTop(),
-                    dp(10) + insets.getSystemWindowInsetRight(),
-                    dp(6) + insets.getSystemWindowInsetBottom());
+            view.setPadding(dp(16) + insets.getSystemWindowInsetLeft(),
+                    dp(12) + insets.getSystemWindowInsetTop(),
+                    dp(16) + insets.getSystemWindowInsetRight(),
+                    dp(10) + insets.getSystemWindowInsetBottom());
             return insets;
         });
 
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
         brandRow.setOrientation(LinearLayout.HORIZONTAL);
-        brandRow.setPadding(dp(2), 0, 0, dp(4));
+        brandRow.setPadding(dp(2), 0, 0, dp(8));
         ImageView brandMark = new ImageView(this);
         brandMark.setImageResource(R.drawable.extenza_mark);
         brandMark.setContentDescription("EXTENZA DNA mark");
-        brandRow.addView(brandMark, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        brandRow.addView(brandMark, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView brandName = new TextView(this);
         brandName.setText("EXTENZA");
         brandName.setTextColor(Color.WHITE);
-        brandName.setTextSize(17);
+        brandName.setTextSize(18);
         brandName.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         brandName.setLetterSpacing(0.14f);
         LinearLayout.LayoutParams brandNameParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
         brandNameParams.leftMargin = dp(9);
         brandRow.addView(brandName, brandNameParams);
+        TextView brandTagline = new TextView(this);
+        brandTagline.setText("EXPLORE WITHOUT LIMITS");
+        brandTagline.setTextColor(Color.rgb(133, 151, 179));
+        brandTagline.setTextSize(8);
+        brandTagline.setLetterSpacing(0.16f);
+        LinearLayout.LayoutParams taglineParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(24));
+        taglineParams.leftMargin = dp(10);
+        brandRow.addView(brandTagline, taglineParams);
         root.addView(brandRow, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(38)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
 
         LinearLayout addressRow = new LinearLayout(this);
         addressRow.setGravity(Gravity.CENTER_VERTICAL);
         addressRow.setOrientation(LinearLayout.HORIZONTAL);
+        addressRow.setPadding(dp(10), 0, dp(4), 0);
+        addressRow.setBackground(roundedBackground(SURFACE_RAISED, OUTLINE, 16));
         addressInput = new EditText(this);
         addressInput.setSingleLine(true);
         addressInput.setTextColor(Color.WHITE);
-        addressInput.setHintTextColor(Color.LTGRAY);
+        addressInput.setHintTextColor(Color.rgb(137, 151, 174));
         addressInput.setHint("Search or enter address");
         addressInput.setContentDescription("Search or enter a website address");
-        addressInput.setMinHeight(dp(48));
-        addressInput.setTextSize(15);
+        addressInput.setMinHeight(dp(52));
+        addressInput.setTextSize(14);
         addressInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         addressInput.setImeOptions(EditorInfo.IME_ACTION_GO);
-        addressInput.setPadding(dp(12), 0, dp(8), 0);
-        addressInput.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(ACCENT));
-        addressRow.addView(addressInput, new LinearLayout.LayoutParams(0, dp(48), 1));
-        Button goButton = makeButton("Go");
+        addressInput.setPadding(dp(4), 0, dp(8), 0);
+        addressInput.setBackgroundColor(Color.TRANSPARENT);
+        addressRow.addView(addressInput, new LinearLayout.LayoutParams(0, dp(52), 1));
+        Button goButton = makeButton("GO");
         goButton.setContentDescription("Go to the entered address or search");
-        addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(54), dp(48)));
+        addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(54), dp(44)));
         Button pluginsButton = makeButton("Plugins");
         pluginsButton.setContentDescription("Open plugin manager");
-        pluginsButton.setTextSize(11);
-        addressRow.addView(pluginsButton, new LinearLayout.LayoutParams(dp(76), dp(48)));
-        root.addView(addressRow);
+        pluginsButton.setTextSize(10);
+        addressRow.addView(pluginsButton, new LinearLayout.LayoutParams(dp(72), dp(44)));
+        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
+        addressParams.bottomMargin = dp(10);
+        root.addView(addressRow, addressParams);
         pluginsButton.setOnClickListener(view -> {
             Intent managerIntent = new Intent(MainActivity.this, PluginManagerActivity.class);
             managerIntent.putExtra(PluginManagerActivity.EXTRA_CURRENT_URL, lastUrl);
@@ -128,33 +143,44 @@ public final class MainActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setOrientation(LinearLayout.HORIZONTAL);
-        Button backButton = makeButton("Back");
+        Button backButton = makeButton("‹");
         backButton.setContentDescription("Go back");
-        Button forwardButton = makeButton("Forward");
+        Button forwardButton = makeButton("›");
         forwardButton.setContentDescription("Go forward");
-        Button reloadButton = makeButton("Reload");
+        Button reloadButton = makeButton("↻");
         reloadButton.setContentDescription("Reload page");
-        Button stopButton = makeButton("Stop");
+        Button stopButton = makeButton("×");
         stopButton.setContentDescription("Stop loading page");
-        controls.addView(backButton, new LinearLayout.LayoutParams(0, dp(48), 1));
-        controls.addView(forwardButton, new LinearLayout.LayoutParams(0, dp(48), 1));
-        controls.addView(reloadButton, new LinearLayout.LayoutParams(0, dp(48), 1));
-        controls.addView(stopButton, new LinearLayout.LayoutParams(0, dp(48), 1));
-        root.addView(controls);
+        backButton.setTextSize(24);
+        forwardButton.setTextSize(24);
+        reloadButton.setTextSize(22);
+        stopButton.setTextSize(22);
+        addControl(controls, backButton);
+        addControl(controls, forwardButton);
+        addControl(controls, reloadButton);
+        addControl(controls, stopButton);
+        LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        controlsParams.bottomMargin = dp(4);
+        root.addView(controls, controlsParams);
 
         statusText = new TextView(this);
         statusText.setTextColor(ACCENT);
-        statusText.setTextSize(12);
-        statusText.setPadding(dp(4), dp(5), dp(4), dp(5));
+        statusText.setTextSize(10);
+        statusText.setLetterSpacing(0.03f);
+        statusText.setPadding(dp(10), dp(6), dp(10), dp(6));
+        statusText.setBackground(roundedBackground(SURFACE, OUTLINE, 12));
         statusText.setText("Ready · EXTENZA");
         statusText.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(statusText);
 
         webContainer = new FrameLayout(this);
-        webContainer.setBackgroundColor(Color.WHITE);
+        webContainer.setBackgroundColor(Color.BLACK);
+        webContainer.setClipToOutline(true);
+        webContainer.setBackground(roundedBackground(Color.BLACK, OUTLINE, 12));
         LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
-        webParams.topMargin = dp(4);
+        webParams.topMargin = dp(8);
         root.addView(webContainer, webParams);
         setContentView(root);
 
@@ -186,13 +212,34 @@ public final class MainActivity extends Activity {
     private Button makeButton(String label) {
         Button button = new Button(this);
         button.setText(label);
-        button.setTextSize(12);
+        button.setTextSize(11);
         button.setMinHeight(dp(48));
         button.setAllCaps(false);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(SURFACE));
+        button.setBackground(roundedBackground(SURFACE_RAISED, OUTLINE, 14));
+        button.setStateListAnimator(null);
         return button;
+    }
+
+    private android.graphics.drawable.GradientDrawable roundedBackground(
+            int fill, int stroke, int radiusDp) {
+        android.graphics.drawable.GradientDrawable drawable =
+                new android.graphics.drawable.GradientDrawable();
+        drawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private void addControl(LinearLayout row, Button button) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1);
+        params.leftMargin = dp(3);
+        params.rightMargin = dp(3);
+        row.addView(button, params);
     }
 
     private BrowserEngine createBrowserEngine() {
