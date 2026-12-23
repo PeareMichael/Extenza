@@ -314,3 +314,12 @@ The dated checklist sections below record earlier intermediate development state
 - [x] Show valid-signature/untrusted-key status and every requested capability, purpose, risk and publisher reason before trust is granted.
 - [x] Make the review scrollable and clarify the no-capability disabled state.
 - [ ] Obtain CI test/build/lint evidence for latest source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74.
+
+
+### Storage capability stop-race hardening — validation pending
+
+- [x] Synchronize plugin session disable/stop/quarantine state transitions.
+- [x] Guard plugin storage reads and writes with the session lock and re-check active state.
+- [x] Read back both changed Java files from the feature branch.
+- [ ] CI run 51456950264 (#169) must pass dependency-free tests, Android debug assembly and lint.
+- [ ] Physical-device lifecycle, storage and plugin UI acceptance remain outstanding.
