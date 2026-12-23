@@ -5,7 +5,6 @@ import android.content.Context;
 import android.app.DownloadManager;
 import android.net.Uri;
 import android.os.Environment;
-import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.graphics.Color;
 import android.os.Build;
@@ -303,7 +302,7 @@ public final class MainActivity extends Activity {
         try {
             String filename = URLUtil.guessFileName(rawUrl, contentDisposition, mimeType);
             if (filename == null || filename.trim().isEmpty()) filename = "download";
-            filename = filename.replace('/', '_').replace('\\', '_').replaceAll("\\p{Cntrl}", "_");
+            filename = filename.replace('/', '_').replace('\\', '_').replaceAll("\\p{Cntrl}", "_").replace("..", "_");
             if (filename.length() > 120) filename = filename.substring(0, 120);
             DownloadManager.Request request = new DownloadManager.Request(uri);
             request.setTitle(filename);
@@ -317,8 +316,6 @@ public final class MainActivity extends Activity {
             if (userAgent != null && !userAgent.trim().isEmpty()) {
                 request.addRequestHeader("User-Agent", userAgent);
             }
-            String cookie = CookieManager.getInstance().getCookie(rawUrl);
-            if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Download service unavailable");
             manager.enqueue(request);
