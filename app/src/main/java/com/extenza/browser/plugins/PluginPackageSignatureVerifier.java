@@ -24,23 +24,18 @@ public final class PluginPackageSignatureVerifier {
         if (plugin == null) return new Result(Status.INVALID_PACKAGE);
         if (!plugin.hasSignature()) return new Result(Status.UNSIGNED);
         final byte[] embedded;
+        final PublicKey embeddedKey;
         try {
             embedded = plugin.getPublisherPublicKey();
             if (embedded == null
                     || !fingerprint(embedded).equals(plugin.getPublisherKeyFingerprint())) {
                 return new Result(Status.KEY_FINGERPRINT_MISMATCH);
             }
-            PublicKey embeddedKey = KeyFactory.getInstance("EC")
+            embeddedKey = KeyFactory.getInstance("EC")
                     .generatePublic(new X509EncodedKeySpec(embedded));
             if (!(embeddedKey instanceof ECPublicKey)
                     || !isP256((ECPublicKey) embeddedKey)) {
                 return new Result(Status.UNSUPPORTED_KEY_CURVE);
-            }
-            Signature signature = Signature.getInstance("SHA256withECDSA");
-            signature.initVerify(embeddedKey);
-            signature.update(plugin.getSignaturePayload());
-            if (!signature.verify(plugin.getSignatureBytes())) {
-                return new Result(Status.INVALID_SIGNATURE);
             }
         } catch (GeneralSecurityException | IOException exception) {
             return new Result(Status.INVALID_PUBLIC_KEY);
@@ -52,19 +47,31 @@ public final class PluginPackageSignatureVerifier {
         } catch (IOException exception) {
             return new Result(Status.TRUST_STORE_UNAVAILABLE);
         }
-        if (trusted == null) return new Result(Status.UNKNOWN_KEY);
-        if (!plugin.getPublisherId().equals(trusted.getPublisherId())
-                || !plugin.getPublisherKeyFingerprint().equals(trusted.getFingerprint())
-                || !java.util.Arrays.equals(embedded, trusted.getX509PublicKey())) {
-            return new Result(Status.KEY_IDENTITY_MISMATCH);
+        if (trusted != null) {
+            if (!plugin.getPublisherId().equals(trusted.getPublisherId())
+                    || !plugin.getPublisherKeyFingerprint().equals(trusted.getFingerprint())
+                    || !java.util.Arrays.equals(embedded, trusted.getX509PublicKey())) {
+                return new Result(Status.KEY_IDENTITY_MISMATCH);
+            }
+            if (trusted.getState() == PluginPublisherTrustStore.TrustedPublisherKey.State.REVOKED) {
+                return new Result(Status.REVOKED_KEY);
+            }
+            if (trusted.getState() != PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE) {
+                return new Result(Status.INACTIVE_KEY);
+            }
         }
-        if (trusted.getState() == PluginPublisherTrustStore.TrustedPublisherKey.State.REVOKED) {
-            return new Result(Status.REVOKED_KEY);
+
+        try {
+            Signature signature = Signature.getInstance("SHA256withECDSA");
+            signature.initVerify(embeddedKey);
+            signature.update(plugin.getSignaturePayload());
+            if (!signature.verify(plugin.getSignatureBytes())) {
+                return new Result(Status.INVALID_SIGNATURE);
+            }
+        } catch (GeneralSecurityException | IOException exception) {
+            return new Result(Status.CRYPTO_UNAVAILABLE);
         }
-        if (trusted.getState() != PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE) {
-            return new Result(Status.INACTIVE_KEY);
-        }
-        return new Result(Status.VERIFIED);
+        return new Result(trusted == null ? Status.UNKNOWN_KEY : Status.VERIFIED);
     }
 
     private boolean isP256(ECPublicKey key) throws GeneralSecurityException {
