@@ -1,5 +1,5 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.1  
+**Version:** 2.2  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
@@ -82,6 +82,18 @@ Keep the system separated into independently testable layers:
 
 Define interfaces between these layers before allowing implementation details to become tightly coupled. The browser and plugin engine must be independently testable and have clear failure boundaries.
 
+### 4.1 Hybrid implementation model
+
+EXTENZA will use a hybrid architecture: web technologies provide the primary interface layer and the initial plugin authoring/runtime format, while a native Android application shell owns browser lifecycle, navigation policy, rendering-engine integration, platform security, and the permission broker.
+
+- Build the interface and suitable plugin-facing UI with HTML, CSS, and JavaScript/TypeScript for rapid iteration and future reuse.
+- The Android application remains the actual browser. It provides address/search input and embeds the selected browser engine to load arbitrary HTTP(S) websites. A normal website opened inside Chrome or another browser is not the browser product and cannot replace this native shell.
+- Keep untrusted website content separate from privileged application and plugin contexts. Do not expose privileged native bridges to arbitrary websites.
+- Package plugins independently from the browser UI. Plugin code runs only in a deliberately isolated runtime and communicates through versioned, permission-checked host APIs; using JavaScript does not let plugins automatically control websites or bypass browser-origin security.
+- Preserve engine-neutral domain interfaces and platform adapters so suitable interface, plugin, and domain components can be reused in future desktop shells without assuming Android APIs exist.
+- A web/PWA demonstration may be used for interface prototyping, but it does not prove browser-engine behaviour, native security, plugin isolation, or the Android product.
+
+This hybrid model is approved. It does not change the minimal-core/plugin-first product scope or make cloud services/accounts mandatory.
 ## 5. Universal plugin engine
 
 The plugin engine is a foundational priority and must be designed before broad plugin feature development.
@@ -350,11 +362,12 @@ A planned feature, generated code, successful build, or passing isolated test is
 
 The first practical build sequence is:
 
-1. Freeze and review the architecture and security specifications.
-2. Build the smallest useful standalone Android browser.
-3. Build the independent plugin engine and first secure runtime.
-4. Connect the browser to the engine through versioned capability APIs.
-5. Prove isolation, permissions, failure containment, and recovery.
-6. Only then expand developer tooling and advanced plugin capabilities.
+1. Freeze and review the hybrid architecture and security specifications.
+2. Build and iterate the interface using HTML/CSS/JavaScript, while keeping a native Android shell as the product host.
+3. Build the smallest useful standalone Android browser surface with address/search, HTTP(S) rendering, essential navigation, safe scheme/TLS policy, and renderer recovery.
+4. Build the independent plugin engine and first secure runtime; do not confuse web UI prototyping with a secure plugin runtime.
+5. Connect plugins to browser capabilities through versioned, permission-checked APIs, keeping arbitrary website content outside the privileged boundary.
+6. Prove isolation, permissions, failure containment, and recovery.
+7. Only then expand developer tooling and advanced plugin capabilities.
 
 This sequence preserves the approved vision while reducing the risk of building a large feature set on an unproven foundation.
