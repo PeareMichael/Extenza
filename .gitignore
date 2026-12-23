@@ -10,3 +10,11 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# Android production signing material — never commit private keys or passwords
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
