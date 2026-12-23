@@ -53,6 +53,8 @@ public final class PluginRuntimeGate {
                         "isolate-termination", missing);
                 require(sandbox, JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
                         "message-ports", missing);
+                require(sandbox, JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN,
+                        "promise-return", missing);
                 require(sandbox, JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT,
                         "bounded-evaluation-results", missing);
                 result.complete(new RuntimeStatus(missing.isEmpty(), missing));

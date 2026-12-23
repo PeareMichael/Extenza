@@ -161,6 +161,7 @@ public final class PluginJavaScriptRuntime {
                 JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
                 JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
                 JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
+                JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN,
                 JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT
         };
         for (String feature : required) {
@@ -195,6 +196,10 @@ public final class PluginJavaScriptRuntime {
         private final AtomicBoolean closed = new AtomicBoolean(false);
         private long rateWindowStart;
         private int rateWindowCount;
+        private final Set<String> outstandingRequests =
+                java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private final java.util.concurrent.ConcurrentHashMap<String, ScheduledFuture<?>>
+                requestTimeouts = new java.util.concurrent.ConcurrentHashMap<>();
         private ScheduledFuture<?> expiry;
 
         RuntimeSession(PluginSession session, PluginPermissionBroker broker,
@@ -259,12 +264,25 @@ public final class PluginJavaScriptRuntime {
             }
             Map<String, Object> payload = Collections.unmodifiableMap(
                     stringMap((Map<?, ?>) payloadValue));
+            if (!outstandingRequests.add(id)) {
+                sendError(id, "duplicate-request-id");
+                return;
+            }
             AtomicBoolean answered = new AtomicBoolean(false);
+            ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
+                if (answered.compareAndSet(false, true)) {
+                    finishRequest(id);
+                    sendError(id, "request-timeout");
+                }
+            }, 15, TimeUnit.SECONDS);
+            requestTimeouts.put(id, timeout);
             try {
                 capabilityHandler.handle(pluginSession, capability, payload,
                         new CapabilityResultCallback() {
                             @Override public void onResult(Map<String, Object> value) {
-                                if (!answered.compareAndSet(false, true) || closed.get()) return;
+                                if (!answered.compareAndSet(false, true)) return;
+                                finishRequest(id);
+                                if (closed.get()) return;
                                 try {
                                     Map<String, Object> response = new LinkedHashMap<>();
                                     response.put("protocol", 1);
@@ -279,13 +297,24 @@ public final class PluginJavaScriptRuntime {
                                 }
                             }
                             @Override public void onError(String safeErrorCode) {
-                                if (!answered.compareAndSet(false, true) || closed.get()) return;
+                                if (!answered.compareAndSet(false, true)) return;
+                                finishRequest(id);
+                                if (closed.get()) return;
                                 sendError(id, safeErrorCode == null ? "operation-failed" : safeErrorCode);
                             }
                         });
             } catch (RuntimeException exception) {
-                if (answered.compareAndSet(false, true)) sendError(id, "operation-failed");
+                if (answered.compareAndSet(false, true)) {
+                    finishRequest(id);
+                    sendError(id, "operation-failed");
+                }
             }
+        }
+
+        private void finishRequest(String id) {
+            outstandingRequests.remove(id);
+            ScheduledFuture<?> timeout = requestTimeouts.remove(id);
+            if (timeout != null) timeout.cancel(false);
         }
 
         private boolean allowRate() {
@@ -331,6 +360,9 @@ public final class PluginJavaScriptRuntime {
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
             if (expiry != null) expiry.cancel(false);
+            for (ScheduledFuture<?> timeout : requestTimeouts.values()) timeout.cancel(false);
+            requestTimeouts.clear();
+            outstandingRequests.clear();
             pluginSession.stop();
             closeQuietly(port);
             closeQuietly(isolate);
