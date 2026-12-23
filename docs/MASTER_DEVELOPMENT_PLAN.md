@@ -1,11 +1,12 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.0  
+**Version:** 2.1  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
 **Last updated:** 2026-12-23
+**Approved product decisions:** [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md)
 
-> This document is the authoritative development baseline for EXTENZA. It supersedes earlier draft plans while preserving the approved product identity and vision. Any future change to scope, architecture, security posture, or release criteria must be recorded as an explicit project decision rather than silently changing this plan.
+> This document is the authoritative technical development baseline for EXTENZA and must be read together with [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md), which records the product owner's approved decisions. The approved decisions supplement and take precedence over any conflicting draft assumptions in this plan. Any future change to scope, architecture, security posture, or release criteria must be recorded as an explicit project decision rather than silently changing this plan.
 
 ## 1. Product identity
 
