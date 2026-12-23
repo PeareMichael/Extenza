@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8
+**Latest implementation commit:** 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype; disabled-only package storage and integrity-checked registry implemented. AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed runtime feature probe committed; validation run 51429287260 pending.
+**Overall status:** In progress — native Android browser prototype; disabled-only package storage/registry, AndroidX JavaScriptEngine 1.1.1 dependency, fail-closed runtime feature probe, and P-256 signed-package verification foundation committed. Validation run 51429757115 pending.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -42,8 +42,11 @@
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [x] Implement disabled-only atomic package installation: copy to bounded app-private staging, validate the staged archive, extract only manifest-listed payload files, verify each payload hash, write a host-owned disabled/unverified record, and publish with an atomic directory rename. Updates/replacements remain disabled.
 - [x] Add persistent registry enumeration/recovery and explicit uninstall lifecycle. The registry rechecks host-owned install records, exact payload inventory, sizes, and SHA-256 hashes; uninstall atomically removes only a verified disabled/untrusted package. CI validation is pending.
-- [ ] Define publisher signature/trust, key enrolment, revocation, and recovery policy.
-- [ ] Integrate AndroidX JavaScriptSandbox 1.1.1 with feature checks, serialized plugin sessions, heap/time limits, and bounded MessagePort protocol.
+- [x] Define publisher signature/trust, key enrolment, revocation, rotation, and recovery policy in the security contract.
+- [x] Add P-256 ECDSA/SHA-256 manifest signature parsing, canonical signing payload, fail-closed verifier, trust-store interface, and signed-package test harness. CI validation pending.
+- [ ] Implement persistent HMAC-authenticated publisher key pins, explicit fingerprint enrollment, rotation, revocation tombstones, and recovery.
+- [x] Add AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed feature probe for heap limit, termination, and MessagePort support. CI validation pending.
+- [ ] Integrate serialized JavaScriptSandbox plugin sessions, heap/time limits, and bounded MessagePort protocol.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
 - [ ] Keep plugin execution disabled until runtime and end-to-end security acceptance checks pass.
 
@@ -101,3 +104,11 @@ Poll CI run 51428308845 and verify package registry tests, Android debug assembl
 - CI run 51428308845 is pending/in progress; no result is claimed.
 - No current-batch APK artifact is verified. Previous successful build run 51426788232 predates the registry changes and does not validate them.
 - No real-device installation, browser functional/security test, or performance measurement has been performed.
+
+
+## Latest source and CI checkpoint — 2026-12-23
+
+- Source commit: 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010.
+- Previous CI run 51429572789 failed at Java compilation due to a missing Manifest constructor parameter for the new signature record. Corrected in the current source commit.
+- CI run 51429757115 is in progress; no test/build/lint/artifact success is claimed for this source yet.
+- The earlier registry source commit ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd remains validated by successful run 51428308845.

@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest repository HEAD:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8  
-**Latest source implementation:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8  
-**Status:** Native Android browser prototype; plugin package validation, disabled-only installation, persistent integrity-checked registry and uninstall are implemented. The package registry CI run passed tests, debug APK assembly, lint, and artifact upload. A new CI run for the AndroidX runtime dependency and feature probe is currently in progress.  
+**Latest repository HEAD:** 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010  
+**Latest source implementation:** 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010  
+**Status:** Native Android browser prototype; package validation, disabled-only install/registry/uninstall, AndroidX runtime feature probe, and P-256 signature verification foundation are committed. CI validation of the signature/runtime batch is in progress.  
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -32,10 +32,11 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - Uninstall atomically moves a verified package out of the live registry and removes it. Installed package files remain read-only during normal operation.
 - All installed plugins remain disabled and publisher-unverified. No plugin JavaScript is executed.
 - Added AndroidX JavaScriptEngine 1.1.1 and a fail-closed PluginRuntimeGate probe. It checks sandbox availability and mandatory heap-limit, termination, and MessagePort features, then closes the sandbox. It does not create an isolate or execute plugin code; runtime integration remains incomplete.
+- Added optional P-256 ECDSA/SHA-256 signature metadata to the strict manifest parser, a deterministic canonical signature payload, and a fail-closed verifier that checks publisher/key identity, enrolled-key state, P-256 curve, fingerprint, and signature. Added a trust-store interface and dependency-free signed-package tests. This does not yet provide a persistent trust store or enable plugins.
 
 ## Latest validation evidence
 
-- Latest repository HEAD before this documentation update: `99c1ba79d65b56e16c7a72510fc274e8e85007a8`.
+- Latest source implementation commit: `8d6f4cc736e8d89ff572ebda73d71d34cc8b7010`.
 - Source implementation commit: `ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd`.
 - GitHub Actions run **51428308845** completed successfully on source commit `ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd`.
 - Completed steps: checkout, JDK 17 setup, Android SDK 36 setup, Gradle setup, dependency-free test harnesses, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload.
@@ -66,8 +67,10 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 
 ## Next exact actions
 
-1. Verify CI run `51429287260`; fix any actual dependency/API/compiler issue before further runtime work.
-2. Implement the signed package envelope, canonical signature payload, P-256 verification, and persistent publisher-key pin/revocation store. Keep all packages disabled until the trust and runtime gates are complete.
+1. Verify CI run 51429757115 for the P-256 signed-package parser/verifier and AndroidX runtime feature-probe batch. Fix only errors confirmed by the run.
+2. Implement the persistent HMAC-authenticated publisher-key pin/revocation store, including explicit fingerprint confirmation, P-256 key validation, old-key-authorized rotation, revocation tombstones, and fail-closed recovery.
+3. Connect signature verification to the package registry so signed/unknown/invalid/revoked states are visible and no package can be treated as trusted without an enrolled active key.
+4. Integrate AndroidX JavaScriptSandbox sessions only after publisher trust and explicit user enablement; keep one serialized plugin session, bounded source/messages, heap/deadline/termination controls, and MessagePort-only broker communication.
 2. Add tests for valid signatures, tampering, wrong publisher ID, unknown keys, revoked keys, key rotation, corrupted trust records, and downgrade rejection.
 3. Integrate AndroidX JavaScriptSandbox 1.1.1 with runtime feature detection, serialized sessions, bounded source/message sizes, heap limits, deadlines, termination, and MessagePort-only communication.
 4. Connect sandbox requests to host-created sessions and PluginPermissionBroker. Never expose Android Context, cookies, page contents, credentials, arbitrary files, raw native objects, or unrestricted network access.
@@ -82,3 +85,14 @@ No product decisions are currently required. Make routine technical and sequenci
 ## Pause and recovery protocol
 
 Before an intentional pause, record exact branch/HEAD, completed work, validation evidence, blockers, and the next exact action here. Provide a visible Continue action that sends `/continue`. Do not claim background progress: work resumes when the user sends the command.
+
+
+## Signed-package implementation checkpoint — 2026-12-23
+
+- Source commit: 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010.
+- Manifest parser now accepts an optional strict signature object with algorithm SHA256withECDSA, lowercase SHA-256 public-key fingerprint, and canonical base64url ECDSA signature bytes.
+- Canonical signature payload is versioned and deterministic; it binds algorithm, key fingerprint, plugin identity/version/metadata, publisher identity, entry/runtime/API compatibility, capabilities and reasons, dependencies, data schema version, and sorted payload inventory.
+- PluginPackageSignatureVerifier fails closed for unsigned packages, unknown keys, revoked/inactive keys, publisher/key mismatch, fingerprint mismatch, unsupported public-key curves, invalid signatures, trust-store failure, and crypto failure. It accepts only P-256 EC keys.
+- Added a publisher trust-store interface with explicit fingerprint confirmation for enrollment and a dependency-free signed-package test harness. Persistent key-store implementation and runtime activation integration remain outstanding.
+- CI run 51429572789 failed on the first compile attempt because the new signature field was missing from the Manifest constructor parameters. This was corrected in source commit 8d6f4cc736e8d89ff572ebda73d71d34cc8b7010.
+- CI run 51429757115 is currently validating the corrected source plus AndroidX JavaScriptEngine 1.1.1 dependency and PluginRuntimeGate. Do not claim success until it completes.
