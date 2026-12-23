@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Status:** Ready to resume  
+**Status:** Ready to resume — hybrid architecture approved  
 **Current phase:** Phase 0 — Specification and architecture freeze
 
 ## Resume command
@@ -12,7 +12,8 @@ Send /continue to resume EXTENZA from this checkpoint.
 
 ## Verified completed work
 
-- Product identity, approved direction, 20 product decisions, and Master Development Plan v2.1 saved and read back.
+- Product identity, approved direction, 20 original product decisions, and Master Development Plan v2.2 saved and read back.
+- Hybrid architecture approved: web technologies for interface/plugin UI where suitable, hosted by a real native Android browser shell; plugin execution remains isolated and permission-controlled.
 - Autonomous development workflow, decision log, status, and continuation protocol saved and read back.
 - Engineering Architecture Specification v0.1 saved and read back.
 - Plugin Security Threat Model and API Contract v0.1 saved and read back. It includes trust boundaries, attacker assumptions, 25 threat scenarios, package/manifest rules, versioned messaging, capability catalogue, permission lifecycle, and planned negative tests.
@@ -21,11 +22,11 @@ Send /continue to resume EXTENZA from this checkpoint.
 
 ## Current work item
 
-Reconcile the three engineering specifications into a coherent Phase 0 baseline, then establish the minimal Android project needed to test the engine. Preserve engine-neutral browser interfaces and keep open-web browsing entirely separate from privileged plugin APIs.
+Reconcile the three engineering specifications into a coherent Phase 0 baseline under the newly approved hybrid architecture, then establish the minimal Android project needed to test the engine. Use web technologies to accelerate interface work, but preserve a real native Android browser shell, engine-neutral browser interfaces, and strict separation between open-web content and privileged plugin APIs.
 
 ## Next exact action
 
-Inspect the repository tree and branch head for concurrent changes; confirm whether any Android source/build files have appeared. If the repository remains documentation-only, create the smallest reproducible Android WebView evaluation prototype with address/search, HTTP(S) rendering, essential navigation, safe scheme/TLS policy, and renderer recovery. Keep plugin execution out of this prototype. Run the build only when an actual Android build environment is available and record the exact output.
+Inspect the repository tree and branch head for concurrent changes; confirm whether any Android source/build files have appeared. If the repository remains documentation-only, create the smallest reproducible hybrid Android WebView evaluation prototype: web-technology interface where appropriate, native Android host, address/search, HTTP(S) rendering, essential navigation, safe scheme/TLS policy, and renderer recovery. Keep plugin execution out of this prototype. Run the build only when an actual Android build environment is available and record the exact output.
 
 ## Open engineering decisions
 
