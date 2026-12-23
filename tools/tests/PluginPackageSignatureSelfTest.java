@@ -186,6 +186,21 @@ public final class PluginPackageSignatureSelfTest {
         @Override public void removeAllForPlugin(String id) {
             records.entrySet().removeIf(entry -> entry.getValue().getPluginId().equals(id));
         }
+        @Override public void disableAllForPublisher(String fingerprint, long changedAt)
+                throws java.io.IOException {
+            for (Map.Entry<String, LifecycleRecord> entry
+                    : new java.util.ArrayList<>(records.entrySet())) {
+                LifecycleRecord record = entry.getValue();
+                if (record.getPublisherFingerprint().equals(fingerprint) && record.isEnabled()) {
+                    if (changedAt < record.getChangedAtEpochMillis()) {
+                        throw new java.io.IOException("Lifecycle timestamp cannot move backwards");
+                    }
+                    records.put(entry.getKey(), new LifecycleRecord(record.getPluginId(),
+                            record.getPluginVersion(), record.getPublisherFingerprint(),
+                            record.getArchiveSha256(), false, changedAt));
+                }
+            }
+        }
         @Override public void disableAllForPublisher(String fingerprint, long changedAt) {
             for (Map.Entry<String, LifecycleRecord> entry
                     : new java.util.ArrayList<>(records.entrySet())) {
