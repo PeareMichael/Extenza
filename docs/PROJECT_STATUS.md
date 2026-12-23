@@ -1,3 +1,13 @@
+
+### GitHub release redirect security — 2026-12-23
+
+- [x] Added manual, bounded HTTPS redirect handling for GitHub plugin downloads; each redirect destination is validated against the explicit GitHub host allowlist before connecting.
+- [x] Added strict URL policy checks for scheme, host, user-info, port, fragment, malformed destinations, and redirect limit.
+- [x] Added 19 dependency-free regression assertions and wired them into scripts/test-address-resolver.sh.
+- [x] Local Java 17 execution of the 19 redirect-policy assertions passed.
+- [ ] Matching GitHub Actions run (full self-tests, Android debug assembly, lint) not yet verified.
+- [ ] End-to-end sample plugin acceptance, physical Android acceptance, Android Keystore validation, independent security review, and final signed APK remain outstanding.
+
 ## GitHub-link installer implementation — 2026-12-23
 
 - Feature branch: feature/github-link-plugin-install; draft PR: https://github.com/PeareMichael/Extenza/pull/1.
