@@ -372,9 +372,7 @@ public final class PluginManagerActivity extends Activity {
         }
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_EXPORT_PACKAGE) return;
+    private void handlePluginExportResult(int resultCode, Intent data) {
         File archive = pendingExportArchive;
         pendingExportArchive = null;
         if (archive == null) {
@@ -459,6 +457,10 @@ public final class PluginManagerActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_EXPORT_PACKAGE) {
+            handlePluginExportResult(resultCode, data);
+            return;
+        }
         if (requestCode != REQUEST_PACKAGE || resultCode != RESULT_OK
                 || data == null || data.getData() == null) return;
         Uri uri = data.getData();
