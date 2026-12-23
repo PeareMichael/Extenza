@@ -1,3 +1,5 @@
+> **Historical root checkpoint:** This file is retained for project history. The authoritative, current checkpoint is [docs/CONTINUATION_CHECKPOINT.md](docs/CONTINUATION_CHECKPOINT.md). Use /continue to resume from that file. Current source implementation: cf3b3c5d06d8d1bd9f673742825882d1e8aedbac (main). CI run 51437681730 passed tests, Android debug APK assembly, lint, and artifact upload. Authenticated lifecycle and plugin-scoped data foundations are implemented; runtime activation remains disabled pending controller integration.
+
 > **Historical root checkpoint:** This file is retained for project history. The authoritative, current checkpoint is [docs/CONTINUATION_CHECKPOINT.md](docs/CONTINUATION_CHECKPOINT.md). Use /continue to resume from that file. Current source implementation: c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0 (main). Latest CI run 51435682183 passed tests, Android debug APK assembly, lint, and artifact upload. Plugin manager import/trust/permission UI exists; plugin execution remains disabled pending host capability integration and end-to-end acceptance.
 
 # EXTENZA — Continuation Checkpoint

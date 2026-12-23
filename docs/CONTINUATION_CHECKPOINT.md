@@ -243,3 +243,13 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Earlier run `51437447985` failed on the pre-correction source commit `86ea99e0f186e66aee938b581875508eadae16f1`; its job-log download was unavailable. A compile-time checked-exception issue was identified by source review and fixed in `cf3b3c`.
 - Next exact action: poll run `51437681730`; if successful, record the artifact and continue to runtime/lifecycle integration. If it fails, retrieve available evidence and fix only confirmed issues.
 - Remaining plugin work: connect the authenticated lifecycle store to explicit manager enable/disable and runtime start/stop; connect the native storage handler and navigation snapshot; stop immediately on disable or publisher revocation; add sample plugin and end-to-end device validation. Keep plugin execution gated until all checks pass.
+
+
+## Authenticated lifecycle and plugin data foundations — 2026-12-23
+
+- Source commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac` passed CI run `51437681730`: dependency-free tests, Android debug APK assembly, lint, and artifact upload.
+- Artifact `extenza-debug-apk`, ID `17706632239`, size 2,424,800 bytes, archive digest `sha256:b28f5eb061bcf8128a5208629638e2175ec46f514f7b37dbd9c65360cd606b13`.
+- `FilePluginLifecycleStore` uses a dedicated Android Keystore HMAC key and binds enablement to plugin ID/version, publisher fingerprint, and signed archive SHA-256. Registry reads the exact identity; mismatched identity is disabled. Lifecycle state is removed on uninstall.
+- `PluginNamespaceStore` uses a dedicated Android Keystore HMAC key, per-plugin namespaces, bounded JSON values/keys/quotas, atomic writes, and uninstall cleanup. Namespace data does not cross plugin IDs.
+- `PluginCapabilityDispatcher` handles the current limited navigation metadata and plugin storage capability contract; `PluginHostCapabilityHandler` provides runtime callback handling for storage. Neither is yet connected to a persistent runtime controller or user-facing enable/disable flow.
+- Next exact action: create the app-scoped runtime controller; connect verified installed packages to `PluginJavaScriptRuntime`, `PluginPermissionBroker`, lifecycle store, navigation snapshot, and namespace store. Add explicit Enable/Start/Stop/Disable UI and stop sessions on key revocation or uninstall. Keep plugin execution disabled until this end-to-end path passes tests.
