@@ -60,6 +60,15 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
         root.setPadding(dp(10), dp(8), dp(10), dp(6));
+        // Android 15+ enforces edge-to-edge for newer target SDKs. Apply the
+        // system-bar insets so the browser controls remain clear of status/nav bars.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(dp(10) + insets.getSystemWindowInsetLeft(),
+                    dp(8) + insets.getSystemWindowInsetTop(),
+                    dp(10) + insets.getSystemWindowInsetRight(),
+                    dp(6) + insets.getSystemWindowInsetBottom());
+            return insets;
+        });
 
         LinearLayout addressRow = new LinearLayout(this);
         addressRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -245,7 +254,10 @@ public final class MainActivity extends Activity {
         String scheme = uri.getScheme();
         if (scheme == null || !(scheme.equalsIgnoreCase("http")
                 || scheme.equalsIgnoreCase("https"))) return false;
-        if (uri.getHost() == null || uri.getHost().isEmpty()) return false;
+        String host = uri.getHost();
+        if (host == null || host.isEmpty()) return false;
+        if (host.matches(".*[\\\\s\\\\\\\\\\\\p{Cntrl}].*")) return false;
+        if (raw.indexOf('\\n') >= 0 || raw.indexOf('\\r') >= 0 || raw.indexOf('\\t') >= 0) return false;
         if (uri.getUserInfo() != null) return false;
         int port = uri.getPort();
         return port == -1 || (port >= 1 && port <= 65535);
