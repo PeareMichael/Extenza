@@ -11,7 +11,7 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Deferred:** Monetisation and open-source/publication decisions remain open. Additional runtimes and non-Android platforms are future evaluations, not initial build targets.
 - **Delegation:** Routine technical, architectural, sequencing, implementation, testing, documentation, and repair decisions are delegated within scope. Approval gates remain for spending, credentials/security-sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, major scope changes, and significant unresolved security risks.
 - **Rationale:** Establish a complete long-term platform direction while protecting a small, independent, secure browser foundation and avoiding premature commitments.
-- **Authoritative detail:** `docs/APPROVED_PRODUCT_DECISIONS.md`.
+- **Authoritative detail:** docs/APPROVED_PRODUCT_DECISIONS.md.
 - **Status:** Approved by the product owner.
 
 ## 2026-12-23 — Establish autonomous development workflow
@@ -21,4 +21,11 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Approved scope:** Repository inspection, planning, routine technical choices, documentation, in-scope implementation, testing, safe repair, and progress reporting.
 - **Approval gates:** Spending, credentials/security-sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, material scope changes, and significant unresolved security risks.
 - **Automation approach:** Establish repository records first; configure CI only after the actual Android stack and build commands are selected; treat scheduled CI as distinct from an always-running autonomous coding agent.
-- **Status:** Operating baseline recorded in `docs/AUTONOMOUS_DEVELOPMENT_WORKFLOW.md`.
+- **Status:** Operating baseline recorded in docs/AUTONOMOUS_DEVELOPMENT_WORKFLOW.md.
+
+## 2026-12-23 — Establish initial engineering architecture baseline
+
+- **Decision:** Adopt a layered Android architecture with an engine-neutral browser domain, rendering adapter, isolated plugin lifecycle/runtime, versioned capability registry, central permission broker, namespaced plugin data, validated messaging, and safe recovery mode.
+- **Rationale:** Preserve an independently functioning minimal browser while enabling a secure, extensible plugin platform without exposing privileged browser internals.
+- **Engine evaluation:** Prototype Android System WebView first for minimum footprint; retain GeckoView as the browser-oriented alternative if WebView fails required compatibility, control, or security acceptance tests. Do not build a custom Chromium fork for the initial release.
+- **Status:** Initial specification recorded in docs/ENGINEERING_ARCHITECTURE_SPECIFICATION.md. This is an engineering baseline, not proof of implementation or final engine selection. Final engine selection requires prototype measurements and acceptance evidence.
