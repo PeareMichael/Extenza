@@ -133,6 +133,12 @@ public final class PluginManagerActivity extends Activity {
         root.addView(importActions);
         importButton.setOnClickListener(view -> choosePackage());
         createButton.setOnClickListener(view -> showPluginCreator());
+        Button githubLinkButton = button("Install from GitHub link");
+        LinearLayout.LayoutParams githubParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        githubParams.topMargin = dp(6);
+        root.addView(githubLinkButton, githubParams);
+        githubLinkButton.setOnClickListener(view -> showGitHubInstallDialog());
 
         status = text("Loading plugin registry…", 12, ACCENT);
         status.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -371,10 +377,50 @@ public final class PluginManagerActivity extends Activity {
         IO.execute(() -> inspectPackage(uri));
     }
 
+    private void showGitHubInstallDialog() {
+        EditText link = editor("GitHub repository or release URL",
+                "https://github.com/owner/repository/releases/latest", false);
+        new AlertDialog.Builder(this)
+                .setTitle("Install plugin from GitHub")
+                .setMessage("Paste a public GitHub repository or release link. EXTENZA will download its .zip release asset, verify the publisher signature and keep the plugin disabled until you approve its permissions.")
+                .setView(link)
+                .setPositiveButton("Download & verify", (dialog, which) -> {
+                    String address = link.getText().toString().trim();
+                    if (address.isEmpty()) {
+                        showStatus("Enter a GitHub repository or release link", true);
+                        return;
+                    }
+                    showStatus("Downloading plugin release from GitHub…", false);
+                    IO.execute(() -> {
+                        File archive = null;
+                        try {
+                            archive = GitHubReleasePackageDownloader.download(address, getCacheDir());
+                            inspectPackageFile(archive);
+                        } catch (Exception exception) {
+                            if (archive != null) archive.delete();
+                            runOnUiThread(() -> showStatus(
+                                    "GitHub install blocked: " + safeMessage(exception), true));
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void inspectPackage(Uri uri) {
         File archive = null;
         try {
             archive = copyToPrivateCache(uri);
+            inspectPackageFile(archive);
+        } catch (Exception exception) {
+            File failed = archive;
+            if (failed != null) failed.delete();
+            runOnUiThread(() -> showStatus("Import blocked: " + safeMessage(exception), true));
+        }
+    }
+
+    private void inspectPackageFile(File archive) {
+        try {
             final PluginPackageValidator.Result validated;
             try (InputStream input = new java.io.FileInputStream(archive)) {
                 validated = validator.validate(input);
@@ -388,13 +434,11 @@ public final class PluginManagerActivity extends Activity {
             } else if (verification.getStatus() == PluginPackageSignatureVerifier.Status.UNKNOWN_KEY) {
                 File pendingArchive = archive;
                 runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
-                archive = null;
             } else {
                 throw new IOException("Publisher signature rejected: " + verification.getStatus());
             }
         } catch (Exception exception) {
-            File failed = archive;
-            if (failed != null) failed.delete();
+            archive.delete();
             runOnUiThread(() -> showStatus("Import blocked: " + safeMessage(exception), true));
         }
     }
