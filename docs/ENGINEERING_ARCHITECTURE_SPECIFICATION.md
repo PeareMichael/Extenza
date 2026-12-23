@@ -1,6 +1,6 @@
 # EXTENZA — Engineering Architecture Specification
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Initial engineering baseline — subject to implementation validation  
 **Date:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
@@ -74,30 +74,27 @@ The engine-neutral browser domain should expose a small interface conceptually e
 
 Navigation events should be immutable, typed values such as started, redirected, committed, progress changed, completed, failed, title changed, and renderer/process gone. Engine-specific objects, JavaScript bridges, raw request interceptors, and internal settings are not exposed to plugins.
 
-## 3.3 Hybrid web-technology interface and native browser shell
+## 3.3 Native Android application implementation
 
-The approved implementation route is hybrid, not a browser-only website and not a web page pretending to be a full browser.
+EXTENZA is built directly as an Android application. A separate web app is not an intermediate product, and the browser is not based on a hybrid web-interface/native-shell architecture.
 
-**Web technology layer**
-- Use HTML, CSS, and JavaScript/TypeScript for the interface where this improves iteration speed and future reuse.
-- Reuse web UI components for plugin interfaces and future developer tooling where appropriate.
-- A browser-based prototype may validate layout, interaction, and visual design, but must be labelled as a UI prototype only.
-- Web technologies are a presentation/runtime choice, not a security boundary. They do not grant authority to inspect or control arbitrary websites.
+**Native Android application**
+- The Android app is the actual browser product from the first milestone.
+- Use a native Android UI toolkit for address/search entry, essential navigation, loading/error states, settings, and recovery controls.
+- The Android host owns application lifecycle, navigation policy, external intents, TLS/certificate decisions, downloads, platform integration, rendering-engine adapter, plugin management, and permission enforcement.
+- The browser engine loads arbitrary HTTP(S) websites inside the app. Website content remains untrusted and receives no privileged native bridge.
+- Keep the browser domain independent of Android UI classes and concrete engine types through clear interfaces and adapters.
 
-**Native Android host**
-- The Android app is the actual browser product and owns application lifecycle, address/search entry, essential navigation, external-intent policy, TLS/certificate decisions, downloads and platform integration, rendering-engine adapter, plugin management, and permission enforcement.
-- The browser engine loads arbitrary HTTP(S) websites inside the host app. Website content remains untrusted and receives no privileged native bridge.
-- Keep a minimal native recovery path available if the web-based interface layer fails, is unavailable, or is being updated. At minimum, the user must be able to return to a safe browser state and reach essential navigation/recovery controls.
-- Avoid coupling the browser domain or plugin API to a particular UI framework.
-
-**Plugin compatibility**
-- HTML/CSS/JavaScript/TypeScript plugins remain compatible with this direction. They are separately packaged and executed in a deliberately isolated plugin runtime, not simply injected into the current website or granted access to the browser's page context.
+**Web technologies and plugins**
+- HTML/CSS/JavaScript/TypeScript remain suitable for website content and the initial plugin language/UI format where supported by a deliberately isolated runtime.
+- Plugin code is separately packaged and executed in a constrained context; it is not simply injected into the current website or granted access to the browser's page context.
 - Plugins communicate with native host services through narrow, versioned, schema-validated, permission-checked messages.
 - Same-language compatibility does not imply same-origin access, unrestricted cross-site scripting, native authority, or automatic access to page contents.
-- Keep website JavaScript, EXTENZA interface code, and each plugin's execution context distinct. Never share privileged JavaScript globals between mutually untrusted parties.
-- Future desktop shells may reuse portable web UI and plugin components, but require their own platform adapter and security review.
+- Keep website JavaScript, native application UI, and each plugin's execution context distinct.
+- Future desktop/web shells may reuse suitable domain contracts and portable components, but require their own platform adapters and security review. They are not initial build targets.
 
-This decision improves interface development speed and cross-platform reuse while preserving the capabilities and security properties that require a real browser application.
+This direct Android-first route avoids the extra conversion work of building a separate web app before the actual browser.
+
 ## 4. Browser rendering-engine evaluation
 
 ### 4.1 Candidates
@@ -325,7 +322,7 @@ Tests not run must be marked **not run** with a reason. A passing unit suite doe
 
 The following are intentionally unresolved until evidence is available:
 - Final rendering engine and minimum Android API level.
-- Exact division between web-based interface components and native Android controls, including UI bridge design and recovery fallback.
+- Native Android UI toolkit and application module structure, selected through a minimal buildable prototype.
 - Native Android host toolkit and exact Gradle/module structure.
 - Exact plugin archive extension and publisher/signature trust policy.
 - Concrete JS runtime implementation and strongest feasible isolation mode.
