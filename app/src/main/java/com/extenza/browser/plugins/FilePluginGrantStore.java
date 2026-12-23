@@ -252,7 +252,7 @@ public final class FilePluginGrantStore implements PluginGrantStore {
                 key(right.getPluginId(), right.getPluginVersion(),
                         right.getCapabilityId(), right.getCapabilityVersion())));
         StringBuilder json = new StringBuilder();
-        json.append("{\"schemaVersion\":").append(SCHEMA_VERSION).append(",\"grants\":[");
+        json.append("{\"schemaVersion\":").append(PAYLOAD_SCHEMA_VERSION).append(",\"grants\":[");
         for (int i = 0; i < ordered.size(); i++) {
             if (i > 0) json.append(',');
             PluginGrant grant = ordered.get(i);
