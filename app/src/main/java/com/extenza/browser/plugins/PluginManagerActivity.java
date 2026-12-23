@@ -629,7 +629,7 @@ public final class PluginManagerActivity extends Activity {
                         ? "UNKNOWN RISK" : definition.getRisk().name();
                 review.addView(text(request.getId() + " v" + request.getVersion()
                         + " · " + risk + "\n" + purpose
-                        + "\\nPublisher reason: " + request.getReason(),
+                        + "\nPublisher reason: " + request.getReason(),
                         12, Color.WHITE));
             }
         }
