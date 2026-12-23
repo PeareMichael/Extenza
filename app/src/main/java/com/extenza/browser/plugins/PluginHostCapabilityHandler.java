@@ -147,11 +147,11 @@ public final class PluginHostCapabilityHandler
                 return;
             }
             TextView body = new TextView(currentActivity);
-            body.setText(message);
+            body.setText(title + "\n\n" + message);
             body.setTextColor(Color.rgb(225, 233, 246));
             body.setTextSize(14);
             new AlertDialog.Builder(currentActivity)
-                    .setTitle(title)
+                    .setTitle("EXTENZA plugin · " + pluginId)
                     .setView(body)
                     .setPositiveButton("Close", (dialog, which) -> { })
                     .show();
