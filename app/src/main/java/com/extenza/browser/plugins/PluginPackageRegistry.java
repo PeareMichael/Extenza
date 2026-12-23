@@ -233,16 +233,20 @@ public final class PluginPackageRegistry {
                         || !name.equals(signedPackage.getName())
                         || !publisherName.equals(signedPackage.getPublisherName())
                         || !entry.equals(signedPackage.getEntryPath())
-                        || signedPackage.getFileCount() != expected.size()
-                        || signedPackage.getExpandedBytes() != expanded) {
+                        || signedPackage.getFileCount() != expected.size()) {
                     throw new IOException("Signed archive identity differs from install record");
                 }
+                long signedPayloadBytes = 0;
                 for (PluginPackageValidator.FileRecord file : signedPackage.getFiles()) {
                     Entry installed = expected.get(file.getPath());
                     if (installed == null || installed.size != file.getSize()
                             || !installed.hash.equals(file.getSha256())) {
                         throw new IOException("Installed payload differs from signed archive");
                     }
+                    signedPayloadBytes += file.getSize();
+                }
+                if (signedPayloadBytes != expanded) {
+                    throw new IOException("Signed archive payload size differs from install record");
                 }
                 PluginPackageSignatureVerifier.Result verification =
                         signatureVerifier.verify(signedPackage);
