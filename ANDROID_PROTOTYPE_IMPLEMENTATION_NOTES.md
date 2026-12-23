@@ -1,4 +1,13 @@
 
+## Host-dispatched plugin lifecycle v1 — CI accepted — 2026-12-23
+
+- Plugin entry points may define optional async callbacks on globalThis.extenzaPlugin.
+- Host invokes onStart after the signed entry point has loaded. On Stop, a dedicated serial executor invokes onStop with a two-second deadline, then closes the port, isolate, and sandbox. Callback failures/timeouts do not prevent termination. Stop callbacks must not rely on host capability requests.
+- Admin Diagnostics sample now uses this host-dispatched contract rather than self-starting; manifest payload size and SHA-256 were refreshed and read back.
+- PluginLifecycleContractSelfTest adds eight dependency-free contract assertions.
+- CI run 51453749658 (#157) passed all dependency-free tests, Android compilation, debug assembly, lint, and APK artifact upload at source commit d3078274c58420d90cfd915c6bf8388dd0c23920.
+- Artifact ext​enza-debug-apk ID 17714092162, ZIP SHA-256 801eeebea0f8d25444d4804dc66efb4884cdb9383d0aea0644ea328711c434a6. Debug candidate only; physical-device acceptance remains outstanding.
+
 ## GitHub release downloader hardening — CI accepted — 2026-12-23
 
 - GitHubReleasePackageDownloader disables automatic HTTP redirects and follows a maximum of five hops manually.
