@@ -26,7 +26,7 @@ Reconcile the three engineering specifications into a coherent Phase 0 baseline 
 
 ## Next exact action
 
-Inspect the repository tree and branch head for concurrent changes; confirm whether any Android source/build files have appeared. If the repository remains documentation-only, create the smallest reproducible hybrid Android WebView evaluation prototype: web-technology interface where appropriate, native Android host, address/search, HTTP(S) rendering, essential navigation, safe scheme/TLS policy, and renderer recovery. Keep plugin execution out of this prototype. Run the build only when an actual Android build environment is available and record the exact output.
+Repository code search has confirmed no AndroidManifest.xml, build.gradle, settings.gradle, or gradlew matches. Next: define and add the smallest reproducible hybrid Android project scaffold, with a trusted local HTML/CSS/JS interface kept separate from a website-rendering WebView. The native Android host owns navigation, scheme/TLS policy, and renderer recovery. Do not add plugin execution or a privileged bridge to arbitrary websites. After scaffold creation, inspect all files and dependencies; run a build only when an actual Android build environment is available and record the exact output.
 
 ## Open engineering decisions
 
