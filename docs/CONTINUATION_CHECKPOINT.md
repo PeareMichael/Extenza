@@ -5,7 +5,7 @@
 **Branch:** main  
 **Latest repository HEAD:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
 **Latest source implementation:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
-**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest registry-attestation CI run is pending.
+**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest consolidated CI run `51434664455` passed tests, debug APK assembly, lint, and artifact upload.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -140,5 +140,15 @@ Before an intentional pause, record exact branch/HEAD, completed work, validatio
 - Extended the engine-neutral download callback with URL, user-agent, content disposition, MIME type, and content length.
 - Connected WebView download events to Android DownloadManager. Downloads are saved to the public Downloads collection with completion notifications; only HTTP(S) URLs are accepted.
 - Filenames are sanitized and bounded. Website cookies are deliberately not copied into DownloadManager request headers, avoiding the risk of credentials being forwarded across redirects; authenticated downloads may therefore require a future safer same-origin transfer design.
-- The latest test/build workflow is queued; this feature is committed and read back from `main`, but has not yet passed Android build/lint or device validation.
-- Next action: verify the queued consolidated Android workflow, then continue with the native plugin import, publisher fingerprint review, capability permission UI, and end-to-end runtime integration.
+- CI run `51434664455` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`. Device validation is still pending.
+- Artifact: `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, archive digest `sha256:e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57`.
+- Next action: make signed package imports self-contained by embedding and validating the publisher public key, then implement native publisher fingerprint review, capability permission UI, and end-to-end runtime integration.
+
+
+## Latest consolidated validation — 2026-12-23
+
+- CI run `51434664455` passed all dependency-free test harnesses, `:app:assembleDebug`, `:app:lintDebug`, and APK artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
+- Artifact `extenza-debug-apk`, ID `17705033002`, size 2,396,977 bytes, archive digest `sha256:e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57`.
+- Browser downloads now use Android DownloadManager for HTTP(S), sanitize filenames, and do not forward website cookies to the download request. Device behaviour and authenticated-download compatibility remain untested.
+- Latest source implementation is 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa; docs-only commits may advance main HEAD after it.
+- Next exact action: add an embedded publisher public key to the signed package format so a valid unknown-key signature can be verified before the user explicitly confirms its fingerprint. Then build the native plugin import/trust/permission manager UI. No plugin is currently user-enabled or device-tested.
