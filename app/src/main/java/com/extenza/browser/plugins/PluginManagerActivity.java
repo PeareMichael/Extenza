@@ -628,7 +628,7 @@ public final class PluginManagerActivity extends Activity {
                 String risk = definition == null
                         ? "UNKNOWN RISK" : definition.getRisk().name();
                 review.addView(text(request.getId() + " v" + request.getVersion()
-                        + " · " + risk + "\\n" + purpose
+                        + " · " + risk + "\n" + purpose
                         + "\\nPublisher reason: " + request.getReason(),
                         12, Color.WHITE));
             }
