@@ -133,3 +133,24 @@ If a check cannot run because the environment or required tooling is unavailable
 ## 10. Practical execution boundary
 
 The assistant can automate repository work and use available tools during active work. It cannot truthfully promise to keep coding continuously in the background between conversations unless a separately configured and available automation/agent service is in place. GitHub Actions can continue running configured workflows independently, but CI is not a substitute for an autonomous development agent.
+
+
+## 11. Continuation command and interruption protocol
+
+The user's single resume command is **`/continue`**.
+
+When the user sends `/continue`, the assistant must:
+1. Read `docs/CONTINUATION_CHECKPOINT.md`, `docs/PROJECT_STATUS.md`, the master plan, relevant decision records, and the current GitHub branch/repository state.
+2. Verify the latest recorded commit and reconcile any work that may have occurred after the checkpoint.
+3. Resume from the exact next incomplete action. Do not restart completed work, silently discard partial work, or ask the user to repeat information already recorded.
+4. Continue with the highest-priority safe, unblocked task under the approved scope.
+
+Before any intentional pause, stop, handoff, or end of an active work session, the assistant must:
+- Update the continuation checkpoint and project status with completed work, in-progress work, exact next action, blockers, and verification evidence.
+- Read the updated records back from GitHub and verify the branch and commit.
+- Explain the reason for pausing, the current state, what happens next, and whether the user needs to act.
+- Present a visible **Continue EXTENZA** control that sends `/continue`.
+
+Do not use a Continue control as a substitute for saving a checkpoint. The checkpoint is the source of truth; the command triggers recovery and resumption.
+
+**Unavoidable limitation:** The assistant cannot guarantee advance warning of sudden app closure, network loss, platform interruption, or context termination. To reduce lost work, checkpoint after each meaningful completed task and before risky or long-running operations. Never claim that unsaved or unverified work will survive an unexpected interruption.
