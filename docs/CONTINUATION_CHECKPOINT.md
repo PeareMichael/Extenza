@@ -290,3 +290,12 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Never commit production keystores, passwords, or signing secrets. Use a signing identity controlled by the user.
 - Last verified source checkpoint: `feature/github-link-plugin-install` at `e25d1722b9fbe39ce6a9e06ead86c3a349b47d46`; CI run #170 passed dependency-free tests, Android debug assembly, lint, and artifact upload. This is not production-signing or device-acceptance evidence.
 - PR #1 remains draft/open/unmerged; `main` remains unchanged.
+
+## Production release preparation resumed — 2026-12-23
+
+- Added guarded production signing configuration in `app/build.gradle.kts`. Release signing reads four owner-controlled values from Gradle properties or environment variables: `EXTENZA_RELEASE_STORE_FILE`, `EXTENZA_RELEASE_STORE_PASSWORD`, `EXTENZA_RELEASE_KEY_ALIAS`, and `EXTENZA_RELEASE_KEY_PASSWORD`.
+- The `packageRelease` task now depends on `verifyReleaseSigningConfiguration`, which fails when required values are missing or the keystore file does not exist. Debug builds remain independent of production signing.
+- Added `docs/PRODUCTION_SIGNING.md` documenting secure key creation, private storage, backups, configuration, and post-build signature verification. No keystore, password, or signing secret was created or committed.
+- **Signing is still unconfigured** until the project owner supplies/creates their private keystore and credentials in their local secure environment. Do not ask for or accept passwords in chat.
+- CI validation is required for this Gradle change; do not mark release configuration validated until the matching workflow passes. The existing #170 result predates this change.
+- Immediate next action: inspect the branch workflow result for this change, fix any Gradle or lint issues, then continue release-critical source review. Keep the user-approved master checklist above authoritative; diagnostics remain deferred until after APK delivery and Play Store work remains out of scope.
