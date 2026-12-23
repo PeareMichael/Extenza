@@ -46,3 +46,12 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Prototype allowance:** A web/PWA prototype may accelerate interface design, but it does not prove browser-engine behaviour, native security, plugin isolation, or Android product completion.
 - **Rationale:** Improve development speed and future interface reuse without sacrificing real browser functionality, plugin independence, or the approved security model.
 - **Status:** Approved by the product owner; implementation and validation pending.
+
+## 2026-12-23 — Supersede hybrid route; build the Android app directly
+
+- **Decision:** Build EXTENZA directly as an Android application. Do not build a separate web app first and do not use a hybrid web-interface/native-shell architecture for the browser.
+- **Implementation direction:** Use a native Android UI for the browser shell and essential controls. Keep the browser engine behind an adapter. HTML/CSS/JavaScript/TypeScript remain available for web content and the isolated plugin ecosystem where appropriate; this does not make the app hybrid or web-first.
+- **Future platforms:** Desktop and web editions may be considered later, with their own platform shells and security review. They are not initial targets.
+- **Rationale:** The immediate objective is the actual Android browser. Building a separate web app first would introduce conversion and integration work without delivering the required Android browser sooner.
+- **Supersedes:** The earlier 2026-12-23 hybrid-interface/native-shell decision in this log. That earlier entry is retained as audit history but is no longer current or approved.
+- **Status:** Current approved implementation direction; implementation and validation pending.
