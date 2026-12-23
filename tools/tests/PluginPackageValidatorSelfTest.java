@@ -107,6 +107,10 @@ public final class PluginPackageValidatorSelfTest {
         equal(null, registry.find("browser.cookies.read"), "cookies capability absent");
     }
 
+    static PluginPackageValidator.Result validatedSample() throws Exception {
+        return validate(zip(validManifest(), payload()));
+    }
+
     private static void rejectsDirectoryEntries() throws Exception {
         byte[] archive = zipWithDirectoryEntry(validManifest(), payload());
         rejects(archive, "DIRECTORY_ENTRY");
