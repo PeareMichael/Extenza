@@ -90,6 +90,11 @@ public final class PluginJavaScriptRuntime {
             result.completeExceptionally(new SecurityException("Plugin session is not active"));
             return result;
         }
+        if (!matchesSignedEntry(pluginSession, pluginSource)) {
+            result.completeExceptionally(new SecurityException(
+                    "Runtime source does not match the signed package entry point"));
+            return result;
+        }
         if (pluginSource.isEmpty()
                 || pluginSource.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {
             result.completeExceptionally(new IllegalArgumentException("Plugin entry point is empty or too large"));
@@ -158,6 +163,11 @@ public final class PluginJavaScriptRuntime {
             }
         });
         return result;
+    }
+
+    private static boolean matchesSignedEntry(PluginSession session, String source) {
+        if (session == null || source == null || source.isEmpty()) return false;
+        return session.matchesSignedEntry(source);
     }
 
     private static void requireFeatures(JavaScriptSandbox sandbox) {
@@ -276,7 +286,7 @@ public final class PluginJavaScriptRuntime {
             ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
                 if (answered.compareAndSet(false, true)) {
                     finishRequest(id);
-                    sendError(id, "request-timeout");
+                    close();
                 }
             }, 15, TimeUnit.SECONDS);
             requestTimeouts.put(id, timeout);

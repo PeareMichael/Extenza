@@ -14,7 +14,8 @@ import java.util.zip.ZipOutputStream;
 public final class PluginPackageValidatorSelfTest {
     private static final PluginPackageValidator VALIDATOR = new PluginPackageValidator();
     private static final byte[] MAIN_JS =
-            "export function activate() { return true; }".getBytes(StandardCharsets.UTF_8);
+            "globalThis.plugin = Object.freeze({activate: function() { return true; }});"
+                    .getBytes(StandardCharsets.UTF_8);
     private static int assertions;
 
     public static void main(String[] args) throws Exception {
