@@ -386,6 +386,8 @@ public final class PluginJavaScriptRuntime {
 
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
+            // Revoke the host session immediately; bounded onStop runs without capabilities.
+            pluginSession.stop();
             if (expiry != null) expiry.cancel(false);
             for (ScheduledFuture<?> timeout : requestTimeouts.values()) timeout.cancel(false);
             requestTimeouts.clear();
@@ -397,7 +399,6 @@ public final class PluginJavaScriptRuntime {
                 } catch (Throwable ignored) {
                     // The sandbox may already be terminated or the callback may exceed its deadline.
                 } finally {
-                    pluginSession.stop();
                     closeQuietly(port);
                     closeQuietly(isolate);
                     closeQuietly(sandbox);
