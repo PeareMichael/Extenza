@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa
+**Latest implementation commit:** 2572218aac8bcb664cec655cd786b1d5280ae8e7
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51434664455 passed tests, debug assembly, lint and artifact upload. Plugins remain disabled pending native trust/permission UI, host capability integration, and real-device acceptance.
+**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51434664455 passed tests, debug assembly, lint and artifact upload. Signed public-key schema and verifier changes await CI run 51435379616. Plugins remain disabled pending native trust/permission UI, host capability integration, and real-device acceptance.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -42,6 +42,7 @@
 - [x] Grant-store payloads are authenticated with HMAC-SHA-256. AndroidKeystorePluginGrantIntegrity uses an Android Keystore key; verification does not silently create a replacement key.
 - [x] CI tests pass: 22 package/capability assertions, 15 broker assertions, 11 persistent-store/integrity assertions, and 44 URL assertions.
 - [x] CI run 51434664455 passed tests, :app:assembleDebug, :app:lintDebug, and artifact upload on source commit 7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa.
+- [ ] CI run 51435379616 validates the embedded public-key manifest schema and unknown-key signature verification.
 - [x] Artifact ext​enza-debug-apk ID 17705033002, 2,396,977 bytes, digest sha256:e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [x] Implement disabled-only atomic package installation: copy to bounded app-private staging, validate the staged archive, extract only manifest-listed payload files, verify each payload hash, write a host-owned disabled/unverified record, and publish with an atomic directory rename. Updates/replacements remain disabled.
@@ -53,7 +54,7 @@
 - [x] Add AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed feature probe for heap limit, termination, and MessagePort support. CI validation pending.
 - [x] Add one-plugin-at-a-time JavaScriptSandbox runtime with bounded heap/source/messages, startup deadlines, host request deadlines, MessagePort protocol, and broker authorization. Runtime hardening CI pending.
 - [x] Persist signed source archive and revalidate publisher signature state during registry recovery; reject signed recovery without trust services and compare the signed inventory to installed payload.
-- [ ] Add publisher public-key material to the signed package manifest and verify unknown-key signatures before fingerprint confirmation.
+- [x] Embed canonical X.509 publisher public key in signed manifests; validate fingerprint and verify unknown-key signatures before first-use fingerprint confirmation.
 - [ ] Add native import and exact-fingerprint publisher trust review.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
 - [ ] Keep plugin execution disabled until runtime and end-to-end security acceptance checks pass.

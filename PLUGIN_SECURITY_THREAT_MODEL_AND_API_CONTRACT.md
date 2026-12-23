@@ -378,3 +378,17 @@ No unresolved item authorises scope expansion. Use conservative local-prototype 
 - OWASP MASWE-0035 — WebViews Loading Untrusted Content: https://mas.owasp.org/MASWE/MASVS-PLATFORM/MASWE-0035/
 
 This document is an engineering design baseline, not implementation evidence or an independent audit.
+
+
+## Publisher package signature and first-use trust
+
+A signed package's manifest signature object contains:
+
+- `algorithm`: currently `SHA256withECDSA`.
+- `keyFingerprint`: lowercase hexadecimal SHA-256 of the publisher's X.509 DER public key.
+- `publicKey`: canonical unpadded base64url X.509 DER public key (P-256).
+- `value`: canonical unpadded base64url ECDSA signature.
+
+The canonical signed payload binds the algorithm, fingerprint, package identity, runtime/API metadata, declared capabilities/dependencies, entry path, and exact file inventory/hashes. The fingerprint binds the embedded public key. The verifier checks the embedded key curve and signature before reporting a valid but unenrolled key as `UNKNOWN_KEY`. Invalid signatures, mismatched keys, inactive keys, revoked keys, and unavailable trust state are distinct fail-closed outcomes.
+
+A native trust-review UI must display the publisher identity and full fingerprint and require the user to enter/confirm that exact fingerprint before enrolling the embedded public key. A valid signature is not permission to execute: packages remain disabled until the user separately reviews and grants each requested capability. No automatic trust-on-first-use or unsigned execution is permitted.
