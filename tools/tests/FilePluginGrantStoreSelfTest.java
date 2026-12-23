@@ -33,6 +33,7 @@ public final class FilePluginGrantStoreSelfTest {
     public static void main(String[] args) throws Exception {
         persistsAndReloadsGrants();
         revocationIsVisibleAcrossStoreInstances();
+        uninstallRevokesAllVersionsAndPreservesOtherPlugins();
         corruptStoreFailsClosedAndCanBeExplicitlyReset();
         duplicateJsonKeysInvalidateTheStore();
         unsupportedGrantRecordsInvalidateTheStore();
@@ -74,6 +75,37 @@ public final class FilePluginGrantStoreSelfTest {
                     "browser.navigation.read", 1);
             equal(null, first.find(session.getPluginId(), session.getPluginVersion(),
                     "browser.navigation.read", 1), "revocation visible without cache");
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void uninstallRevokesAllVersionsAndPreservesOtherPlugins() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-uninstall-");
+        try {
+            FilePluginGrantStore store = new FilePluginGrantStore(
+                    directory.toFile(), REGISTRY, TEST_INTEGRITY);
+            store.save(new PluginGrant("com.example.reading-tools", "1.2.0",
+                    "browser.navigation.read", 1,
+                    PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                    PluginGrant.Decision.GRANTED, NOW - 1000, 0, 1));
+            store.save(new PluginGrant("com.example.reading-tools", "1.3.0",
+                    "browser.navigation.read", 1,
+                    PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                    PluginGrant.Decision.GRANTED, NOW - 1000, 0, 1));
+            store.save(new PluginGrant("com.example.other-tools", "1.2.0",
+                    "browser.navigation.read", 1,
+                    PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                    PluginGrant.Decision.GRANTED, NOW - 1000, 0, 1));
+
+            store.revokeAllForPlugin("com.example.reading-tools");
+            equal(null, store.find("com.example.reading-tools", "1.2.0",
+                    "browser.navigation.read", 1), "old version grant removed on uninstall");
+            equal(null, store.find("com.example.reading-tools", "1.3.0",
+                    "browser.navigation.read", 1), "new version grant removed on uninstall");
+            equal(PluginGrant.Decision.GRANTED, store.find("com.example.other-tools", "1.2.0",
+                    "browser.navigation.read", 1).getDecision(),
+                    "unrelated plugin grant preserved");
         } finally {
             deleteTree(directory);
         }

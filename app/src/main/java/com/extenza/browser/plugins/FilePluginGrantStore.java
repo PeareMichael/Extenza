@@ -101,6 +101,20 @@ public final class FilePluginGrantStore implements PluginGrantStore {
         });
     }
 
+    /** Remove every stored grant for a plugin ID across all versions and capabilities. */
+    public void revokeAllForPlugin(String pluginId) throws IOException {
+        if (pluginId == null || !PLUGIN_ID.matcher(pluginId).matches()) {
+            throw new IOException("Invalid plugin ID");
+        }
+        withLock(() -> {
+            Map<String, PluginGrant> grants = load();
+            boolean changed = grants.entrySet().removeIf(
+                    entry -> pluginId.equals(entry.getValue().getPluginId()));
+            if (changed) write(grants);
+            return null;
+        });
+    }
+
     /** Explicit recovery action: replace a corrupt grant file with an empty store. */
     public void resetAfterCorruption() throws IOException {
         withLock(() -> {

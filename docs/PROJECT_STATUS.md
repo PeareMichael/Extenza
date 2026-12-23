@@ -86,3 +86,12 @@
 - [x] Cryptographically valid unknown publishers display publisher identity and the exact embedded public-key SHA-256 fingerprint. The UI warns that embedded key material is not proof of identity and requires explicit user confirmation before enrollment.
 - [x] Trusted atomic package installation; imported packages remain disabled.
 - [ ] Capability grant/revoke UI and installed-plugin lifecycle management remain outstanding.
+
+
+### Plugin manager and uninstall consent cleanup — 2026-12-23
+
+- [x] Native Plugins manager provides package import, publisher fingerprint trust review, installed-package listing, capability grant/deny review, publisher-key revocation, and disabled-package removal.
+- [x] Removing a plugin revokes all stored grants for its plugin ID across every version before package deletion. This prevents old consent from silently returning if the same plugin ID/version is installed again.
+- [x] Added dependency-free regression coverage for multi-version grant cleanup while preserving other plugins' grants.
+- [x] Consolidated plugin management entry point: browser opens the Plugins manager; removed the duplicate direct import path from the browser screen.
+- [ ] Validate this source batch in CI; plugin execution remains disabled.

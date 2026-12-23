@@ -411,6 +411,8 @@ public final class PluginManagerActivity extends Activity {
                 .setMessage("Remove " + id + " and its installed files? This cannot be undone.")
                 .setPositiveButton("Remove", (dialog, which) -> IO.execute(() -> {
                     try {
+                        // Remove grants first so reinstalling the same ID/version cannot resurrect consent.
+                        grantStore.revokeAllForPlugin(id);
                         packageRegistry.uninstall(id);
                         runOnUiThread(() -> {
                             showStatus("Plugin removed: " + id, false);

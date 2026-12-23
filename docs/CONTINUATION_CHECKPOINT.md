@@ -168,3 +168,13 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - The native UI can now show the exact fingerprint and enroll the embedded key only after explicit user confirmation. No automatic trust-on-first-use.
 - CI run `51435379616` is pending/in progress against source commit `2572218aac8bcb664cec655cd786b1d5280ae8e7`.
 - Next exact action: verify CI, then implement the native plugin import screen with exact fingerprint entry, installed package list, and disabled-only uninstall. Add capability permission review before any runtime enablement.
+
+
+## Plugin manager completion and grant-cleanup hardening — 2026-12-23
+
+- Source baseline: `c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0`; preceding CI run `51435682183` passed tests, Android debug assembly, lint, and artifact upload.
+- Native Plugins manager now includes signed import, first-use publisher fingerprint confirmation, installed package display, capability grant/deny decisions, publisher-key revocation, and removal. All plugins remain disabled.
+- Hardening change: uninstall now revokes all grants for the plugin ID across every version before deleting package files. Without this, reinstalling an identical ID/version could have resurrected prior consent.
+- Added a dependency-free regression test covering all-version grant cleanup and ensuring another plugin's grants remain untouched.
+- Removed the duplicate Import plugin control and direct import implementation from the browser screen; the Plugins manager is the single management entry point.
+- Next: validate this batch in CI, then continue native runtime integration and capability handlers without enabling plugin execution prematurely.
