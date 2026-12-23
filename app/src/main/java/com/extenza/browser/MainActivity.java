@@ -256,8 +256,8 @@ public final class MainActivity extends Activity {
                 || scheme.equalsIgnoreCase("https"))) return false;
         String host = uri.getHost();
         if (host == null || host.isEmpty()) return false;
-        if (host.matches(".*[\\\\s\\\\\\\\\\\\p{Cntrl}].*")) return false;
-        if (raw.indexOf('\\n') >= 0 || raw.indexOf('\\r') >= 0 || raw.indexOf('\\t') >= 0) return false;
+        if (host.indexOf(' ') >= 0 || host.indexOf('\\') >= 0) return false;
+        if (raw.indexOf('\n') >= 0 || raw.indexOf('\r') >= 0 || raw.indexOf('\t') >= 0) return false;
         if (uri.getUserInfo() != null) return false;
         int port = uri.getPort();
         return port == -1 || (port >= 1 && port <= 65535);
