@@ -377,6 +377,11 @@ public final class MainActivity extends Activity {
 
     private void enqueueDownload(String rawUrl, String userAgent,
                                   String contentDisposition, String mimeType) {
+        if (!addressResolver.isAllowedHttpUrl(rawUrl)) {
+            Toast.makeText(this, "Only valid HTTP and HTTPS downloads are supported",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         final Uri uri;
         try {
             uri = Uri.parse(rawUrl);
