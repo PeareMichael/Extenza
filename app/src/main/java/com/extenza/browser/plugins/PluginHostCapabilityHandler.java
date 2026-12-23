@@ -75,17 +75,30 @@ public final class PluginHostCapabilityHandler
             if ("storage.plugin.read".equals(capabilityId)) {
                 requireKeys(payload, "key");
                 String key = requireString(payload.get("key"));
-                String value = storage.read(session.getPluginId(), key);
                 Map<String, Object> result = new LinkedHashMap<>();
-                result.put("found", value != null);
-                if (value != null) result.put("value", StrictJsonParser.parse(value));
+                synchronized (session) {
+                    if (!session.isActive()) {
+                        callback.onError("inactive-or-untrusted-session");
+                        return;
+                    }
+                    String value = storage.read(session.getPluginId(), key);
+                    result.put("found", value != null);
+                    if (value != null) result.put("value", StrictJsonParser.parse(value));
+                }
                 callback.onResult(result);
                 return;
             }
             if ("storage.plugin.write".equals(capabilityId)) {
                 requireKeys(payload, "key", "value");
                 String key = requireString(payload.get("key"));
-                storage.write(session.getPluginId(), key, encode(payload.get("value")));
+                String value = encode(payload.get("value"));
+                synchronized (session) {
+                    if (!session.isActive()) {
+                        callback.onError("inactive-or-untrusted-session");
+                        return;
+                    }
+                    storage.write(session.getPluginId(), key, value);
+                }
                 callback.onResult(Collections.<String, Object>singletonMap("saved", true));
                 return;
             }
