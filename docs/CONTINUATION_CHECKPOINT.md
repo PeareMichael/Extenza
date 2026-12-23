@@ -253,3 +253,14 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - `PluginNamespaceStore` uses a dedicated Android Keystore HMAC key, per-plugin namespaces, bounded JSON values/keys/quotas, atomic writes, and uninstall cleanup. Namespace data does not cross plugin IDs.
 - `PluginCapabilityDispatcher` handles the current limited navigation metadata and plugin storage capability contract; `PluginHostCapabilityHandler` provides runtime callback handling for storage. Neither is yet connected to a persistent runtime controller or user-facing enable/disable flow.
 - Next exact action: create the app-scoped runtime controller; connect verified installed packages to `PluginJavaScriptRuntime`, `PluginPermissionBroker`, lifecycle store, navigation snapshot, and namespace store. Add explicit Enable/Start/Stop/Disable UI and stop sessions on key revocation or uninstall. Keep plugin execution disabled until this end-to-end path passes tests.
+
+
+## Successful plugin capability/storage validation — 2026-12-23
+
+- Current branch at documentation checkpoint: `0a1f8e54c8e8febd861f63407d5e8e42d9e283b0`.
+- Tested source commit: `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`; follow-on checkpoint commits did not change the tested source tree.
+- CI run `51437681730` passed: dependency-free test harness, Android debug APK assembly, lint, and artifact upload.
+- Artifact: `extenza-debug-apk`, ID `17706632239`, 2,424,800 bytes, archive digest `sha256:b28f5eb061bcf8128a5208629638e2175ec46f514f7b37dbd9c65360cd606b13`, expiry 2026-12-30.
+- The successful batch includes plugin-scoped authenticated storage, dedicated Android Keystore HMAC key, safe storage cleanup on uninstall, origin-only navigation snapshot dispatch, and bounded storage read/write capability handling.
+- Important limitation: the dispatcher is not yet connected to `PluginJavaScriptRuntime`; plugins remain disabled. CI is not physical-device validation and does not establish Android Keystore behaviour on the target handset.
+- Next exact work: integrate the dispatcher with the sandbox runtime; add an explicit lifecycle controller and host-owned UI contribution mechanism; verify permission checks, publisher revocation, timeout/stop, and recovery before enabling plugins.

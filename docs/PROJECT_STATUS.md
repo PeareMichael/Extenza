@@ -118,7 +118,7 @@
 - [x] Add per-plugin isolated key/value storage authenticated with the Android Keystore-backed HMAC provider, atomic replacement, strict key/value/entry/store quotas, and fail-closed corruption handling.
 - [x] Clear plugin-owned storage during uninstall so reinstalling the same plugin ID cannot recover stale private data.
 - [x] Add dependency-free regression tests for persistence, namespace isolation, bounds, tampering, wrong-key detection, capability declaration/payload checks, origin-only navigation data, and uninstall cleanup.
-- [ ] Validate this source batch in CI. The dispatcher is not yet connected to the sandbox runtime; no plugins are enabled.
+- [x] Validate the capability/storage batch in CI: run `51437681730` passed dependency-free tests, debug APK assembly, lint, and artifact upload. The dispatcher is not yet connected to the sandbox runtime; no plugins are enabled.
 
 
 ### Plugin-scoped storage and capability handler — 2026-12-23
@@ -142,4 +142,13 @@
 
 - [x] Added the checked `StrictJsonParser.ParseException` to the dispatcher error-handling path; commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`.
 - [x] Follow-on source state includes the empty checkpoint commit `7704687d0c314753e6e7090fa608f27c59e5aa58`; no further source changes were made there.
-- [ ] Current CI run `51437681730`, attempt 2, is validating commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`. Do not mark storage/capability batch complete until tests, APK assembly, lint, and artifact upload succeed.
+- [x] CI run `51437681730` passed for commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`: dependency-free tests, debug APK assembly, lint, and artifact upload all succeeded. Artifact `extenza-debug-apk`, ID `17706632239`, 2,424,800 bytes, archive digest `sha256:b28f5eb061bcf8128a5208629638e2175ec46f514f7b37dbd9c65360cd606b13`.
+
+
+### Plugin storage/capability CI acceptance — 2026-12-23
+
+- [x] Confirmed the CI run `51437681730` passed all dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and APK artifact upload for source commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`.
+- [x] Artifact: `extenza-debug-apk`, ID `17706632239`, size 2,424,800 bytes, archive digest `sha256:b28f5eb061bcf8128a5208629638e2175ec46f514f7b37dbd9c65360cd606b13`, expires 2026-12-30.
+- [ ] Connect the allowlisted dispatcher to the sandbox runtime, with live publisher re-verification and per-call permission checks.
+- [ ] Add lifecycle start/stop orchestration and a constrained plugin UI contribution contract before enabling third-party plugin execution.
+- [ ] Add sample plugin and physical Android acceptance. Current CI does not verify Android Keystore provider behaviour or on-device isolation.
