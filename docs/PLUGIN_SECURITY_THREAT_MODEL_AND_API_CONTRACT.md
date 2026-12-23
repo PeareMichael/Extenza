@@ -1,7 +1,7 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Design baseline; package validator, capability allowlist, and in-memory-tested broker core implemented; persistent grant store, installer, runtime, and independent audit not yet implemented  
+**Status:** Package validator, capability allowlist, permission broker, and atomic persistent grant store implemented; runtime/installer/registry not yet implemented or independently audited  
 **Date:** 2026-12-23  
 **Branch:** main
 
@@ -38,6 +38,30 @@ The first structural package-validation layer is implemented in the Android Java
 - The current validator package layout is manifest.json plus declared payload files under plugin/. Signature/integrity metadata is not implemented.
 
 Remaining security gates: persistent integrity-protected grant storage, atomic app-private installation, dependency resolution, publisher signing/trust and revocation, plugin lifecycle, isolated runtime/resource controls, and full hostile-package/broker/isolation tests. The current tests are engineering checks, not an independent security audit.
+
+## Runtime selection — preferred Android sandbox
+
+**Decision:** Use AndroidX JavaScriptEngine as the preferred first plugin runtime, pinned to stable `androidx.javascriptengine:javascriptengine:1.1.1`. This is a provisional engineering selection pending dependency/build validation and real-device verification; it is not permission to execute plugins yet.
+
+Rationale and mandatory constraints:
+
+- AndroidX JavaScriptSandbox runs JavaScript in an isolated process and documents that evaluated code cannot access app data unless the host explicitly passes it. Use the application context and pass only bounded plugin source and explicit message data.
+- Stable 1.1.1 is preferred over the newer 1.2.0-alpha01. The alpha adds APIs for multiple concurrent shared/dedicated sandboxes, but EXTENZA should not depend on an alpha runtime for its first security boundary.
+- The stable API supports only one JavaScriptSandbox process per app at a time. Therefore the initial runtime must serialize plugin execution: one plugin sandbox/session at a time, with the sandbox closed between plugin sessions. Do not run mutually untrusted plugins concurrently in separate isolates and assume strong isolation; AndroidX documents only a moderate boundary between isolates in the same sandbox process.
+- Require runtime support checks before enabling plugins. At minimum require sandbox support, isolate heap-limit support, isolate termination support, and message-port support. If a required feature is missing, fail closed and leave plugins disabled while ordinary browsing continues.
+- Set a conservative per-plugin heap limit using IsolateStartupParameters. Enforce a host-side execution deadline; if it expires, terminate the isolate/sandbox when the termination feature is available, quarantine that plugin session, and keep browser core alive.
+- Use a MessagePort as the only plugin-to-host communication channel. Messages are untrusted and must be size-bounded, schema-validated, rate-limited, correlated to the host-created session, and authorized by PluginPermissionBroker on every operation.
+- Do not pass Android Context/Activity, browser objects, cookies, page content, arbitrary file descriptors, filesystem paths, network clients, credentials, or raw native objects into the sandbox. Do not provide a network/filesystem API by default.
+- API 26+ support is conditional on the installed WebView implementation supporting JavaScriptSandbox. Unsupported devices must retain core browsing but must not enable plugin execution. This needs device verification, including the user's target Android device.
+- A compromised sandbox must not be able to change host permissions, write grants, install/update packages, or access browser session state directly.
+
+Official references:
+- AndroidX JavaScriptEngine release notes: https://developer.android.com/jetpack/androidx/releases/javascriptengine
+- JavaScriptSandbox API: https://developer.android.com/reference/androidx/javascriptengine/JavaScriptSandbox
+- JavaScriptIsolate API: https://developer.android.com/reference/androidx/javascriptengine/JavaScriptIsolate
+- IsolateStartupParameters API: https://developer.android.com/reference/androidx/javascriptengine/IsolateStartupParameters
+
+The JavaScriptSandbox and JavaScriptIsolate APIs provide the process/isolate boundary, heap settings, feature detection, and message-port primitives. Actual EXTENZA runtime integration, API compatibility, timeout enforcement, and adversarial isolation tests remain outstanding. Do not claim a plugin runtime is operational until those checks pass.
 
 ## 2. Assets and impact
 
