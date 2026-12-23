@@ -42,7 +42,12 @@ final class GitHubReleasePackageDownloader {
             return downloadAsset(rawLink, cacheDirectory);
         }
 
-        JSONObject release = new JSONObject(readText(apiUrl));
+        final JSONObject release;
+        try {
+            release = new JSONObject(readText(apiUrl));
+        } catch (org.json.JSONException exception) {
+            throw new IOException("GitHub returned an invalid release response", exception);
+        }
         JSONArray assets = release.optJSONArray("assets");
         if (assets == null || assets.length() == 0) {
             throw new IOException("This GitHub release has no downloadable plugin assets");
@@ -73,6 +78,7 @@ final class GitHubReleasePackageDownloader {
         HttpURLConnection connection = open(address, "application/vnd.github+json");
         try {
             int status = connection.getResponseCode();
+            requireTrustedHttpsRedirect(connection);
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException(status == 404
                         ? "GitHub release not found (private repositories are not supported yet)"
@@ -92,6 +98,7 @@ final class GitHubReleasePackageDownloader {
         File outputFile = File.createTempFile("extenza-github-plugin-", ".zip", cacheDirectory);
         try {
             int status = connection.getResponseCode();
+            requireTrustedHttpsRedirect(connection);
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException("GitHub plugin download failed (HTTP " + status + ")");
             }
@@ -124,6 +131,18 @@ final class GitHubReleasePackageDownloader {
         }
     }
 
+    private static void requireTrustedHttpsRedirect(HttpURLConnection connection) throws IOException {
+        URL finalUrl = connection.getURL();
+        String host = finalUrl.getHost().toLowerCase(java.util.Locale.ROOT);
+        boolean trustedHost = "github.com".equals(host)
+                || "api.github.com".equals(host)
+                || "release-assets.githubusercontent.com".equals(host)
+                || "objects.githubusercontent.com".equals(host)
+                || host.endsWith(".githubusercontent.com");
+        if (!"https".equalsIgnoreCase(finalUrl.getProtocol()) || !trustedHost) {
+            throw new IOException("GitHub redirected the download to an untrusted address");
+        }
+    }
     private static HttpURLConnection open(String address, String accept) throws IOException {
         URL url = new URL(address);
         if (!"https".equalsIgnoreCase(url.getProtocol())) {
