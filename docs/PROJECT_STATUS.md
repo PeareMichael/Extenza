@@ -381,3 +381,13 @@ The dated checklist sections below record earlier intermediate development state
 - **Signing is still unconfigured** until the project owner supplies/creates their private keystore and credentials in their local secure environment. Do not ask for or accept passwords in chat.
 - CI validation is required for this Gradle change; do not mark release configuration validated until the matching workflow passes. The existing #170 result predates this change.
 - Immediate next action: inspect the branch workflow result for this change, fix any Gradle or lint issues, then continue release-critical source review. Keep the user-approved master checklist above authoritative; diagnostics remain deferred until after APK delivery and Play Store work remains out of scope.
+
+
+## Production signing configuration CI verification — 2026-12-23
+
+- Current source branch head: `d870ebee89d88b12ad6f6482530cb3bbe7ed818c`.
+- CI run #175 (`51458905841`) completed successfully on this exact head. Dependency-free tests, Android debug assembly, lint, and debug artifact upload all passed. This validates that the production-signing Gradle configuration does not break the normal build; it does not validate a signed release build.
+- Debug artifact `extenza-debug-apk`, ID `17714838844`, size 2,455,389 bytes. Debug-only; do not deliver as the requested production APK.
+- The release signing guard and `docs/PRODUCTION_SIGNING.md` are present on the branch. The owner-controlled keystore and credentials are still not configured; no signing secrets or keystore are stored in GitHub.
+- Physical-device acceptance and independent security review remain unverified. These limitations must be reported honestly, but optional Admin Diagnostics/plugin integration checks remain deferred until after APK delivery as the master checklist specifies.
+- Next release-critical action: continue source/security review and prepare a safe production-signed release build path. The master checklist above remains unchanged and authoritative; do not perform Play Store preparation or merge PR #1.
