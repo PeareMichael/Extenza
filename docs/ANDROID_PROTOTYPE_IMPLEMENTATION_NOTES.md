@@ -1,6 +1,6 @@
-# EXTENZA — Android WebView Prototype Implementation Notes
+# EXTENZA — Android Prototype Implementation Notes
 
-**Status:** Initial source committed; build and runtime verification pending  
+**Status:** Native Android prototype with engine adapter implemented; build verification pending  
 **Date:** 2026-12-23
 
 ## Chosen evaluation baseline
@@ -9,11 +9,19 @@
 - UI: platform Android Views, with no third-party UI toolkit.
 - Build: Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17.
 - SDK: compile/target 36; min API 26.
-- Renderer: Android System WebView, provisional evaluation candidate.
+- Renderer: Android System WebView, provisional evaluation candidate behind the BrowserEngine interface.
 - Search endpoint: DuckDuckGo, provisional and replaceable.
 - No plugin runtime, privileged JavaScript bridge, account, analytics, cloud dependency, or paid service.
 
-The official AGP 9.5 release notes list Gradle 9.6.0 and JDK 17 as compatibility requirements. The selected versions are pinned in the build files; compatibility must still be verified by an actual build.
+## Engine boundary now implemented
+
+- `BrowserEngine` defines the engine-neutral operations required by the browser shell: view attachment, load, stop, reload, back/forward capability and navigation, and destruction.
+- `BrowserEngine.Listener` reports navigation decisions, page lifecycle, main-frame errors, TLS errors, renderer exit, and download requests without exposing engine-specific request or view objects.
+- `WebViewBrowserEngine` contains all WebView construction, settings, clients, callbacks, cookie policy, and renderer-specific handling.
+- `MainActivity` now depends on the BrowserEngine contract rather than holding or calling a WebView directly.
+- Renderer recovery replaces the adapter and reattaches its view through the same interface.
+- The adapter is an architectural seam, not evidence that WebView has been selected as the final engine.
+- No privileged JavaScript bridge is registered; arbitrary websites remain untrusted.
 
 ## Implemented source-level safeguards
 
@@ -24,17 +32,15 @@ The official AGP 9.5 release notes list Gradle 9.6.0 and JDK 17 as compatibility
 - Mixed content is blocked.
 - Safe Browsing is enabled on API 26+.
 - Third-party cookies are disabled.
-- No privileged JavaScript bridge is registered.
-- Renderer process exit recreates the WebView and attempts to restore the last allowed URL.
-- Download requests are explicitly not implemented.
+- Downloads are explicitly not implemented.
 - The manifest declares internet access and cleartext traffic for HTTP browsing. HTTP is inherently unencrypted; a production UI must clearly communicate insecure transport.
 
 ## Known prototype limitations / follow-up
 
-1. No Gradle wrapper is included yet; a wrapper JAR and checksum verification are required for reproducible builds.
-2. No build, lint, unit, instrumentation, or on-device test has been run.
-3. HTTP is allowed for browser compatibility; add clear insecure-connection indication and consider a user preference before production.
-4. The current URL parser is intentionally simple and needs dedicated tests for IDNs, IPv6, malformed authorities, ports, whitespace, and deceptive inputs.
+1. The engine adapter has not yet been build-verified after this refactor.
+2. No real-device installation or browser functional/security test has been verified.
+3. URL parsing remains inside MainActivity and needs a dedicated testable resolver, including IDNs, IPv6, malformed authorities, ports, whitespace, and deceptive inputs.
+4. There is no explicit insecure-HTTP indicator.
 5. Popup handling, file chooser, download manager, site permission UX, history, bookmarks, settings, private sessions, and accessibility review are incomplete.
 6. The default search endpoint is provisional.
 7. WebView/provider version and device-specific behaviour must be recorded during test runs.
@@ -42,8 +48,8 @@ The official AGP 9.5 release notes list Gradle 9.6.0 and JDK 17 as compatibility
 
 ## Next verification actions
 
-1. Add a verified Gradle wrapper or equivalent pinned build runner.
-2. Run :app:assembleDebug, lint, and tests on a real Android SDK/JDK environment.
-3. Install on a documented low/mid-range device and record WebView provider version.
+1. Run the existing Android build and lint workflow once this coherent adapter change is committed.
+2. Add a dedicated URL resolver and focused automated tests.
+3. Install on a documented low/mid-range Android device and record WebView provider version.
 4. Exercise URL parsing, HTTPS/HTTP, redirects, unsafe schemes, TLS failures, file access, Safe Browsing, downloads, popups, and renderer recovery.
 5. Fix issues before deciding whether to retain WebView or prototype GeckoView.

@@ -11,21 +11,12 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.webkit.CookieManager;
-import android.webkit.SslErrorHandler;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.net.http.SslError;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
@@ -38,7 +29,7 @@ public final class MainActivity extends Activity {
     private EditText addressInput;
     private TextView statusText;
     private FrameLayout webContainer;
-    private WebView webView;
+    private BrowserEngine browserEngine;
     private String lastUrl = "";
     private OnBackInvokedCallback backInvokedCallback;
 
@@ -48,11 +39,9 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
         buildInterface();
-        webView = createWebView();
+        browserEngine = createBrowserEngine();
+        attachBrowserView();
         registerBackHandling();
-        webContainer.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
         if (savedInstanceState != null) {
             String restored = savedInstanceState.getString("lastUrl", "");
             if (isAllowedHttpUrl(restored)) loadAddress(restored);
@@ -87,7 +76,8 @@ public final class MainActivity extends Activity {
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         addressInput.setImeOptions(EditorInfo.IME_ACTION_GO);
         addressInput.setPadding(dp(12), 0, dp(8), 0);
-        addressInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        addressInput.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(ACCENT));
         addressRow.addView(addressInput, new LinearLayout.LayoutParams(0, dp(48), 1));
         Button goButton = makeButton("Go");
         addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(58), dp(48)));
@@ -110,7 +100,7 @@ public final class MainActivity extends Activity {
         statusText.setTextColor(ACCENT);
         statusText.setTextSize(12);
         statusText.setPadding(dp(4), dp(5), dp(4), dp(5));
-        statusText.setText("Ready · WebView evaluation prototype");
+        statusText.setText("Ready · Android browser prototype");
         root.addView(statusText);
 
         webContainer = new FrameLayout(this);
@@ -131,18 +121,16 @@ public final class MainActivity extends Activity {
             }
             return false;
         });
-        backButton.setOnClickListener(view -> {
-            if (webView != null && webView.canGoBack()) webView.goBack();
-        });
+        backButton.setOnClickListener(view -> navigateBack());
         forwardButton.setOnClickListener(view -> {
-            if (webView != null && webView.canGoForward()) webView.goForward();
+            if (browserEngine != null) browserEngine.goForward();
         });
         reloadButton.setOnClickListener(view -> {
-            if (webView != null) webView.reload();
+            if (browserEngine != null) browserEngine.reload();
         });
         stopButton.setOnClickListener(view -> {
-            if (webView != null) {
-                webView.stopLoading();
+            if (browserEngine != null) {
+                browserEngine.stopLoading();
                 statusText.setText("Stopped");
             }
         });
@@ -154,71 +142,61 @@ public final class MainActivity extends Activity {
         button.setTextSize(12);
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(SURFACE));
+        button.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(SURFACE));
         return button;
     }
 
-    private WebView createWebView() {
-        WebView view = new WebView(this);
-        WebSettings settings = view.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setSupportMultipleWindows(false);
-        settings.setMediaPlaybackRequiresUserGesture(true);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
+    private BrowserEngine createBrowserEngine() {
+        return new WebViewBrowserEngine(this, new BrowserEngine.Listener() {
+            @Override
+            public boolean shouldAllowNavigation(String url) {
+                return handleNavigationRequest(url);
+            }
 
-        // No addJavascriptInterface: open websites receive no privileged host API.
-        view.setWebChromeClient(new WebChromeClient());
-        view.setWebViewClient(new WebViewClient() {
             @Override
-            public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
-                return !handleNavigationRequest(request.getUrl().toString());
-            }
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView web, String url) {
-                return !handleNavigationRequest(url);
-            }
-            @Override
-            public void onPageStarted(WebView web, String url, android.graphics.Bitmap favicon) {
+            public void onPageStarted(String url) {
                 lastUrl = url;
                 addressInput.setText(url);
                 statusText.setText("Loading…");
             }
+
             @Override
-            public void onPageFinished(WebView web, String url) {
+            public void onPageFinished(String url) {
                 lastUrl = url;
                 addressInput.setText(url);
                 statusText.setText("Ready");
             }
+
             @Override
-            public void onReceivedError(WebView web, WebResourceRequest request,
-                                        WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    statusText.setText("Page failed to load · Check connection or address");
-                }
+            public void onMainFrameError() {
+                statusText.setText("Page failed to load · Check connection or address");
             }
+
             @Override
-            public void onReceivedSslError(WebView web, SslErrorHandler handler, SslError error) {
-                handler.cancel();
+            public void onTlsError() {
                 statusText.setText("Connection blocked · Certificate error");
             }
+
             @Override
-            public boolean onRenderProcessGone(WebView web,
-                    android.webkit.RenderProcessGoneDetail detail) {
-                recoverFromRendererExit(web);
-                return true;
+            public void onRendererGone() {
+                recoverFromRendererExit();
+            }
+
+            @Override
+            public void onDownloadRequested() {
+                Toast.makeText(MainActivity.this,
+                        "Downloads are not enabled in this prototype",
+                        Toast.LENGTH_SHORT).show();
             }
         });
-        view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
-                Toast.makeText(this, "Downloads are not enabled in this prototype",
-                        Toast.LENGTH_SHORT).show());
-        return view;
+    }
+
+    private void attachBrowserView() {
+        if (browserEngine == null) return;
+        webContainer.addView(browserEngine.getView(), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     private boolean handleNavigationRequest(String rawUrl) {
@@ -276,21 +254,21 @@ public final class MainActivity extends Activity {
     }
 
     private void loadAddress(String url) {
-        if (webView == null || !isAllowedHttpUrl(url)) return;
+        if (browserEngine == null || !isAllowedHttpUrl(url)) return;
         lastUrl = url;
         addressInput.setText(url);
         statusText.setText("Loading…");
-        webView.loadUrl(url);
+        browserEngine.loadUrl(url);
     }
 
-    private void recoverFromRendererExit(WebView crashedView) {
+    private void recoverFromRendererExit() {
         String restoreUrl = lastUrl;
-        webContainer.removeView(crashedView);
-        crashedView.destroy();
-        webView = createWebView();
-        webContainer.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        if (browserEngine != null) {
+            webContainer.removeView(browserEngine.getView());
+            browserEngine.destroy();
+        }
+        browserEngine = createBrowserEngine();
+        attachBrowserView();
         statusText.setText("Browser renderer restarted");
         if (isAllowedHttpUrl(restoreUrl)) loadAddress(restoreUrl);
     }
@@ -307,14 +285,18 @@ public final class MainActivity extends Activity {
 
     private void registerBackHandling() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            backInvokedCallback = () -> navigateBackOrFinish();
+            backInvokedCallback = this::navigateBackOrFinish;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, backInvokedCallback);
         }
     }
 
+    private void navigateBack() {
+        if (browserEngine != null && browserEngine.canGoBack()) browserEngine.goBack();
+    }
+
     private void navigateBackOrFinish() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
+        if (browserEngine != null && browserEngine.canGoBack()) browserEngine.goBack();
         else finish();
     }
 
@@ -338,10 +320,10 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
             backInvokedCallback = null;
         }
-        if (webView != null) {
-            webContainer.removeView(webView);
-            webView.destroy();
-            webView = null;
+        if (browserEngine != null) {
+            webContainer.removeView(browserEngine.getView());
+            browserEngine.destroy();
+            browserEngine = null;
         }
         super.onDestroy();
     }
