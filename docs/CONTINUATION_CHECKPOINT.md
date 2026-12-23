@@ -52,3 +52,14 @@ Keep plugins optional and preserve browser operation when plugins are disabled, 
 - CI run `51438352695` failed in `PluginPackageSignatureSelfTest.equal` at line 192 because the helper called `expected.equals(actual)` when expected was null. The failure occurred at the assertion that uninstall removed lifecycle consent.
 - Corrected the test helper to compare null safely. No production code changed in this fix.
 - Next: validate the full test/build/lint workflow on the new commit.
+
+
+## Browser visual refinement — 2026-12-23
+
+- User feedback: the working browser needs a more professional, refined, futuristic appearance.
+- Applied a focused native-Android UI polish in `app/src/main/java/com/extenza/browser/MainActivity.java`: deeper midnight palette, more deliberate spacing, EXTENZA brand tagline, rounded outlined address surface, compact icon-led navigation controls with accessibility descriptions, refined status chip, and a framed dark WebView surface.
+- Updated `app/src/main/res/values/styles.xml` to align Android system bars and theme accent with the updated palette.
+- Scope is presentation only. Browser engine, URL policy, navigation callbacks, downloads, renderer recovery, plugin manager entry point, and plugin architecture were not intentionally changed.
+- Source commits: MainActivity `41a56c08824a56ee0dd3be8cae339426a9a5e549`; theme `19549a01b373200559bb3095008198f6a01d5bcf`.
+- Validation: CI/build result not yet checked at this checkpoint. Do not claim the visual update is build-verified until the push workflow result is inspected. Physical-device appearance still requires user/device acceptance.
+- Next: inspect CI for the theme commit, fix any build/lint regression, then proceed with remaining browser acceptance gates.
