@@ -62,9 +62,9 @@ public final class PluginHostCapabilityHandler
                 return;
             }
             if ("ui.panel.show".equals(capabilityId)) {
-                requireKeys(payload, "title", "message");
-                showPanel(session.getPluginId(), requirePanelText(payload.get("title"), 60),
-                        requirePanelText(payload.get("message"), 1200), callback);
+                PluginUiPanelContract.PanelContent panel =
+                        PluginUiPanelContract.validate(payload);
+                showPanel(session.getPluginId(), panel.getTitle(), panel.getMessage(), callback);
                 return;
             }
             if ("ui.toast.show".equals(capabilityId)) {
@@ -109,21 +109,6 @@ public final class PluginHostCapabilityHandler
         return message;
     }
 
-
-    private String requirePanelText(Object value, int maximum) throws IOException {
-        if (!(value instanceof String)) throw new IOException("Panel content must be text");
-        String text = ((String) value).trim();
-        if (text.isEmpty() || text.length() > maximum) {
-            throw new IOException("Panel content length is invalid");
-        }
-        for (int index = 0; index < text.length(); index++) {
-            char c = text.charAt(index);
-            if (Character.isISOControl(c) && c != '\n' && c != '\t') {
-                throw new IOException("Panel content contains control characters");
-            }
-        }
-        return text;
-    }
 
     private void showPanel(String pluginId, String title, String message,
             PluginJavaScriptRuntime.CapabilityResultCallback callback) {
