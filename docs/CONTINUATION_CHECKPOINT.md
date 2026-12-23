@@ -1,4 +1,15 @@
 
+## Plugin developer package export and recreation safety — CI accepted (2026-12-23)
+
+- Added a second action to the native plugin creator: **Build & export** signs the package using the device-local Android Keystore identity and saves the signed ZIP through Android's document picker. **Build & install** remains the local install path.
+- Export flow applies a bounded archive-size check, sanitises the suggested filename, handles cancellation and missing document providers, and removes the temporary archive after completion/failure.
+- Pending export state now survives Android Activity recreation. Only the generated archive filename is saved; restoration canonicalises the candidate and requires it to be a regular file directly inside EXTENZA's private cache. Finishing the Activity cleans up a pending archive.
+- CI run 51455125370 (#162) passed all dependency-free tests (including 44 URL resolver, 19 GitHub redirect, 8 lifecycle, 26 package validator, 15 package store, 27 signature, 11 builder, 17 permission broker, 12 UI panel, 14 grant store, 5 navigation, 20 lifecycle-store and 14 publisher-trust assertions), Android debug assembly, lint, and debug artifact upload on commit bcb90f8e847f614f5f4482da4b609a3d5de0e07a.
+- Artifact ext​enza-debug-apk ID 17715165771, ZIP size 2,454,809 bytes, SHA-256 5bc0fa16d0791e1c20ac5528a6f6b5181c12f18fb21200c333aa2cb0f15fc2bc. Debug candidate only; not production-signed or device-accepted.
+- The signed ZIP can be uploaded by the user as an asset on a public GitHub Release and installed using the existing GitHub-link flow. Publisher identity remains device-local; a different device must independently review the publisher fingerprint and explicitly approve trust and permissions.
+
+**Next exact action:** perform source-level review of plugin lifecycle shutdown, async export result handling, and trust/permission UX; add missing regression coverage. Then complete end-to-end device acceptance on the Samsung handset and production signing handoff. PR #1 remains draft/open/unmerged; main remains unchanged.
+
 ## Host-dispatched plugin lifecycle v1 — CI accepted (2026-12-23)
 
 - Added a versioned host-owned lifecycle contract: plugin entry points may define optional async callbacks on the plain object globalThis.extenzaPlugin.
