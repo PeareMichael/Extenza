@@ -39,7 +39,7 @@ Historical implementation notes below are retained for context and may describe 
 
 ## Runtime selection — preferred Android sandbox
 
-**Decision:** Use AndroidX JavaScriptEngine as the preferred first plugin runtime, pinned to stable `androidx.javascriptengine:javascriptengine:1.1.1`. This is a provisional engineering selection pending dependency/build validation and real-device verification; it is not permission to execute plugins yet.
+**Decision:** Use AndroidX JavaScriptEngine as the preferred first plugin runtime, pinned to stable `androidx.javascriptengine:javascriptengine:1.1.1`. This runtime is integrated in the current source and remains subject to physical-device verification. Plugin execution stays behind signed publisher trust, explicit permission decisions, lifecycle checks, and fail-closed runtime feature gates.
 
 Rationale and mandatory constraints:
 

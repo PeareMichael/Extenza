@@ -47,6 +47,11 @@
 - [ ] Physical-device runtime/Keystore acceptance and independent security review.
 - [ ] Final production release signing and packaging.
 
+## Historical implementation log — superseded
+
+The dated checklist sections below record earlier intermediate development states. Their unchecked items and statements about plugin runtime integration or disabled execution predate the current implementation. Use the current verified sections at the top of this document and the continuation checkpoint for present status.
+
+
 ### Plugin security foundations
 
 - [x] Isolated JavaScriptSandbox runtime connected to explicit manager enable/run and stop/disable controls; runtime checks signed entry bytes, current publisher trust, lifecycle identity, and per-call permission broker.
