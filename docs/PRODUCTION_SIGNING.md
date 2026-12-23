@@ -1,6 +1,6 @@
-# EXTENZA production APK signing
+# EXTENZA personal-use APK signing
 
-EXTENZA's direct-download release uses a dedicated signing identity controlled by the project owner. The keystore and passwords must remain outside the repository.
+EXTENZA's current handoff is a personal-use APK for the project owner, not a public release. A locally generated personal signing key is sufficient; a permanent production identity, Play Store setup, and public release are not required. Keep the keystore and passwords outside the repository.
 
 ## Required Gradle values
 
@@ -25,8 +25,8 @@ Store the resulting file outside the Git working tree. Choose strong unique pass
 
 ## Release build guard
 
-The Android release build reads the four values from Gradle properties first, then environment variables. The `packageRelease` task depends on `verifyReleaseSigningConfiguration`, which fails if a value is missing or the keystore file cannot be found. Debug builds do not require production signing material.
+The Android release build reads the four values from Gradle properties first, then environment variables. The `packageRelease` task depends on `verifyReleaseSigningConfiguration`, which fails if a value is missing or the keystore file cannot be found. Supply a personal-use keystore for the APK build; this does not make the APK a public or Play Store release. Debug builds do not require signing material.
 
 After a signed release is built, verify the APK with Android SDK `apksigner verify --verbose --print-certs` and record its SHA-256 digest. Do not mark the release complete until signature verification and APK integrity checks succeed.
 
-This configuration does not create a signing key or sign a release by itself. The project owner must provide the signing identity securely at build time.
+This configuration does not create a signing key or sign an APK by itself. Generate a personal-use key locally or in an approved private build environment, retain it securely if future in-place updates are wanted, and never expose it in chat, repository files, or public build artifacts.
