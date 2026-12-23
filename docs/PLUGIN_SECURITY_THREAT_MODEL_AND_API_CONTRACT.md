@@ -32,12 +32,12 @@ The first structural package-validation layer is implemented in the Android Java
 - PluginCapabilityRegistry initially supports only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capability IDs and unsupported versions are rejected.
 - PluginSession binds plugin ID/version and declared capabilities from the validated manifest to a host-created session. It requires explicit user trust before creating a session for an unverified publisher.
 - PluginPermissionBroker checks session activity, exact capability declaration/version, exact plugin identity/version, grant decision, scope, grant-policy version, granted-at time, expiry, and store availability on every call. It does not cache grants; revocation affects the next protected call.
-- FilePluginGrantStore implements app-private persistent grant storage with file locking, strict bounded parsing, owner-only permissions, fsynced temporary writes, atomic replacement, and fail-closed corruption handling. Its integrity boundary currently relies on Android app-private storage; cryptographic MAC authentication is still outstanding. No package installer, plugin registry, publisher signature verification, or runtime exists yet.
+- FilePluginGrantStore implements app-private persistent grant storage with file locking, strict bounded parsing, owner-only permissions, fsynced temporary writes, atomic replacement, and fail-closed corruption handling. Grant payloads are authenticated with HMAC-SHA-256 via AndroidKeystorePluginGrantIntegrity. Verification never creates a replacement key; missing or invalidated keys fail closed. CI tests use a test authenticator to verify MAC tampering and changed-key rejection; actual Android Keystore provider behaviour still requires device testing. The authenticated store uses schema v2; no v1 migration is provided because the product is still an unreleased prototype. No package installer, plugin registry, publisher signature verification, or runtime exists yet.
 - CI run 51422568699 passed 15 permission-broker assertions, 22 package/capability assertions, 44 URL assertions, Android debug assembly, and lint.
 - The validator does not verify publisher signatures, establish publisher identity, extract/install packages, persist registry state, or execute plugin code. A successful result explicitly reports publisher unverified and requires explicit user trust. Do not treat it as an install or execution approval.
 - The current validator package layout is manifest.json plus declared payload files under plugin/. Signature/integrity metadata is not implemented.
 
-Remaining security gates: cryptographic authentication for persistent grant storage, atomic app-private installation, dependency resolution, publisher signing/trust and revocation, plugin lifecycle, isolated runtime/resource controls, and full hostile-package/broker/isolation tests. The current tests are engineering checks, not an independent security audit.
+Remaining security gates: physical-device verification of Android Keystore HMAC and key-loss recovery, atomic app-private installation, dependency resolution, publisher signing/trust and revocation, plugin lifecycle, isolated runtime/resource controls, and full hostile-package/broker/isolation tests. The current tests are engineering checks, not an independent security audit.
 
 ## Runtime selection — preferred Android sandbox
 
@@ -63,7 +63,7 @@ Official references:
 
 The JavaScriptSandbox and JavaScriptIsolate APIs provide the process/isolate boundary, heap settings, feature detection, and message-port primitives. Actual EXTENZA runtime integration, API compatibility, timeout enforcement, and adversarial isolation tests remain outstanding. Do not claim a plugin runtime is operational until those checks pass.
 
-CI run 51423679196 passed 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, 9 persistent-store assertions, Android debug assembly, and lint. The persistent-store test exposed and helped correct a directory-permission issue: the app-private grant directory must retain owner execute/traversal permission while all permissions for other principals are removed. The test now passes.
+CI run 51424805101 passed 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, 11 persistent-store/integrity assertions, Android debug assembly, and lint. The persistent-store test exposed and helped correct a directory-permission issue: the app-private grant directory must retain owner execute/traversal permission while all permissions for other principals are removed. The test now passes.
 
 ## 2. Assets and impact
 
