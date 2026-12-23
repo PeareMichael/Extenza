@@ -22,6 +22,7 @@ public final class PluginPermissionBrokerSelfTest {
     public static void main(String[] args) throws Exception {
         allowsAnExactDeclaredAndGrantedCapability();
         deniesUndeclaredAndUnknownCapabilities();
+        deniesUndeclaredNativePanelCapability();
         deniesMissingAndExplicitlyDeniedGrants();
         deniesExpiredAndMalformedGrants();
         deniesInactiveSessions();
@@ -52,6 +53,14 @@ public final class PluginPermissionBrokerSelfTest {
                 .authorize(session, "browser.cookies.read", 1, false, NOW);
         equal(PluginPermissionBroker.Code.UNKNOWN_CAPABILITY,
                 unknown.getCode(), "unknown capability denied");
+    }
+
+    private static void deniesUndeclaredNativePanelCapability() {
+        PluginSession session = activeSession();
+        equal(true, REGISTRY.supports("ui.panel.show", 1), "native panel API is registered");
+        equal(PluginPermissionBroker.Code.CAPABILITY_NOT_DECLARED,
+                broker(new MemoryStore()).authorize(session, "ui.panel.show", 1,
+                        false, NOW).getCode(), "native panel requires manifest declaration");
     }
 
     private static void deniesMissingAndExplicitlyDeniedGrants() {

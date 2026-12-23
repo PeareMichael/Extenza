@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,7 +21,7 @@ public final class PluginHostCapabilityHandler
     private final PluginNamespaceStore storage;
     private final PluginCapabilityDispatcher.NavigationSnapshot navigationSnapshot;
     private final Context applicationContext;
-    private final Activity hostActivity;
+    private final WeakReference<Activity> hostActivity;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final Map<String, Long> LAST_TOAST = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, Long> LAST_PANEL = new java.util.concurrent.ConcurrentHashMap<>();
@@ -42,7 +43,7 @@ public final class PluginHostCapabilityHandler
         this.storage = storage;
         this.navigationSnapshot = navigationSnapshot;
         this.applicationContext = context == null ? null : context.getApplicationContext();
-        this.hostActivity = context instanceof Activity ? (Activity) context : null;
+        this.hostActivity = new WeakReference<>(context instanceof Activity ? (Activity) context : null);
     }
 
     @Override
@@ -126,7 +127,8 @@ public final class PluginHostCapabilityHandler
 
     private void showPanel(String pluginId, String title, String message,
             PluginJavaScriptRuntime.CapabilityResultCallback callback) {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+        Activity activity = hostActivity.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             callback.onError("host-ui-unavailable");
             return;
         }
@@ -138,15 +140,17 @@ public final class PluginHostCapabilityHandler
         }
         LAST_PANEL.put(pluginId, now);
         mainHandler.post(() -> {
-            if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            Activity currentActivity = hostActivity.get();
+            if (currentActivity == null || currentActivity.isFinishing()
+                    || currentActivity.isDestroyed()) {
                 callback.onError("host-ui-unavailable");
                 return;
             }
-            TextView body = new TextView(hostActivity);
+            TextView body = new TextView(currentActivity);
             body.setText(message);
             body.setTextColor(Color.rgb(225, 233, 246));
             body.setTextSize(14);
-            new AlertDialog.Builder(hostActivity)
+            new AlertDialog.Builder(currentActivity)
                     .setTitle(title)
                     .setView(body)
                     .setPositiveButton("Close", (dialog, which) -> { })

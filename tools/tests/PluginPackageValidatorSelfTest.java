@@ -98,13 +98,19 @@ public final class PluginPackageValidatorSelfTest {
 
     private static void capabilityRegistryStartsWithLeastPrivilege() throws Exception {
         PluginCapabilityRegistry registry = new PluginCapabilityRegistry();
-        equal(4, registry.size(), "initial capability count");
+        equal(5, registry.size(), "initial capability count");
         equal(PluginCapabilityRegistry.Scope.CURRENT_SESSION,
                 registry.find("browser.navigation.read").getScope(),
                 "navigation capability scope");
         equal(PluginCapabilityRegistry.Scope.CURRENT_SESSION,
                 registry.find("ui.toast.show").getScope(),
                 "toast capability scope");
+        equal(PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                registry.find("ui.panel.show").getScope(),
+                "native panel capability scope");
+        equal(PluginCapabilityRegistry.Risk.MEDIUM,
+                registry.find("ui.panel.show").getRisk(),
+                "native panel capability risk");
         equal(null, registry.find("browser.ui.contribute"),
                 "arbitrary plugin UI contribution remains unavailable");
         equal(PluginCapabilityRegistry.Scope.PLUGIN_NAMESPACE,
