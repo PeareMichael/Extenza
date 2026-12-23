@@ -44,8 +44,6 @@ public final class PluginSession {
         publisherVerified = false;
         signedPackage = null;
         signatureVerifier = null;
-        signedPackage = validatedPackage;
-        signatureVerifier = verifier;
         pluginId = validatedPackage.getPluginId();
         pluginVersion = validatedPackage.getVersion();
         Map<String, Integer> declarations = new HashMap<>();
@@ -76,6 +74,8 @@ public final class PluginSession {
             throw new IllegalArgumentException("Trusted publisher signature required: "
                     + verification.getStatus().name());
         }
+        signedPackage = validatedPackage;
+        signatureVerifier = verifier;
         pluginId = validatedPackage.getPluginId();
         pluginVersion = validatedPackage.getVersion();
         Map<String, Integer> declarations = new HashMap<>();
