@@ -99,9 +99,11 @@ public final class MainActivity extends Activity {
         Button backButton = makeButton("Back");
         Button forwardButton = makeButton("Forward");
         Button reloadButton = makeButton("Reload");
+        Button stopButton = makeButton("Stop");
         controls.addView(backButton, new LinearLayout.LayoutParams(0, dp(42), 1));
         controls.addView(forwardButton, new LinearLayout.LayoutParams(0, dp(42), 1));
         controls.addView(reloadButton, new LinearLayout.LayoutParams(0, dp(42), 1));
+        controls.addView(stopButton, new LinearLayout.LayoutParams(0, dp(42), 1));
         root.addView(controls);
 
         statusText = new TextView(this);
@@ -137,6 +139,12 @@ public final class MainActivity extends Activity {
         });
         reloadButton.setOnClickListener(view -> {
             if (webView != null) webView.reload();
+        });
+        stopButton.setOnClickListener(view -> {
+            if (webView != null) {
+                webView.stopLoading();
+                statusText.setText("Stopped");
+            }
         });
     }
 
