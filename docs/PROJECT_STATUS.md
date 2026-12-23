@@ -306,3 +306,11 @@ The dated checklist sections below record earlier intermediate development state
 - [x] CI run 51456289482 (#165) passed dependency-free tests, Android debug assembly, lint and artifact upload on source commit 2bec8f7f72a199a2c5393db1b7b07b979593dbde.
 - [x] Debug artifact ext​enza-debug-apk ID 17714207303, ZIP 2,454,934 bytes, SHA-256 63a0ac7a66313e52844863836326914fbe2fbe7f8f4891db063c9f45f5efb74f. Debug-only candidate.
 - [ ] Physical-device lifecycle and plugin UI acceptance remain outstanding.
+
+
+### Publisher first-use review UX — validation pending
+
+- [x] Show package and plugin identity before first-use publisher trust.
+- [x] Show valid-signature/untrusted-key status and every requested capability, purpose, risk and publisher reason before trust is granted.
+- [x] Make the review scrollable and clarify the no-capability disabled state.
+- [ ] Obtain CI test/build/lint evidence for latest source commit 85ecd48592e3409aae2008dd7fed6beb8be7bc74.
