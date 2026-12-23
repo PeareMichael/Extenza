@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** eed699644c4368274eb429bcfdf7931d91da1aeb  
-**Status:** Native Android prototype with engine adapter committed; CI verification pending  
+**Latest source commit:** a3f27f4f6c4976f90b60b881ead251ddf758cfaf  
+**Status:** Native Android prototype with engine adapter, tested URL resolver, and HTTP security indicator; CI build/lint passed  
 **Current phase:** Phase 1 — independent Android browser foundation
 
 ## Resume command
@@ -42,27 +42,18 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 
 ## Current work item
 
-The native Android browser prototype now has a dedicated engine boundary. `BrowserEngine` defines the engine-neutral operations, `WebViewBrowserEngine` owns WebView-specific configuration and callbacks, and `MainActivity` depends on the interface. Renderer recovery recreates and reattaches the adapter. This is an architectural seam only; WebView remains provisional and is not the final engine decision.
+The native Android browser now has an engine-neutral BrowserEngine contract, a WebView-only adapter, and an independent pure-Java AddressInputResolver. The resolver distinguishes search input from HTTP(S) navigation, handles IDNs, bracketed IPv6 and host/port inputs, and rejects unsupported schemes, credentials, malformed hosts, and invalid ports. A dependency-free JDK harness passes 38 assertions in CI. The browser status line distinguishes secure HTTPS from unencrypted HTTP with an explicit amber "Not secure · HTTP" warning. WebView remains provisional; the final rendering engine is not selected.
 
-Implementation commit: `eed699644c4368274eb429bcfdf7931d91da1aeb`. Android CI run 51416991631 was queued when this checkpoint was updated; do not claim the refactor build/lint passed until the run completes successfully.
+Latest implementation commit: a3f27f4f6c4976f90b60b881ead251ddf758cfaf. CI run 51418600713 passed resolver tests, Android debug assembly, and lint.
 
 ## Next exact action
 
-1. Verify CI run 51416991631 for `:app:assembleDebug` and `:app:lintDebug`.
-2. If it passes, extract URL input resolution into a pure, testable component and add focused automated tests for schemes, whitespace, malformed authorities, ports, IDNs, IPv6, and search terms.
-3. Add clear insecure-HTTP indication without silently changing the approved HTTP compatibility policy.
-4. Continue browser security/functional acceptance coverage and real-device validation when an Android device test can actually be performed.
-5. Do not implement plugin execution until the isolation and permission broker contracts can be enforced and tested.
-
-## Open decisions
-
-- Final rendering engine and minimum supported Android API.
-- Whether to keep the current platform Views/Java implementation or refactor after prototype verification.
-- Engine adapter boundary and complete navigation/loading API.
-- URL parser acceptance rules and insecure HTTP user indication.
-- Concrete plugin JavaScript runtime, isolation boundary, permission broker tests, package trust, and resource quotas.
-
-No essential product decision is outstanding. Routine technical sequencing is delegated. Pause for approval only for spending/paid commitments, credentials or sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, major scope changes, or significant unresolved security risks.
+1. Install the latest debug APK on a real Android device and confirm normal HTTPS browsing and the visible HTTP warning.
+2. Record device model, Android version, WebView provider/version, and actual smoke-test results.
+3. Expand controlled security/functional coverage for redirects, TLS failures, unsafe schemes, local-resource access, downloads, popups, site permissions, and renderer recovery.
+4. Measure startup, memory, scrolling, loading, and package footprint on representative hardware.
+5. Make the final WebView/GeckoView decision only after the evaluation evidence is recorded.
+6. Keep plugin execution out of scope until isolation, permission-broker enforcement, package validation, and recovery can be tested.
 
 ## Interruption protocol
 
@@ -104,3 +95,16 @@ Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read 
 - CI run 51416991631 was queued at checkpoint time. Build/lint result is pending.
 - No real-device installation, functional test, security test, or performance measurement has been performed.
 - No plugin runtime, website JavaScript bridge, paid dependency, or cloud service was added.
+
+
+## Verified continuation — URL resolver and HTTP transport status — 2026-12-23
+
+- Latest implementation commit: a3f27f4f6c4976f90b60b881ead251ddf758cfaf.
+- Added AddressInputResolver as a pure Java component independent of Android APIs.
+- Added dependency-free test runner at scripts/test-address-resolver.sh and tools/tests/AddressInputResolverSelfTest.java. CI output: AddressInputResolver: 38 assertions passed.
+- The test runner uses the JDK compiler/runtime only. A prior JUnit attempt failed because Maven Central returned HTTP 429; JUnit was removed rather than adding an unnecessary external dependency.
+- Added explicit connection-state messaging: HTTPS is labelled secure; HTTP is labelled "Not secure · HTTP" in amber. TLS and page failures are shown in an error colour.
+- CI run 51418600713 passed resolver tests, :app:assembleDebug, and :app:lintDebug: https://github.com/PeareMichael/Extenza/actions/runs/51418600713
+- Debug artifact ext enza-debug-apk, ID 17698652465, 877,906 bytes, expires 2026-12-30. ZIP digest: sha256:dc4a84681b5af51657f5326ef036570399c226f5fdd73ed50f4f19bd06326449 (archive digest, not APK hash).
+- No real-device installation, functional test, security test, or performance measurement has been performed.
+- No plugin runtime, website JavaScript bridge, paid service, or cloud dependency has been added.

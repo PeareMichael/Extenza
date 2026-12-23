@@ -1,6 +1,6 @@
 # EXTENZA — Android Prototype Implementation Notes
 
-**Status:** Native Android prototype with engine adapter, URL resolver, automated input tests, and transport indicator implemented  
+**Status:** Native Android prototype with engine adapter, tested URL resolver, and HTTP security indicator; CI build/lint passed  
 **Date:** 2026-12-23
 
 ## Chosen evaluation baseline
