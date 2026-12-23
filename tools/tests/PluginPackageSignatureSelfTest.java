@@ -4,6 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.HashMap;
@@ -74,6 +77,28 @@ public final class PluginPackageSignatureSelfTest {
         public void revoke(String p,String f,long at)throws java.io.IOException{
             TrustedPublisherKey k=find(p,f);if(k==null)throw new java.io.IOException("Unknown key");
             keys.put(p+"|"+f,new TrustedPublisherKey(p,f,k.getX509PublicKey(),TrustedPublisherKey.State.REVOKED));
+        }
+        public void rotate(String p,String oldFingerprint,byte[] newKey,String confirmed,
+                           byte[] authorization,long at)throws java.io.IOException {
+            TrustedPublisherKey old=find(p,oldFingerprint);
+            if(old==null||old.getState()!=TrustedPublisherKey.State.ACTIVE)
+                throw new java.io.IOException("Old key is not active");
+            String next=PluginPackageSignatureVerifier.fingerprint(newKey);
+            if(!next.equals(confirmed)||keys.containsKey(p+"|"+next))
+                throw new java.io.IOException("Replacement fingerprint mismatch or duplicate");
+            try {
+                PublicKey publicKey=KeyFactory.getInstance("EC")
+                        .generatePublic(new X509EncodedKeySpec(old.getX509PublicKey()));
+                Signature verifier=Signature.getInstance("SHA256withECDSA");
+                verifier.initVerify(publicKey);
+                verifier.update(FilePluginPublisherTrustStore.rotationPayload(p,oldFingerprint,next));
+                if(!verifier.verify(authorization))throw new java.io.IOException("Invalid rotation proof");
+            } catch(java.security.GeneralSecurityException exception) {
+                throw new java.io.IOException("Rotation verification failed",exception);
+            }
+            keys.put(p+"|"+oldFingerprint,new TrustedPublisherKey(p,oldFingerprint,
+                    old.getX509PublicKey(),TrustedPublisherKey.State.ROTATED));
+            keys.put(p+"|"+next,new TrustedPublisherKey(p,next,newKey,TrustedPublisherKey.State.ACTIVE));
         }
     }
 }
