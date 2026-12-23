@@ -3,7 +3,6 @@ package com.extenza.browser;
 import java.net.IDN;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -191,8 +190,11 @@ public final class AddressInputResolver {
     }
 
     private Result search(String input) {
-        return new Result(Kind.SEARCH,
-                SEARCH_URL + URLEncoder.encode(input, StandardCharsets.UTF_8));
+        try {
+            return new Result(Kind.SEARCH, SEARCH_URL + URLEncoder.encode(input, "UTF-8"));
+        } catch (java.io.UnsupportedEncodingException exception) {
+            throw new AssertionError("UTF-8 must be supported", exception);
+        }
     }
 
     private Result invalid() {

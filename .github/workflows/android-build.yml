@@ -57,8 +57,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Assemble debug APK and run Android lint
-        run: ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Assemble debug APK, run unit tests, and Android lint
+        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
       - name: Upload debug APK
         if: success()
