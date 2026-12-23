@@ -1,4 +1,15 @@
 
+### Host-dispatched plugin lifecycle v1 — CI accepted (2026-12-23)
+
+- [x] Added versioned globalThis.extenzaPlugin lifecycle contract with host-dispatched optional async onStart and onStop callbacks.
+- [x] onStart runs after signed entry evaluation; failures/timeouts fail plugin startup. onStop runs with a two-second bound before sandbox termination; callback failure cannot prevent closure.
+- [x] Updated the Admin Diagnostics starter to use host lifecycle dispatch rather than invoking onStart itself. Refreshed manifest payload size/hash and read back the files.
+- [x] Added eight dependency-free lifecycle contract assertions and wired them into the standard test runner.
+- [x] CI run 51453749658 (#157) passed all self-tests, Android compilation, debug assembly, lint, and artifact upload at source commit d3078274c58420d90cfd915c6bf8388dd0c23920.
+- [x] Debug artifact ext​enza-debug-apk ID 17714092162, ZIP 2,452,221 bytes, SHA-256 801eeebea0f8d25444d4804dc66efb4884cdb9383d0aea0644ea328711c434a6. Debug test artifact only.
+- [ ] Physical-device lifecycle and plugin workflow acceptance; Android Keystore validation; independent security review; production signing and final APK.
+
+
 ### GitHub release redirect security — CI accepted (2026-12-23)
 
 - [x] Manual HTTPS redirect handling with a five-hop ceiling and validation of every redirect destination before connecting.
