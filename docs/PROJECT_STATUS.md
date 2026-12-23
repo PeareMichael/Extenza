@@ -391,3 +391,11 @@ The dated checklist sections below record earlier intermediate development state
 - The release signing guard and `docs/PRODUCTION_SIGNING.md` are present on the branch. The owner-controlled keystore and credentials are still not configured; no signing secrets or keystore are stored in GitHub.
 - Physical-device acceptance and independent security review remain unverified. These limitations must be reported honestly, but optional Admin Diagnostics/plugin integration checks remain deferred until after APK delivery as the master checklist specifies.
 - Next release-critical action: continue source/security review and prepare a safe production-signed release build path. The master checklist above remains unchanged and authoritative; do not perform Play Store preparation or merge PR #1.
+
+
+### Local signing-material exclusion — 2026-12-23
+
+- Added ignore rules for `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `keystore.properties`, and `signing.properties` to reduce accidental signing-secret commits.
+- Read back the updated `.gitignore` on `feature/github-link-plugin-install`; tracked-file tree inspection at source commit `5cdddf6e45150ad28501c391fb04ea1b9a30f2c1` found no tracked keystore or signing-property files.
+- This is a repository hygiene safeguard, not a substitute for keeping the keystore outside the working tree and passwords in private local Gradle properties.
+- Latest app-source CI evidence remains run #175 (`51458905841`) on app-source commit `d870ebee89d88b12ad6f6482530cb3bbe7ed818c`; the later commits are documentation/repository-hygiene changes only.
