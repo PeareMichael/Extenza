@@ -8,17 +8,17 @@
 
 ## Verified repository baseline
 
-- [x] Master Development Plan v2.1 saved and read back.
-- [x] All 20 approved product decisions saved and read back.
-- [x] Autonomous development workflow saved and read back.
-- [x] Decision log, project status, and continuation protocol saved and read back.
-- [x] Initial Engineering Architecture Specification v0.1 saved and read back.
+- [x] Master Development Plan v2.1 and all 20 approved product decisions saved and read back.
+- [x] Autonomous development workflow, decision log, project status, and continuation protocol saved and read back.
+- [x] Engineering Architecture Specification v0.1 saved and read back.
 - [x] Plugin Security Threat Model and API Contract v0.1 saved and read back.
-- [ ] Review and refine architecture and security contracts into final Phase 0 baseline.
-- [ ] Complete browser-engine prototype comparison and final selection.
-- [ ] Select and document Android build stack and minimum supported API.
-- [ ] Create minimal Android project and achieve a reproducible build.
-- [ ] Configure and verify CI for the actual Android stack.
+- [x] Browser Engine Evaluation and Prototype Plan v0.1 saved and read back.
+- [ ] Reconcile architecture and security specifications into final Phase 0 baseline.
+- [ ] Create and reproducibly build minimal Android engine-evaluation prototype.
+- [ ] Run WebView functional/security/performance tests and record evidence.
+- [ ] Compare GeckoView if mandatory WebView requirements fail or measured trade-offs justify it.
+- [ ] Select and document engine, Android UI/build stack, and minimum supported API.
+- [ ] Configure CI after build stack is real and reproducible.
 - [ ] Pass standalone browser acceptance suite.
 - [ ] Implement and verify plugin engine foundation.
 
@@ -28,25 +28,23 @@ EXTENZA is a complete Android-first browser platform with a secure plugin ecosys
 
 ## Current work item
 
-Review the initial architecture and threat model/API contract together. The security baseline requires that ordinary websites have no privileged native bridge; plugin identity is bound by native host code; every protected call is broker-authorised; grants default to deny and are revocable; plugin data is namespaced; updates are staged and atomic; and core browsing/recovery survives plugin failures. Use Android and OWASP WebView guidance as design inputs. Prototype WebView against browser acceptance criteria before final engine selection; GeckoView remains the alternative if WebView is inadequate.
+Reconcile the architecture, threat model/API contract, and engine evaluation plan as one coherent Phase 0 design. The browser engine plan limits the first prototype to address/search input, HTTP(S) rendering, essential navigation, safe scheme/TLS handling, renderer recovery, and measurable tests. Open-web pages must not receive privileged native APIs. Plugin runtime execution remains deferred until its isolation boundary and permission broker are proven.
 
 ## Validation evidence
 
 - Master plan v2.1 blob SHA: edb570f0e544f1e3f1a1d7f27b9aec9e2dd55b84.
-- Approved product decisions blob SHA: 99c70d313ef13dfc580fd8e2ef21796675cba2a5.
-- Initial engineering architecture specification blob SHA: 09515ad862e1c5364e166b31a869a32fab08bfd3.
+- Engineering architecture specification blob SHA: 09515ad862e1c5364e166b31a869a32fab08bfd3.
 - Plugin security threat model/API contract blob SHA: 7714e2fcbd954e014963a96d8b65f08edd2a6ff3.
-- Plugin security specification commit: 18d5b319163c311e578955294743c71ee673c3d2.
-- No application source code, Android build, CI test, or browser prototype has yet been verified. Documentation commits are not application build or test evidence.
-- Security verification cases in the threat model are planned tests, not tests already run.
+- Browser engine evaluation plan blob SHA: 41e89bfdeb4ceb51a93606e6713fd3e2db3390c9.
+- Browser engine evaluation plan commit: 9441ab3f99bd4e48e1754afb5a5838af874a196e.
+- No Android source/build, engine prototype, CI test, or application security test has been verified. Documentation and planned test cases are not execution evidence.
 
 ## Blockers and constraints
 
-- Android project/build stack and minimum API level are not selected.
-- Browser rendering engine is not finally selected; WebView/GeckoView comparison requires a prototype and measurements.
+- No Android application source/build files or reproducible build command have been verified.
+- Engine not selected; WebView/GeckoView comparison requires a prototype and measurements.
 - Concrete plugin JavaScript runtime and defensible isolation boundary remain open.
-- Package signature/publisher trust model and initial hard resource quotas require design and test evidence.
-- No application source tree or reproducible build command has been verified.
+- Package signature/publisher trust model and hard resource quotas require design/test evidence.
 - No spending, paid infrastructure, mandatory account, or public release is authorised.
 
 ## Resume command
@@ -55,4 +53,4 @@ Send /continue to recover the latest verified checkpoint and resume the exact ne
 
 ## Next action
 
-Review and reconcile the architecture and plugin-security contracts; then prepare the minimal WebView engine-evaluation prototype and its test/measurement plan. Do not claim tests have passed until actual execution evidence exists.
+Reconcile the three engineering documents, then create the minimal Android WebView evaluation prototype after confirming the current repository tree and avoiding concurrent changes. Record build and test evidence before selecting the rendering engine.
