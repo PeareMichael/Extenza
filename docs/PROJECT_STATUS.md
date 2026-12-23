@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23
 **Branch:** main
-**Latest source commit:** 4e70d39eb06f9a17e478b7bcb1da24d07e931b71
+**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52
 **Current focus:** Complete the plugin-ready Android browser handoff, then run the final device acceptance and release build.
-**Overall status:** The native browser and isolated plugin foundations are implemented. The browser and Plugins manager have a consistent premium dark/cyan visual refinement. A constrained, host-rendered native information-panel capability (`ui.panel.show`) is now implemented with explicit per-plugin permission, plain-text bounds, attribution to the calling plugin, and rate limiting. The separate Admin Diagnostics starter now demonstrates this API; it remains an unsigned source skeleton until built and signed by EXTENZA. CI run 51447416502 (#125) passed dependency-free tests, Android debug assembly, lint, and artifact upload after the native panel source-attribution adjustment. No final plugin-ready APK has been accepted or handed off.
+**Overall status:** The native browser and isolated plugin foundations are implemented. The browser and Plugins manager have a consistent premium dark/cyan visual refinement. A constrained, host-rendered native information-panel capability (`ui.panel.show`) is now implemented with explicit per-plugin permission, plain-text bounds, attribution to the calling plugin, and rate limiting. The separate Admin Diagnostics starter now demonstrates this API; it remains an unsigned source skeleton until built and signed by EXTENZA. CI run 51447946369 (#128) passed the expanded dependency-free test suite, Android debug assembly, lint, and artifact upload, including the dedicated native panel contract tests. No final plugin-ready APK has been accepted or handed off.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -33,8 +33,9 @@
 - [x] CI run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload for the refined Plugins manager at commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
 - [x] CI run 51446883589 (#124) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload at source commit fcf8c42a61da2dee1cad6307b7c974a94728a52c. The run corrected a stale four-capability test expectation and added coverage proving undeclared panel access is denied.
 - [x] Debug artifact ext​enza-debug-apk ID 17710139927, ZIP size 2,445,857 bytes, archive digest sha256:41ca36fefe1868c486541b3cb7b27669932e2e2818da802d17f602ff7e745c2c. This is a CI debug artifact, not the final plugin-ready release APK.
-- [x] CI run 51447416502 (#125) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload at source commit 4e70d39eb06f9a17e478b7bcb1da24d07e931b71. Native panels now show the calling plugin ID in host-owned chrome and display plugin text separately.
-- [x] Debug artifact ext​enza-debug-apk ID 17709779019, ZIP size 2,445,974 bytes, archive digest sha256:bb3d33f4682fea99aed8919f505c088dfb8f6efbb4a762d067e012e916f2c119. This remains a CI debug artifact, not the final plugin-ready release APK.
+- [x] CI run 51447946369 (#128) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload at source commit 1f7ca34ab9e5dac792d3babe07663da890231d52. Dedicated panel contract tests cover exact payload fields, text bounds, and control-character rejection.
+- [x] Debug artifact ext​enza-debug-apk ID 17711782103, ZIP size 2,446,500 bytes, archive digest sha256:a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
+- [x] Extracted APK size 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. This is an installable debug candidate, not the final production-signed release.
 - [ ] Physical-device acceptance, Android Keystore invalidation checks, independent security review, and final release signing.
 
 ## Historical implementation log — superseded

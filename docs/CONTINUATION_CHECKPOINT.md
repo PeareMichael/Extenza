@@ -1,8 +1,9 @@
 # EXTENZA — Continuation Checkpoint
 
-**Latest source commit:** 4e70d39eb06f9a17e478b7bcb1da24d07e931b71 on main.
-**Latest CI:** run 51447416502 (#125) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit 4e70d39eb06f9a17e478b7bcb1da24d07e931b71. The native panel dialog identifies the calling plugin in host-owned chrome.
-**Latest debug artifact:** ext​enza-debug-apk, ID 17709779019, ZIP size 2,445,974 bytes, archive SHA-256 bb3d33f4682fea99aed8919f505c088dfb8f6efbb4a762d067e012e916f2c119. This is not yet the final handoff build. Previous run 51446609258 exposed a stale expected capability count; the current commit corrects the test and adds undeclared-panel permission coverage.
+**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52 on main.
+**Latest CI:** run 51447946369 (#128) passed the expanded dependency-free tests, Android debug APK assembly, lint, and artifact upload. The dedicated panel contract tests passed.
+**Latest debug artifact:** ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
+**Extracted APK:** 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. This is an installable debug candidate, not a final production-signed release. Previous run 51446609258 exposed a stale expected capability count; the current commit corrects the test and adds undeclared-panel permission coverage.
 **Latest debug artifact:** ext​enza-debug-apk, ID 17710139927, ZIP size 2,445,857 bytes, archive SHA-256 41ca36fefe1868c486541b3cb7b27669932e2e2818da802d17f602ff7e745c2c. This is not yet the final handoff build.
 **Last successful CI:** run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
 **Current priority:** finish the native Android browser and verify the complete plugin-ready handoff before producing the final APK.
@@ -14,8 +15,9 @@
 - Five capabilities are registered: navigation origin read, plugin storage read/write, toast, and the new constrained native information panel.
 - The new panel is rendered by native Android UI from plain text only; it has explicit permission, length/control-character validation, calling-plugin attribution, and rate limiting. It does not load plugin HTML or touch the open-web WebView.
 - The in-app plugin creator exposes the panel permission and signs packages with the app's Android Keystore publisher key.
-- The separate Admin Diagnostics starter repository demonstrates the panel request and documents the API. It contains no private key or signed installable archive.
+- The separate Admin Diagnostics starter repository demonstrates the panel request and documents the API. It contains no private key or signed installable archive. Its README documents the in-app Create plugin / Build & install path.
 - The sample manifest's declared file sizes and SHA-256 digests were updated and read back after the source change.
+- The native panel payload contract is implemented in `PluginUiPanelContract`, used by the host handler, and covered by `PluginUiPanelContractSelfTest`; the dependency-free test runner remains executable (mode 100755).
 - No end-to-end sample package install/run acceptance, physical-device acceptance, Android Keystore invalidation test, independent security audit, or final production release build has occurred.
 
 ## Next exact work

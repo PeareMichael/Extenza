@@ -23,7 +23,7 @@ The current implementation includes:
 - An isolated AndroidX JavaScriptSandbox runtime with bounded resources and MessagePort communication.
 - Authenticated plugin enablement state bound to the exact publisher fingerprint and package archive hash.
 - HMAC-protected per-plugin JSON storage with strict quotas and uninstall cleanup.
-- Host capabilities currently implemented: browser.navigation.read, storage.plugin.read, storage.plugin.write, and ui.toast.show.
+- Host capabilities currently implemented: browser.navigation.read, storage.plugin.read, storage.plugin.write, ui.toast.show, and ui.panel.show. The panel capability displays bounded plain text in a host-owned native dialog, attributes it to the calling plugin, and never loads plugin HTML or browser-page content.
 - Navigation access is limited to the successfully loaded HTTP(S) origin and secure-transport status; it does not disclose paths, query strings, fragments, page content, cookies, or credentials.
 
 Only one plugin runtime is active at a time. A plugin must have a valid publisher signature and reviewed capability decisions before it can be started. Denied capabilities remain unavailable.
@@ -42,12 +42,12 @@ The project includes its Gradle Wrapper. CI also runs the dependency-free securi
 
 ## Latest verified CI build
 
-- Workflow run: https://github.com/PeareMichael/Extenza/actions/runs/51442305107
-- Result: dependency-free tests, :app:assembleDebug, :app:lintDebug, and debug APK artifact upload passed.
-- Artifact: ext​enza-debug-apk, ID 17709162381, ZIP size 2,442,869 bytes.
-- ZIP digest: sha256:1493c133993b125f3b6cc3450d22fa220fbe453ec172474f5905066281ecd737.
-
-Download the APK from the workflow run's Artifacts section. It is a debug build, not a production release.
+- Workflow run: https://github.com/PeareMichael/Extenza/actions/runs/51447946369
+- Result: dependency-free tests (including the native panel contract tests), :app:assembleDebug, :app:lintDebug, and debug APK artifact upload passed.
+- Artifact: ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes.
+- ZIP digest: sha256:a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
+- Extracted APK: 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a.
+- This is an installable debug candidate for device acceptance, not a production-signed release.
 
 ## Security and project records
 

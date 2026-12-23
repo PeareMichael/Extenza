@@ -35,6 +35,9 @@ The current Android implementation includes:
 
 **Remaining gates:** physical-device browser and Android Keystore acceptance; end-to-end sample package build/sign/install/run/stop/uninstall validation; complete developer package workflow; independent security review. The first constrained native panel capability is implemented; arbitrary HTML or plugin-owned WebView screens remain out of scope.
 
+The version-1 `ui.panel.show` request accepts exactly two string fields: `title` (1–60 characters, no control characters) and `message` (1–1,200 characters; newline and tab permitted). The native host renders the text without HTML interpretation, identifies the caller by plugin ID in the dialog chrome, and limits each plugin to one panel request per 10 seconds. It is a minimal information-panel contribution, not a general custom-screen or browser-toolbar injection API.
+
+
 Historical implementation notes below are retained for context and may describe earlier states. The current authoritative progress is [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Runtime selection — preferred Android sandbox
