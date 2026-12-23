@@ -23,5 +23,4 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
 java -cp "$TEMP_DIR" com.extenza.browser.AddressInputResolverSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageValidatorSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPermissionBrokerSelfTest
-java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPermissionBrokerSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginGrantStoreSelfTest
