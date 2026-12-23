@@ -119,8 +119,8 @@ public final class PluginManagerActivity extends Activity {
         heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         heading.setLetterSpacing(0.08f);
         root.addView(heading);
-        TextView intro = text("Import signed packages, review publisher identity and permissions, then explicitly enable and run plugins.",
-                13, Color.LTGRAY);
+        TextView intro = text("Extend your browser with trusted, independently permissioned plugins.",
+                13, MUTED);
         intro.setPadding(0, dp(6), 0, dp(10));
         root.addView(intro);
 
@@ -322,7 +322,8 @@ public final class PluginManagerActivity extends Activity {
         edit.setText(value);
         edit.setTextColor(Color.WHITE);
         edit.setHintTextColor(MUTED);
-        edit.setPadding(dp(12), dp(8), dp(12), dp(8));\n        edit.setBackground(rounded(RAISED, OUTLINE, 12));
+        edit.setPadding(dp(12), dp(8), dp(12), dp(8));
+        edit.setBackground(rounded(RAISED, OUTLINE, 12));
         edit.setTextSize(13);
         edit.setSingleLine(!multiline);
         if (multiline) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -846,7 +847,10 @@ public final class PluginManagerActivity extends Activity {
         button.setText(label);
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(SURFACE));
+        button.setTextSize(12);
+        button.setMinHeight(dp(48));
+        button.setStateListAnimator(null);
+        button.setBackground(rounded(RAISED, OUTLINE, 14));
         return button;
     }
 
