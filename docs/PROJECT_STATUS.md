@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd  
+**Latest implementation commit:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype with strict package validation, host-owned permission broker, HMAC-authenticated grants, and a persistent integrity-checked disabled-only package registry; current CI validation pending  
+**Overall status:** In progress — native Android browser prototype; strict plugin validation, disabled-only atomic package installation, persistent integrity-checked registry and uninstall implemented. Latest CI run 51428308845 passed dependency-free tests, Android debug assembly, lint, and artifact upload.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress

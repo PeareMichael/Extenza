@@ -1,7 +1,7 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Package validator, capability allowlist, permission broker, atomic persistent grant store, and disabled-only atomic package store implemented; runtime/registry/signature trust not yet implemented or independently audited  
+**Status:** Package validator, capability allowlist, permission broker, authenticated grant store, disabled-only atomic package store, and persistent integrity-checked registry/uninstall implemented. Publisher signatures/trust and JavaScript runtime are not implemented; no plugin executes.
 **Date:** 2026-12-23  
 **Branch:** main
 
@@ -64,6 +64,22 @@ Official references:
 The JavaScriptSandbox and JavaScriptIsolate APIs provide the process/isolate boundary, heap settings, feature detection, and message-port primitives. Actual EXTENZA runtime integration, API compatibility, timeout enforcement, and adversarial isolation tests remain outstanding. Do not claim a plugin runtime is operational until those checks pass.
 
 CI run 51424805101 passed 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, 11 persistent-store/integrity assertions, Android debug assembly, and lint. The persistent-store test exposed and helped correct a directory-permission issue: the app-private grant directory must retain owner execute/traversal permission while all permissions for other principals are removed. The test now passes.
+
+## Publisher signature and local trust policy — accepted engineering baseline
+
+The following policy is the implementation target for the first signed package format. It is a local trust model, not a claim that a publisher is a verified real-world entity.
+
+- **Signature algorithm:** ECDSA P-256 with SHA-256 (`SHA256withECDSA`). Public keys are X.509 SubjectPublicKeyInfo DER. The key fingerprint is lowercase SHA-256 of the DER bytes.
+- **Canonical signed content:** A domain-separated, versioned deterministic representation of plugin ID/version, claimed publisher ID, entry path, runtime and API compatibility, requested capabilities and reasons, dependencies, data schema version, and a path-sorted file inventory containing each path, byte length, and SHA-256. The signature envelope is excluded; the algorithm and key fingerprint are bound into the signed payload.
+- **Meaning:** A valid signature proves possession of the signing key and integrity of the signed package. It does not certify the publisher's real-world identity or prove that code is safe.
+- **First-use trust:** Explicit local trust-on-first-use. Before pinning a key, the host must show plugin ID, claimed publisher name/ID, fingerprint, signature status, and all requested capabilities. The user must confirm the exact fingerprint. No silent trust or network CA is assumed.
+- **States:** Unsigned/invalid; signed but unknown key; trusted key/signature valid; revoked key. Neither unsigned/invalid nor unknown-key packages can execute. Unknown-key packages may only be retained disabled pending explicit trust.
+- **Publisher binding:** A key is pinned to one publisher ID. A different key cannot silently take over that publisher ID or an existing plugin ID.
+- **Rotation:** The currently trusted key signs a domain-separated rotation statement binding publisher ID, old fingerprint, and new fingerprint. Require explicit user confirmation, then atomically install the new pin and retain a revocation record for the old key. Never auto-reset or fall back.
+- **Revocation:** Persistent host-owned tombstone. Reject new sessions, invalidate current sessions, and reject associated grants. Revoked keys cannot be re-enrolled without an explicit recovery flow.
+- **Updates:** Remain disabled until signed update support exists. Require a trusted signature, same publisher binding or approved rotation, no downgrade, atomic replacement, and renewed consent when capabilities or material permissions change. Do not silently carry grants across a permission expansion.
+- **Recovery:** Missing/invalid HMAC keys, corrupted records, or ambiguous trust data fail closed. Recovery is explicit, disables affected plugins, and never recreates trust silently.
+- **No certification:** This does not create a marketplace, remote auto-update service, certificate authority, or publisher certification programme.
 
 ## 2. Assets and impact
 
