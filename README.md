@@ -11,7 +11,7 @@ The repository contains the approved product and engineering specifications plus
 The prototype is deliberately limited to:
 - Search/address input (DuckDuckGo is a provisional search endpoint).
 - HTTP and HTTPS page rendering.
-- Back, forward, and reload.
+- Back, forward, reload, and stop.
 - Rejection of non-HTTP(S) navigation.
 - TLS certificate errors cancelled by default.
 - File/content URL access disabled.
@@ -33,7 +33,7 @@ Open the repository in a compatible Android Studio installation or build with Gr
 
     gradle :app:assembleDebug
 
-A Gradle wrapper has not yet been committed. Build reproducibility and CI setup remain pending until a wrapper and actual build execution are verified.
+A Gradle wrapper has not yet been committed. The existing GitHub Actions workflow has completed Android debug APK assembly once, but the combined lint step failed on a predictive-back lint error. A targeted source fix and Stop control are committed; a new run is still required to verify them. Build reproducibility and CI acceptance remain pending.
 
 ## Security note
 
