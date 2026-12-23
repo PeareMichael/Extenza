@@ -64,12 +64,12 @@ public final class PluginHostCapabilityHandler
             if ("ui.panel.show".equals(capabilityId)) {
                 PluginUiPanelContract.PanelContent panel =
                         PluginUiPanelContract.validate(payload);
-                showPanel(session.getPluginId(), panel.getTitle(), panel.getMessage(), callback);
+                showPanel(session, panel.getTitle(), panel.getMessage(), callback);
                 return;
             }
             if ("ui.toast.show".equals(capabilityId)) {
                 requireKeys(payload, "message");
-                showToast(session.getPluginId(), requireToastMessage(payload.get("message")), callback);
+                showToast(session, requireToastMessage(payload.get("message")), callback);
                 return;
             }
             if ("storage.plugin.read".equals(capabilityId)) {
@@ -110,7 +110,7 @@ public final class PluginHostCapabilityHandler
     }
 
 
-    private void showPanel(String pluginId, String title, String message,
+    private void showPanel(PluginSession session, String title, String message,
             PluginJavaScriptRuntime.CapabilityResultCallback callback) {
         Activity activity = hostActivity.get();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -118,6 +118,7 @@ public final class PluginHostCapabilityHandler
             return;
         }
         long now = System.currentTimeMillis();
+        String pluginId = session.getPluginId();
         Long previous = LAST_PANEL.get(pluginId);
         if (previous != null && now - previous < 10_000L) {
             callback.onError("panel-rate-limited");
@@ -126,6 +127,10 @@ public final class PluginHostCapabilityHandler
         LAST_PANEL.put(pluginId, now);
         mainHandler.post(() -> {
             Activity currentActivity = hostActivity.get();
+            if (!session.isActive() || !session.isPublisherVerified()) {
+                callback.onError("inactive-or-untrusted-session");
+                return;
+            }
             if (currentActivity == null || currentActivity.isFinishing()
                     || currentActivity.isDestroyed()) {
                 callback.onError("host-ui-unavailable");
@@ -144,20 +149,25 @@ public final class PluginHostCapabilityHandler
         });
     }
 
-    private void showToast(String pluginId, String message,
+    private void showToast(PluginSession session, String message,
             PluginJavaScriptRuntime.CapabilityResultCallback callback) {
         if (applicationContext == null) {
             callback.onError("notification-context-unavailable");
             return;
         }
         long now = System.currentTimeMillis();
+        String pluginId = session.getPluginId();
         Long previous = LAST_TOAST.get(pluginId);
         if (previous != null && now - previous < 5000) {
             callback.onError("notification-rate-limited");
             return;
         }
         LAST_TOAST.put(pluginId, now);
-        mainHandler.post(() -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show());
+        mainHandler.post(() -> {
+            if (session.isActive() && session.isPublisherVerified()) {
+                Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show();
+            }
+        });
         callback.onResult(Collections.<String, Object>singletonMap("shown", true));
     }
 
