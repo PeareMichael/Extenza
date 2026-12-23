@@ -97,7 +97,6 @@ final class GitHubReleasePackageDownloader {
         File outputFile = File.createTempFile("extenza-github-plugin-", ".zip", cacheDirectory);
         try {
             int status = connection.getResponseCode();
-            requireTrustedHttpsRedirect(connection);
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException("GitHub plugin download failed (HTTP " + status + ")");
             }
