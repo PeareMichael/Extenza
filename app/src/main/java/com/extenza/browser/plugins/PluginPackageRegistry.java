@@ -85,13 +85,13 @@ public final class PluginPackageRegistry {
             Path source = root.resolve(id);
             InstalledPackage item = read(source, id, false);
             if (item.enabled) throw new IOException("Active plugins must be stopped before removal");
+            if (lifecycleStore != null) lifecycleStore.remove(id, item.version);
             Path tombstone = root.resolve(".removing-" + id + "-" + System.nanoTime());
             try {
                 Files.move(source, tombstone, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException exception) {
                 throw new IOException("Atomic removal unavailable", exception);
             }
-            if (lifecycleStore != null) lifecycleStore.remove(id, item.version);
             deleteTree(tombstone);
         }
     }

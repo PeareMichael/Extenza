@@ -1,6 +1,7 @@
 package com.extenza.browser;
 
 import com.extenza.browser.plugins.PluginManagerActivity;
+import com.extenza.browser.plugins.PluginNavigationState;
 
 import android.app.Activity;
 import android.content.Context;
@@ -179,6 +180,7 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageFinished(String url) {
                 lastUrl = url;
+                PluginNavigationState.update(url);
                 addressInput.setText(url);
                 showTransportStatus(url, "Ready");
             }

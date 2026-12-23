@@ -439,13 +439,13 @@ public final class PluginManagerActivity extends Activity {
         return true;
     }
 
-    private boolean hasAllCapabilitiesGranted(PluginPackageValidator.Result validated)
+    private boolean hasPermissionDecisions(PluginPackageValidator.Result validated)
             throws IOException {
         long now = System.currentTimeMillis();
         for (PluginPackageValidator.CapabilityRequest request : validated.getCapabilities()) {
             PluginGrant grant = grantStore.find(validated.getPluginId(), validated.getVersion(),
                     request.getId(), request.getVersion());
-            if (grant == null || grant.getDecision() != PluginGrant.Decision.GRANTED
+            if (grant == null
                     || grant.getGrantPolicyVersion() != PluginPermissionBroker.CURRENT_GRANT_POLICY_VERSION
                     || (grant.getExpiresAtEpochMillis() != 0
                     && now >= grant.getExpiresAtEpochMillis())) return false;
@@ -460,9 +460,9 @@ public final class PluginManagerActivity extends Activity {
         }
         final PluginPackageValidator.Result validated = item.getValidatedPackage();
         try {
-            if (!hasAllCapabilitiesGranted(validated)) {
+            if (!hasPermissionDecisions(validated)) {
                 showPermissions(validated);
-                showStatus("Review and grant every requested capability before running", false);
+                showStatus("Review every requested capability before running; denied capabilities stay unavailable", false);
                 return;
             }
         } catch (IOException exception) {
@@ -482,35 +482,57 @@ public final class PluginManagerActivity extends Activity {
         showStatus("Starting isolated plugin runtime…", false);
         IO.execute(() -> {
             try {
+                if (!PENDING_STARTS.contains(key)) return;
                 String source = readSignedEntry(item);
                 PluginSession session = new PluginSession(validated, signatureVerifier, true);
                 if (!session.matchesSignedEntry(source)) {
                     throw new SecurityException("Installed entry does not match signed package");
                 }
+                if (!PENDING_STARTS.contains(key)) return;
                 lifecycleStore.setEnabled(item.getId(), item.getVersion(),
                         item.getPublisherFingerprint(), item.getArchiveSha256(),
                         true, System.currentTimeMillis());
+                if (!PENDING_STARTS.contains(key)) {
+                    lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                            item.getPublisherFingerprint(), item.getArchiveSha256(),
+                            false, System.currentTimeMillis());
+                    return;
+                }
                 PluginPermissionBroker broker = new PluginPermissionBroker(
                         capabilityRegistry, grantStore);
-                final String urlSnapshot = currentUrl;
                 PluginHostCapabilityHandler handler = new PluginHostCapabilityHandler(
-                        namespaceStore, () -> urlSnapshot);
+                        namespaceStore, PluginNavigationState::currentUrl);
                 PluginJavaScriptRuntime.start(getApplicationContext(), session, broker,
                         source, RUNTIME_CALLBACKS, handler)
                         .whenComplete((runtime, failure) -> {
-                            PENDING_STARTS.remove(key);
+                            boolean stillPending = PENDING_STARTS.remove(key);
                             if (failure != null) {
-                                try {
-                                    lifecycleStore.setEnabled(item.getId(), item.getVersion(),
-                                            item.getPublisherFingerprint(), item.getArchiveSha256(),
-                                            false, System.currentTimeMillis());
-                                } catch (IOException ignored) { }
-                                runOnUiThread(() -> {
+                                if (stillPending) {
+                                    try {
+                                        lifecycleStore.setEnabled(item.getId(), item.getVersion(),
+                                                item.getPublisherFingerprint(), item.getArchiveSha256(),
+                                                false, System.currentTimeMillis());
+                                    } catch (IOException ignored) { }
+                                }
+                                if (stillPending) runOnUiThread(() -> {
                                     showStatus("Plugin runtime failed: " + safeMessage(
                                             failure instanceof Exception ? (Exception) failure
                                                     : new Exception(failure)), true);
                                     refresh();
                                 });
+                                return;
+                            }
+                            try {
+                                PluginLifecycleStore.LifecycleRecord state = lifecycleStore.find(
+                                        item.getId(), item.getVersion(),
+                                        item.getPublisherFingerprint(), item.getArchiveSha256());
+                                if (!stillPending || state == null || !state.isEnabled()
+                                        || !signatureVerifier.verify(validated).isVerified()) {
+                                    runtime.close();
+                                    return;
+                                }
+                            } catch (IOException exception) {
+                                runtime.close();
                                 return;
                             }
                             ACTIVE_SESSIONS.put(key, runtime);
@@ -556,6 +578,7 @@ public final class PluginManagerActivity extends Activity {
 
     private void stopPlugin(PluginPackageRegistry.InstalledPackage item) {
         String key = runtimeKey(item);
+        PENDING_STARTS.remove(key);
         PluginJavaScriptRuntime.RuntimeSession runtime = ACTIVE_SESSIONS.remove(key);
         if (runtime != null) runtime.close();
         IO.execute(() -> {
@@ -576,6 +599,7 @@ public final class PluginManagerActivity extends Activity {
 
     private void stopRuntimeForPlugin(String pluginId) {
         String prefix = pluginId + "|";
+        PENDING_STARTS.removeIf(key -> key.startsWith(prefix));
         for (Map.Entry<String, PluginJavaScriptRuntime.RuntimeSession> entry
                 : ACTIVE_SESSIONS.entrySet()) {
             if (entry.getKey().startsWith(prefix)) {
