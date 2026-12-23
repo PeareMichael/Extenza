@@ -18,7 +18,7 @@ Do not put these values in the repository, commit them to project-level `gradle.
 Create the keystore on a trusted computer using the JDK's interactive `keytool` prompt, which asks for passwords without putting them in the command line:
 
 ```sh
-keytool -genkeypair -v -keystore ext​enza-release.jks -alias ext​enza-release -keyalg RSA -keysize 3072 -validity 10000
+keytool -genkeypair -v -keystore extenza-release.jks -alias extenza-release -keyalg RSA -keysize 3072 -validity 10000
 ```
 
 Store the resulting file outside the Git working tree. Choose strong unique passwords and keep the keystore and passwords backed up securely. The example alias and filename are suggestions, not secrets.
