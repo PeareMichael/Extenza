@@ -187,7 +187,23 @@ public final class MainActivity extends Activity {
             @Override
             public void onDownloadRequested() {
                 Toast.makeText(MainActivity.this,
-                        "Downloads are not enabled in this prototype",
+                        "Downloads are not enabled in this version",
+                        Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onPopupBlocked(boolean userInitiated) {
+                if (userInitiated) {
+                    Toast.makeText(MainActivity.this,
+                            "Pop-up windows are blocked in this version",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFileChooserRequested() {
+                Toast.makeText(MainActivity.this,
+                        "File uploads are not available in this version",
                         Toast.LENGTH_SHORT).show();
             }
         });

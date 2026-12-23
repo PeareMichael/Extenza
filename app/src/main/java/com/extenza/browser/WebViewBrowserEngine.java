@@ -5,6 +5,9 @@ import android.os.Build;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -89,6 +92,7 @@ public final class WebViewBrowserEngine implements BrowserEngine {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(true);
@@ -96,7 +100,35 @@ public final class WebViewBrowserEngine implements BrowserEngine {
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
 
         // No addJavascriptInterface: websites receive no privileged host API.
-        view.setWebChromeClient(new WebChromeClient());
+        view.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(WebView web, boolean isDialog,
+                                          boolean isUserGesture,
+                                          android.os.Message resultMsg) {
+                listener.onPopupBlocked(isUserGesture);
+                return false;
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView web,
+                    ValueCallback<android.net.Uri[]> filePathCallback,
+                    FileChooserParams fileChooserParams) {
+                filePathCallback.onReceiveValue(null);
+                listener.onFileChooserRequested();
+                return true;
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                request.deny();
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(
+                    String origin, GeolocationPermissions.Callback callback) {
+                callback.invoke(origin, false, false);
+            }
+        });
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {

@@ -17,6 +17,8 @@ public interface BrowserEngine {
         void onTlsError();
         void onRendererGone();
         void onDownloadRequested();
+        void onPopupBlocked(boolean userInitiated);
+        void onFileChooserRequested();
     }
 
     View getView();

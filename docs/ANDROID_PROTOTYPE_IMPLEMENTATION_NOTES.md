@@ -44,7 +44,7 @@
 2. No real-device installation or browser functional/security test has been verified.
 3. URL parsing remains inside MainActivity and needs a dedicated testable resolver, including IDNs, IPv6, malformed authorities, ports, whitespace, and deceptive inputs.
 4. There is no explicit insecure-HTTP indicator.
-5. Popup handling, file chooser, download manager, site permission UX, history, bookmarks, settings, private sessions, and accessibility review are incomplete.
+5. A managed download flow, site permission grant/revoke UX, history, bookmarks, settings, private sessions, and accessibility review remain incomplete. Popups, file chooser requests, and site permissions currently follow explicit deny-by-default policies.
 6. The default search endpoint is provisional.
 7. WebView/provider version and device-specific behaviour must be recorded during test runs.
 8. No plugin API or execution path exists. Do not add one until plugin runtime isolation and broker verification are separately complete.
