@@ -5,13 +5,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** Dependency-free persistence, fail-closed, and cleanup tests for plugin lifecycle state. */
+/** Dependency-free persistence, identity binding, corruption, and cleanup tests. */
 public final class FilePluginLifecycleStoreSelfTest {
     private static final long NOW = 1_900_000_000_000L;
+    private static final String FINGERPRINT = repeat('a', 64);
+    private static final String ARCHIVE_HASH = repeat('b', 64);
     private static int assertions;
     private static final PluginGrantIntegrity AUTH =
             new TestIntegrity("EXTENZA-LIFECYCLE-TEST-KEY-ONE");
@@ -19,8 +20,8 @@ public final class FilePluginLifecycleStoreSelfTest {
             new TestIntegrity("EXTENZA-LIFECYCLE-TEST-KEY-TWO");
 
     public static void main(String[] args) throws Exception {
-        persistsEnablementAcrossInstances();
-        disableRemovesEnablement();
+        persistsEnablementAndBindsPackageIdentity();
+        disablePersistsAndCannotMoveTimestampBackwards();
         uninstallRemovesAllVersionsOnlyForTargetPlugin();
         invalidIdentitiesAreRejected();
         corruptAuthenticationFailsClosed();
@@ -28,28 +29,42 @@ public final class FilePluginLifecycleStoreSelfTest {
         System.out.println("FilePluginLifecycleStore: " + assertions + " assertions passed");
     }
 
-    private static void persistsEnablementAcrossInstances() throws Exception {
+    private static void persistsEnablementAndBindsPackageIdentity() throws Exception {
         Path directory = Files.createTempDirectory("extenza-lifecycle-persist-");
         try {
             FilePluginLifecycleStore first = store(directory, AUTH);
-            first.setEnabled("com.example.reader", "1.2.0", true, NOW);
-            equal(true, store(directory, AUTH).isEnabled("com.example.reader", "1.2.0"),
+            first.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
+            PluginLifecycleStore.LifecycleRecord loaded =
+                    store(directory, AUTH).find("com.example.reader", "1.2.0",
+                            FINGERPRINT, ARCHIVE_HASH);
+            equal(true, loaded != null && loaded.isEnabled(),
                     "enablement persists across store instances");
-            equal(false, store(directory, AUTH).isEnabled("com.example.reader", "1.3.0"),
-                    "other version remains disabled");
+            equal(NOW, loaded.getChangedAtEpochMillis(), "enablement timestamp persists");
+            equal(null, store(directory, AUTH).find("com.example.reader", "1.2.0",
+                    repeat('c', 64), ARCHIVE_HASH), "publisher fingerprint mismatch is disabled");
+            equal(null, store(directory, AUTH).find("com.example.reader", "1.2.0",
+                    FINGERPRINT, repeat('d', 64)), "archive hash mismatch is disabled");
+            equal(null, store(directory, AUTH).find("com.example.reader", "1.3.0",
+                    FINGERPRINT, ARCHIVE_HASH), "other version remains disabled");
         } finally { deleteTree(directory); }
     }
 
-    private static void disableRemovesEnablement() throws Exception {
+    private static void disablePersistsAndCannotMoveTimestampBackwards() throws Exception {
         Path directory = Files.createTempDirectory("extenza-lifecycle-disable-");
         try {
             FilePluginLifecycleStore lifecycle = store(directory, AUTH);
-            lifecycle.setEnabled("com.example.reader", "1.2.0", true, NOW);
-            lifecycle.setEnabled("com.example.reader", "1.2.0", false, NOW + 1);
-            equal(false, lifecycle.isEnabled("com.example.reader", "1.2.0"),
-                    "disable removes enabled state");
-            equal(false, store(directory, AUTH).isEnabled("com.example.reader", "1.2.0"),
-                    "disable persists across store instances");
+            lifecycle.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
+            lifecycle.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, false, NOW + 1);
+            PluginLifecycleStore.LifecycleRecord disabled = lifecycle.find(
+                    "com.example.reader", "1.2.0", FINGERPRINT, ARCHIVE_HASH);
+            equal(true, disabled != null && !disabled.isEnabled(),
+                    "disable state persists");
+            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW - 1),
+                    "lifecycle timestamp cannot move backwards");
         } finally { deleteTree(directory); }
     }
 
@@ -57,15 +72,20 @@ public final class FilePluginLifecycleStoreSelfTest {
         Path directory = Files.createTempDirectory("extenza-lifecycle-remove-");
         try {
             FilePluginLifecycleStore lifecycle = store(directory, AUTH);
-            lifecycle.setEnabled("com.example.reader", "1.2.0", true, NOW);
-            lifecycle.setEnabled("com.example.reader", "1.3.0", true, NOW + 1);
-            lifecycle.setEnabled("com.example.other", "1.2.0", true, NOW + 2);
+            lifecycle.setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
+            lifecycle.setEnabled("com.example.reader", "1.3.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW + 1);
+            lifecycle.setEnabled("com.example.other", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW + 2);
             lifecycle.removeAllForPlugin("com.example.reader");
-            equal(false, lifecycle.isEnabled("com.example.reader", "1.2.0"),
-                    "old version removed");
-            equal(false, lifecycle.isEnabled("com.example.reader", "1.3.0"),
-                    "new version removed");
-            equal(true, lifecycle.isEnabled("com.example.other", "1.2.0"),
+            equal(null, lifecycle.find("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH), "old version removed");
+            equal(null, lifecycle.find("com.example.reader", "1.3.0",
+                    FINGERPRINT, ARCHIVE_HASH), "new version removed");
+            PluginLifecycleStore.LifecycleRecord other = lifecycle.find(
+                    "com.example.other", "1.2.0", FINGERPRINT, ARCHIVE_HASH);
+            equal(true, other != null && other.isEnabled(),
                     "unrelated plugin preserved");
         } finally { deleteTree(directory); }
     }
@@ -74,35 +94,40 @@ public final class FilePluginLifecycleStoreSelfTest {
         Path directory = Files.createTempDirectory("extenza-lifecycle-invalid-");
         try {
             FilePluginLifecycleStore lifecycle = store(directory, AUTH);
-            expectIo(() -> lifecycle.setEnabled("../escape", "1.0.0", true, NOW),
-                    "path traversal plugin ID");
-            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0", true, NOW),
-                    "invalid semantic version");
-            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0.0", true, 0),
-                    "invalid timestamp");
+            expectIo(() -> lifecycle.setEnabled("../escape", "1.0.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW), "path traversal plugin ID");
+            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW), "invalid semantic version");
+            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0.0",
+                    repeat('x', 64), ARCHIVE_HASH, true, NOW), "invalid publisher fingerprint");
+            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0.0",
+                    FINGERPRINT, "not-a-hash", true, NOW), "invalid archive hash");
+            expectIo(() -> lifecycle.setEnabled("com.example.reader", "1.0.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, -1), "invalid timestamp");
         } finally { deleteTree(directory); }
     }
 
     private static void corruptAuthenticationFailsClosed() throws Exception {
         Path directory = Files.createTempDirectory("extenza-lifecycle-corrupt-");
         try {
-            FilePluginLifecycleStore lifecycle = store(directory, AUTH);
-            lifecycle.setEnabled("com.example.reader", "1.2.0", true, NOW);
+            store(directory, AUTH).setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
             Path path = directory.resolve("plugin-lifecycle.dat");
             byte[] bytes = Files.readAllBytes(path);
             bytes[bytes.length - 4] ^= 1;
             Files.write(path, bytes);
-            expectIo(() -> lifecycle.isEnabled("com.example.reader", "1.2.0"),
-                    "tampered lifecycle authentication tag");
+            expectIo(() -> store(directory, AUTH).find("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH), "tampered lifecycle authentication tag");
         } finally { deleteTree(directory); }
     }
 
     private static void changedAuthenticationKeyFailsClosed() throws Exception {
         Path directory = Files.createTempDirectory("extenza-lifecycle-key-");
         try {
-            store(directory, AUTH).setEnabled("com.example.reader", "1.2.0", true, NOW);
-            expectIo(() -> store(directory, WRONG_AUTH).isEnabled("com.example.reader", "1.2.0"),
-                    "changed lifecycle authentication key");
+            store(directory, AUTH).setEnabled("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH, true, NOW);
+            expectIo(() -> store(directory, WRONG_AUTH).find("com.example.reader", "1.2.0",
+                    FINGERPRINT, ARCHIVE_HASH), "changed lifecycle authentication key");
         } finally { deleteTree(directory); }
     }
 
@@ -123,6 +148,12 @@ public final class FilePluginLifecycleStoreSelfTest {
         if (expected == null ? actual != null : !expected.equals(actual)) {
             throw new AssertionError(label + ": expected " + expected + ", got " + actual);
         }
+    }
+
+    private static String repeat(char value, int count) {
+        StringBuilder result = new StringBuilder(count);
+        for (int i = 0; i < count; i++) result.append(value);
+        return result.toString();
     }
 
     private static void deleteTree(Path root) throws IOException {
