@@ -137,3 +137,14 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Current target still requires actual target-device acceptance (Samsung Galaxy A14), including plugin build/sign/trust/permission/run/stop/remove, browser navigation/download/TLS/offline/recovery, and Android Keystore behaviour. These cannot be certified from CI.
 - Release signing is not configured in `app/build.gradle.kts`; no production keystore was supplied. Do not claim a production-signed APK. Before a distributable release, configure a user-controlled signing identity safely; never commit keystore material or passwords.
 - Next: strengthen automated plugin-contract/package-path coverage where it can run in CI without weakening the sandbox; then complete the target-device acceptance and produce a signed, inspected release APK. Keep PR #1 unmerged unless explicitly approved.
+
+
+## Continuation — implementation audit and documentation refresh (2026-12-23)
+
+- Audited the current Android browser shell, WebView engine adapter, manifest, GitHub release downloader, and test runner on the feature branch.
+- Confirmed the browser already implements HTTP(S)-only navigation, visible HTTP insecurity indication, TLS error cancellation, restricted WebView file/content access, disabled website privileged bridge, blocked popups, declined file chooser, denied web permissions by default, DownloadManager handoff, and renderer recovery. These were missing from an older implementation-notes document, not missing from the source.
+- Confirmed the dependency-free test script compiles and runs the package builder/validator/signature, permission broker, UI panel, grant/lifecycle/publisher trust, namespace and navigation self-tests in addition to address resolution. There is no Android instrumentation/device test source set yet.
+- Refreshed `ANDROID_PROTOTYPE_IMPLEMENTATION_NOTES.md` to reflect actual implemented browser functions, current CI evidence, intentional scope boundaries and remaining device/release gates. The update was read back successfully; documentation commit `a8051e93354476c5e3db1ce45a4da38bebeb0279`.
+- No app source was changed in this continuation and no new CI run was triggered. The last app-source commit remains `a8d4a5c1e0df0275983ab006906e8355a0e63df9`, whose CI run `51451091344` passed. Latest branch head after documentation updates: `a8051e93354476c5e3db1ce45a4da38bebeb0279`.
+- Still open: Samsung Galaxy A14 real-device acceptance, plugin end-to-end UI flow on that device, Keystore persistence/behaviour, and user-controlled production signing followed by signed APK verification. No final release APK exists yet.
+- PR #1 remains draft, open and unmerged. Keep `main` unchanged until review/approval.
