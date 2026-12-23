@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 final class GitHubReleasePackageDownloader {
     private static final int CONNECT_TIMEOUT_MS = 15000;
     private static final int READ_TIMEOUT_MS = 30000;
-    private static final int MAX_RESPONSE_BYTES = PluginPackageValidator.MAX_ARCHIVE_BYTES;
+    private static final long MAX_RESPONSE_BYTES = PluginPackageValidator.MAX_ARCHIVE_BYTES;
 
     private GitHubReleasePackageDownloader() { }
 
