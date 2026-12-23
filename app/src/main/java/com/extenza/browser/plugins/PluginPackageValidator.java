@@ -606,7 +606,7 @@ public final class PluginPackageValidator {
                  String publisherId, String publisherName, String entryPath,
                  String minimumApi, String maximumApiExclusive,
                  List<CapabilityRequest> capabilities, List<Dependency> dependencies,
-                 List<FileRecord> files, int dataSchemaVersion) {
+                 List<FileRecord> files, int dataSchemaVersion, SignatureRecord signature) {
             this.id = id;
             this.version = version;
             this.name = name;
