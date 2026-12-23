@@ -20,6 +20,8 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrantStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrantIntegrity.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginGrantStore.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginLifecycleStore.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginLifecycleStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginPublisherTrustStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPermissionBroker.java" \
   "$ROOT_DIR/tools/tests/PluginPackageValidatorSelfTest.java" \
@@ -27,6 +29,7 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/tools/tests/PluginPackageSignatureSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPermissionBrokerSelfTest.java" \
   "$ROOT_DIR/tools/tests/FilePluginGrantStoreSelfTest.java" \
+  "$ROOT_DIR/tools/tests/FilePluginLifecycleStoreSelfTest.java" \
   "$ROOT_DIR/tools/tests/FilePluginPublisherTrustStoreSelfTest.java"
 
 java -cp "$TEMP_DIR" com.extenza.browser.AddressInputResolverSelfTest
@@ -35,4 +38,5 @@ java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageSignatureSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPermissionBrokerSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginGrantStoreSelfTest
+java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginLifecycleStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginPublisherTrustStoreSelfTest
