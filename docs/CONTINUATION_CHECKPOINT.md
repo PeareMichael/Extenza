@@ -232,3 +232,14 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Run `51437062770` for `16ce05c4df7ece2a524ce23c2513fce56dced865` failed at the first command: `./scripts/test-address-resolver.sh: Permission denied` (exit 126). No tests or Android tasks ran.
 - Corrective action: preserve script content and restore executable Git mode `100755`.
 - Next: inspect new CI run; only diagnose/fix issues evidenced by its logs.
+
+
+## Current CI recovery checkpoint — 2026-12-23
+
+- Latest main branch at checkpoint: `7704687d0c314753e6e7090fa608f27c59e5aa58`.
+- Corrected the checked JSON parse exception in `PluginCapabilityDispatcher` in commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`.
+- The follow-on commit `7704687d0c314753e6e7090fa608f27c59e5aa58` has no file changes; it does not alter the tested source tree.
+- CI run `51437681730`, attempt 2, is the active validation for the corrected source tree. At last read-back, Android setup and Gradle setup had succeeded; the combined dependency-free tests, debug APK assembly and lint step was still running.
+- Earlier run `51437447985` failed on the pre-correction source commit `86ea99e0f186e66aee938b581875508eadae16f1`; its job-log download was unavailable. A compile-time checked-exception issue was identified by source review and fixed in `cf3b3c`.
+- Next exact action: poll run `51437681730`; if successful, record the artifact and continue to runtime/lifecycle integration. If it fails, retrieve available evidence and fix only confirmed issues.
+- Remaining plugin work: connect the authenticated lifecycle store to explicit manager enable/disable and runtime start/stop; connect the native storage handler and navigation snapshot; stop immediately on disable or publisher revocation; add sample plugin and end-to-end device validation. Keep plugin execution gated until all checks pass.

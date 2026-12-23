@@ -136,3 +136,10 @@
 - The workflow for commit `16ce05c4df7ece2a524ce23c2513fce56dced865` failed before test execution because `scripts/test-address-resolver.sh` was committed without its executable bit (exit 126, permission denied).
 - This is a repository file-mode issue, not a test or application compile result.
 - Corrected the tracked mode to executable (`100755`) without changing its content. Awaiting rerun evidence.
+
+
+### Capability dispatcher compile correction and current validation — 2026-12-23
+
+- [x] Added the checked `StrictJsonParser.ParseException` to the dispatcher error-handling path; commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`.
+- [x] Follow-on source state includes the empty checkpoint commit `7704687d0c314753e6e7090fa608f27c59e5aa58`; no further source changes were made there.
+- [ ] Current CI run `51437681730`, attempt 2, is validating commit `cf3b3c5d06d8d1bd9f673742825882d1e8aedbac`. Do not mark storage/capability batch complete until tests, APK assembly, lint, and artifact upload succeed.
