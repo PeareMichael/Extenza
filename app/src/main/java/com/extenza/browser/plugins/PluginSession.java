@@ -145,7 +145,7 @@ public final class PluginSession {
         return declaredVersion != null && declaredVersion == version;
     }
 
-    void activate() {
+    synchronized void activate() {
         if (state == State.DISABLED || state == State.STOPPED) state = State.ACTIVE;
     }
 
