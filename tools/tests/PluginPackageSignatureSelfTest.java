@@ -189,7 +189,9 @@ public final class PluginPackageSignatureSelfTest {
     }
 
     private static void equal(Object expected,Object actual,String label){
-        assertions++;if(!expected.equals(actual))throw new AssertionError(label+": "+actual);
+        assertions++;
+        if(expected==null ? actual!=null : !expected.equals(actual))
+            throw new AssertionError(label+": expected "+expected+" but got "+actual);
     }
     private static final class MemoryTrustStore implements PluginPublisherTrustStore {
         final Map<String,TrustedPublisherKey> keys=new HashMap<>();

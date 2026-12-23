@@ -152,3 +152,10 @@
 - [ ] Connect the allowlisted dispatcher to the sandbox runtime, with live publisher re-verification and per-call permission checks.
 - [ ] Add lifecycle start/stop orchestration and a constrained plugin UI contribution contract before enabling third-party plugin execution.
 - [ ] Add sample plugin and physical Android acceptance. Current CI does not verify Android Keystore provider behaviour or on-device isolation.
+
+
+### Lifecycle recovery test correction — 2026-12-23
+
+- CI run `51438352695` reached the dependency-free test harness and failed in `PluginPackageSignatureSelfTest`: its generic equality helper dereferenced an expected null when asserting lifecycle consent had been removed after uninstall.
+- The test helper now compares null safely; the expected production behaviour is unchanged.
+- Awaiting a fresh CI run for this correction.

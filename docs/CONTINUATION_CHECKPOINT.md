@@ -264,3 +264,10 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - The successful batch includes plugin-scoped authenticated storage, dedicated Android Keystore HMAC key, safe storage cleanup on uninstall, origin-only navigation snapshot dispatch, and bounded storage read/write capability handling.
 - Important limitation: the dispatcher is not yet connected to `PluginJavaScriptRuntime`; plugins remain disabled. CI is not physical-device validation and does not establish Android Keystore behaviour on the target handset.
 - Next exact work: integrate the dispatcher with the sandbox runtime; add an explicit lifecycle controller and host-owned UI contribution mechanism; verify permission checks, publisher revocation, timeout/stop, and recovery before enabling plugins.
+
+
+## Lifecycle recovery test helper fix — 2026-12-23
+
+- CI run `51438352695` failed in `PluginPackageSignatureSelfTest.equal` at line 192 because the helper called `expected.equals(actual)` when expected was null. The failure occurred at the assertion that uninstall removed lifecycle consent.
+- Corrected the test helper to compare null safely. No production code changed in this fix.
+- Next: validate the full test/build/lint workflow on the new commit.
