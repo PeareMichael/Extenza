@@ -14,10 +14,13 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginSession.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrant.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginGrantStore.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginGrantStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPermissionBroker.java" \
   "$ROOT_DIR/tools/tests/PluginPackageValidatorSelfTest.java" \
-  "$ROOT_DIR/tools/tests/PluginPermissionBrokerSelfTest.java"
+  "$ROOT_DIR/tools/tests/PluginPermissionBrokerSelfTest.java" \
+  "$ROOT_DIR/tools/tests/FilePluginGrantStoreSelfTest.java"
 
 java -cp "$TEMP_DIR" com.extenza.browser.AddressInputResolverSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageValidatorSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPermissionBrokerSelfTest
+java -cp "$TEMP_DIR" com.extenza.browser.plugins.FilePluginGrantStoreSelfTest

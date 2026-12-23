@@ -1,0 +1,180 @@
+package com.extenza.browser.plugins;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Dependency-free persistence, corruption, and revocation tests. */
+public final class FilePluginGrantStoreSelfTest {
+    private static final long NOW = 1_900_000_000_000L;
+    private static final PluginCapabilityRegistry REGISTRY = new PluginCapabilityRegistry();
+    private static final PluginPackageValidator.Result PACKAGE;
+
+    static {
+        try {
+            PACKAGE = PluginPackageValidatorSelfTest.validatedSample();
+        } catch (Exception exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+    }
+
+    private static int assertions;
+
+    public static void main(String[] args) throws Exception {
+        persistsAndReloadsGrants();
+        revocationIsVisibleAcrossStoreInstances();
+        corruptStoreFailsClosedAndCanBeExplicitlyReset();
+        duplicateJsonKeysInvalidateTheStore();
+        unsupportedGrantRecordsInvalidateTheStore();
+        System.out.println("FilePluginGrantStore: " + assertions + " assertions passed");
+    }
+
+    private static void persistsAndReloadsGrants() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-persist-");
+        try {
+            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            PluginSession session = session();
+            PluginGrant grant = grant(session);
+            first.save(grant);
+
+            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            PluginGrant loaded = second.find(session.getPluginId(), session.getPluginVersion(),
+                    "browser.navigation.read", 1);
+            equal(PluginGrant.Decision.GRANTED, loaded.getDecision(), "persisted decision");
+            equal(PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                    loaded.getScope(), "persisted scope");
+            equal(NOW - 1000, loaded.getGrantedAtEpochMillis(), "persisted timestamp");
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void revocationIsVisibleAcrossStoreInstances() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-revoke-");
+        try {
+            FilePluginGrantStore first = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            FilePluginGrantStore second = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            PluginSession session = session();
+            first.save(grant(session));
+            equal(true, first.find(session.getPluginId(), session.getPluginVersion(),
+                    "browser.navigation.read", 1) != null, "grant exists");
+            second.revoke(session.getPluginId(), session.getPluginVersion(),
+                    "browser.navigation.read", 1);
+            equal(null, first.find(session.getPluginId(), session.getPluginVersion(),
+                    "browser.navigation.read", 1), "revocation visible without cache");
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void corruptStoreFailsClosedAndCanBeExplicitlyReset() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-corrupt-");
+        try {
+            Path file = directory.resolve("plugin-grants.json");
+            Files.write(file, "{broken".getBytes(StandardCharsets.UTF_8));
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            assertions++;
+            try {
+                store.find("com.example.reading-tools", "1.2.0",
+                        "browser.navigation.read", 1);
+                throw new AssertionError("Corrupt grant store must fail closed");
+            } catch (IOException expected) {
+                // Expected: no grant is returned from corrupt state.
+            }
+            store.resetAfterCorruption();
+            equal(null, store.find("com.example.reading-tools", "1.2.0",
+                    "browser.navigation.read", 1), "reset store is empty");
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void duplicateJsonKeysInvalidateTheStore() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-duplicate-");
+        try {
+            String json = "{\"schemaVersion\":1,\"schemaVersion\":1,\"grants\":[]}";
+            Files.write(directory.resolve("plugin-grants.json"),
+                    json.getBytes(StandardCharsets.UTF_8));
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            assertions++;
+            try {
+                store.find("com.example.reading-tools", "1.2.0",
+                        "browser.navigation.read", 1);
+                throw new AssertionError("Duplicate keys must invalidate the grant store");
+            } catch (IOException expected) {
+                // Expected.
+            }
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static void unsupportedGrantRecordsInvalidateTheStore() throws Exception {
+        Path directory = Files.createTempDirectory("extenza-grants-unsupported-");
+        try {
+            String json = "{\"schemaVersion\":1,\"grants\":[{"
+                    + "\"pluginId\":\"com.example.reading-tools\","
+                    + "\"pluginVersion\":\"1.2.0\","
+                    + "\"capabilityId\":\"browser.cookies.read\","
+                    + "\"capabilityVersion\":1,"
+                    + "\"scope\":\"CURRENT_SESSION\","
+                    + "\"decision\":\"GRANTED\","
+                    + "\"grantedAt\":" + (NOW - 1000) + ","
+                    + "\"expiresAt\":0,"
+                    + "\"grantPolicyVersion\":1}]}";
+            Files.write(directory.resolve("plugin-grants.json"),
+                    json.getBytes(StandardCharsets.UTF_8));
+            FilePluginGrantStore store = new FilePluginGrantStore(directory.toFile(), REGISTRY);
+            assertions++;
+            try {
+                store.find("com.example.reading-tools", "1.2.0",
+                        "browser.navigation.read", 1);
+                throw new AssertionError("Unsupported capability grant must fail closed");
+            } catch (IOException expected) {
+                // Expected.
+            }
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    private static PluginSession session() {
+        return new PluginSession(PACKAGE, true, true);
+    }
+
+    private static PluginGrant grant(PluginSession session) {
+        return new PluginGrant(session.getPluginId(), session.getPluginVersion(),
+                "browser.navigation.read", 1,
+                PluginCapabilityRegistry.Scope.CURRENT_SESSION,
+                PluginGrant.Decision.GRANTED, NOW - 1000, 0,
+                PluginPermissionBroker.CURRENT_GRANT_POLICY_VERSION);
+    }
+
+    private static void equal(Object expected, Object actual, String message) {
+        assertions++;
+        if (expected == null ? actual != null : !expected.equals(actual)) {
+            throw new AssertionError(message + ": expected <" + expected
+                    + "> but was <" + actual + ">");
+        }
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        if (!Files.exists(root)) return;
+        try (java.util.stream.Stream<Path> paths = Files.walk(root)) {
+            paths.sorted((left, right) -> right.compareTo(left)).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException exception) {
+                    throw new RuntimeException(exception);
+                }
+            });
+        } catch (RuntimeException exception) {
+            if (exception.getCause() instanceof IOException) {
+                throw (IOException) exception.getCause();
+            }
+            throw exception;
+        }
+    }
+}
