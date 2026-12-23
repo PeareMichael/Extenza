@@ -127,7 +127,7 @@ public final class PluginHostCapabilityHandler
         LAST_PANEL.put(pluginId, now);
         mainHandler.post(() -> {
             Activity currentActivity = hostActivity.get();
-            if (!session.isActive() || !session.isPublisherVerified()) {
+            if (!session.isActive()) {
                 callback.onError("inactive-or-untrusted-session");
                 return;
             }
@@ -164,7 +164,7 @@ public final class PluginHostCapabilityHandler
         }
         LAST_TOAST.put(pluginId, now);
         mainHandler.post(() -> {
-            if (session.isActive() && session.isPublisherVerified()) {
+            if (session.isActive()) {
                 Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show();
             }
         });
