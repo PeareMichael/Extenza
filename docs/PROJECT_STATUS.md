@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd
+**Latest implementation commit:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype; strict plugin validation, disabled-only atomic package installation, persistent integrity-checked registry and uninstall implemented. Latest CI run 51428308845 passed dependency-free tests, Android debug assembly, lint, and artifact upload.
+**Overall status:** In progress — native Android browser prototype; disabled-only package storage and integrity-checked registry implemented. AndroidX JavaScriptEngine 1.1.1 dependency and fail-closed runtime feature probe committed; validation run 51429287260 pending.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress

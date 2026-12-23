@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest repository HEAD:** 439123c7fca2440138ab0bdc2d4f0698a4d45c2f  
-**Latest source implementation:** ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd  
-**Status:** Native Android browser prototype; plugin package validation, disabled-only installation, persistent integrity-checked registry and uninstall are implemented. The latest CI run passed tests, debug APK assembly, lint, and artifact upload.  
+**Latest repository HEAD:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8  
+**Latest source implementation:** 99c1ba79d65b56e16c7a72510fc274e8e85007a8  
+**Status:** Native Android browser prototype; plugin package validation, disabled-only installation, persistent integrity-checked registry and uninstall are implemented. The package registry CI run passed tests, debug APK assembly, lint, and artifact upload. A new CI run for the AndroidX runtime dependency and feature probe is currently in progress.  
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -35,13 +35,13 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 
 ## Latest validation evidence
 
-- Latest repository HEAD before this documentation update: `439123c7fca2440138ab0bdc2d4f0698a4d45c2f`.
+- Latest repository HEAD before this documentation update: `99c1ba79d65b56e16c7a72510fc274e8e85007a8`.
 - Source implementation commit: `ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd`.
 - GitHub Actions run **51428308845** completed successfully on source commit `ba2952ba60d7c63965f682e78d5ac3c71ae2e7cd`.
 - Completed steps: checkout, JDK 17 setup, Android SDK 36 setup, Gradle setup, dependency-free test harnesses, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload.
 - Artifact: `extenza-debug-apk`, artifact ID `17702604499`, SHA-256 `35312038cacc8a57e20877c8425a4a7892aa97678463e1a96e30f555664fa284`. The artifact is temporary and expires 2026-12-30.
 - Workflow: https://github.com/PeareMichael/Extenza/actions/runs/51428308845
-- This is CI evidence only. No physical-device installation, real Android Keystore validation, JavaScriptSandbox integration, plugin execution, final release APK, or independent security audit has been completed.
+- This is CI evidence only. No physical-device installation, real Android Keystore validation, JavaScriptSandbox execution integration, plugin execution, final release APK, or independent security audit has been completed.
 
 ## Publisher signature and trust policy — engineering decision
 
@@ -57,9 +57,17 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - Trust-store corruption, missing integrity keys, or ambiguous records fail closed. Recovery requires explicit user action, disables affected plugins, and never silently recreates trust.
 - This is local key trust, not a marketplace certification scheme. No network trust service or auto-update is in scope for the first usable plugin foundation.
 
+## Latest runtime-gate implementation — 2026-12-23
+
+- Added `androidx.javascriptengine:javascriptengine:1.1.1` to the Android app.
+- Added `PluginRuntimeGate`: checks static sandbox availability, connects to the sandbox, checks mandatory heap-limit, isolate-termination, and MessagePort features, then closes the sandbox. It does not create an isolate or evaluate JavaScript.
+- Source commit: `99c1ba79d65b56e16c7a72510fc274e8e85007a8`.
+- CI run `51429287260` is in progress. Its dependency resolution, Java compilation, tests, Android assembly, lint, and artifact upload are not yet verified.
+
 ## Next exact actions
 
-1. Implement the signed package envelope, canonical signature payload, P-256 verification, and persistent publisher-key pin/revocation store. Keep all packages disabled until the trust and runtime gates are complete.
+1. Verify CI run `51429287260`; fix any actual dependency/API/compiler issue before further runtime work.
+2. Implement the signed package envelope, canonical signature payload, P-256 verification, and persistent publisher-key pin/revocation store. Keep all packages disabled until the trust and runtime gates are complete.
 2. Add tests for valid signatures, tampering, wrong publisher ID, unknown keys, revoked keys, key rotation, corrupted trust records, and downgrade rejection.
 3. Integrate AndroidX JavaScriptSandbox 1.1.1 with runtime feature detection, serialized sessions, bounded source/message sizes, heap limits, deadlines, termination, and MessagePort-only communication.
 4. Connect sandbox requests to host-created sessions and PluginPermissionBroker. Never expose Android Context, cookies, page contents, credentials, arbitrary files, raw native objects, or unrestricted network access.
