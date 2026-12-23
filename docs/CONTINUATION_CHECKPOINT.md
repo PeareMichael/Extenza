@@ -1,7 +1,8 @@
 # EXTENZA — Continuation Checkpoint
 
 **Latest source commit:** 4e70d39eb06f9a17e478b7bcb1da24d07e931b71 on main.
-**Latest CI:** run 51447416502 (#125) is validating the final calling-plugin attribution adjustment. Previous run 51446883589 (#124) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit fcf8c42a61da2dee1cad6307b7c974a94728a52c. Previous run 51446609258 exposed a stale expected capability count; the current commit corrects the test and adds undeclared-panel permission coverage.
+**Latest CI:** run 51447416502 (#125) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit 4e70d39eb06f9a17e478b7bcb1da24d07e931b71. The native panel dialog identifies the calling plugin in host-owned chrome.
+**Latest debug artifact:** ext​enza-debug-apk, ID 17709779019, ZIP size 2,445,974 bytes, archive SHA-256 bb3d33f4682fea99aed8919f505c088dfb8f6efbb4a762d067e012e916f2c119. This is not yet the final handoff build. Previous run 51446609258 exposed a stale expected capability count; the current commit corrects the test and adds undeclared-panel permission coverage.
 **Latest debug artifact:** ext​enza-debug-apk, ID 17710139927, ZIP size 2,445,857 bytes, archive SHA-256 41ca36fefe1868c486541b3cb7b27669932e2e2818da802d17f602ff7e745c2c. This is not yet the final handoff build.
 **Last successful CI:** run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
 **Current priority:** finish the native Android browser and verify the complete plugin-ready handoff before producing the final APK.
