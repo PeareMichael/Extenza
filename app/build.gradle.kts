@@ -23,3 +23,7 @@ android {
     }
 }
 
+
+dependencies {
+    implementation("androidx.javascriptengine:javascriptengine:1.1.1")
+}

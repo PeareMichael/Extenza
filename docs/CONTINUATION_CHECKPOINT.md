@@ -31,6 +31,7 @@ Send `/continue` to resume from this checkpoint without repeating completed work
 - Persistent package registry reconstructs installed packages from host-owned records and verifies exact payload inventory, sizes, and SHA-256 hashes. Tampered packages are reported and not recovered as valid installed packages.
 - Uninstall atomically moves a verified package out of the live registry and removes it. Installed package files remain read-only during normal operation.
 - All installed plugins remain disabled and publisher-unverified. No plugin JavaScript is executed.
+- Added AndroidX JavaScriptEngine 1.1.1 and a fail-closed PluginRuntimeGate probe. It checks sandbox availability and mandatory heap-limit, termination, and MessagePort features, then closes the sandbox. It does not create an isolate or execute plugin code; runtime integration remains incomplete.
 
 ## Latest validation evidence
 
