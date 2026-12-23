@@ -1,33 +1,30 @@
 # EXTENZA — Continuation Checkpoint
 
 **Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52 on main.
-**Latest CI:** run 51447946369 (#128) passed the expanded dependency-free tests, Android debug APK assembly, lint, and artifact upload. The dedicated panel contract tests passed.
-**Latest debug artifact:** ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
-**Extracted APK:** 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. This is an installable debug candidate, not a final production-signed release. Previous run 51446609258 exposed a stale expected capability count; the current commit corrects the test and adds undeclared-panel permission coverage.
-**Latest debug artifact:** ext​enza-debug-apk, ID 17710139927, ZIP size 2,445,857 bytes, archive SHA-256 41ca36fefe1868c486541b3cb7b27669932e2e2818da802d17f602ff7e745c2c. This is not yet the final handoff build.
-**Last successful CI:** run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload at source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
-**Current priority:** finish the native Android browser and verify the complete plugin-ready handoff before producing the final APK.
+**Latest CI:** run 51447946369 (#128) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This includes the dedicated native panel contract tests.
+**Debug artifact:** ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
+**Extracted APK:** 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. It is an installable debug candidate for device acceptance, not a production-signed release.
+**Current priority:** complete end-to-end sample plugin validation and target-device acceptance before declaring the final plugin-ready handoff.
 
 ## Current verified state
-- Browser core and first premium dark/cyan visual refinement are committed; physical-device appearance and behavior still require acceptance.
-- Plugins manager has matching visual refinement.
-- Signed package validation, publisher trust/revocation, explicit capability grants, isolated JavaScriptSandbox execution, authenticated lifecycle, and per-plugin authenticated storage are integrated.
-- Five capabilities are registered: navigation origin read, plugin storage read/write, toast, and the new constrained native information panel.
-- The new panel is rendered by native Android UI from plain text only; it has explicit permission, length/control-character validation, calling-plugin attribution, and rate limiting. It does not load plugin HTML or touch the open-web WebView.
-- The in-app plugin creator exposes the panel permission and signs packages with the app's Android Keystore publisher key.
-- The separate Admin Diagnostics starter repository demonstrates the panel request and documents the API. It contains no private key or signed installable archive. Its README documents the in-app Create plugin / Build & install path.
-- The sample manifest's declared file sizes and SHA-256 digests were updated and read back after the source change.
-- The native panel payload contract is implemented in `PluginUiPanelContract`, used by the host handler, and covered by `PluginUiPanelContractSelfTest`; the dependency-free test runner remains executable (mode 100755).
-- No end-to-end sample package install/run acceptance, physical-device acceptance, Android Keystore invalidation test, independent security audit, or final production release build has occurred.
+- Native Android browser core includes search/address, HTTP(S) rendering, essential navigation, TLS certificate rejection, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
+- BrowserEngine keeps the browser shell separate from the WebView adapter.
+- The main screen and Plugins manager use the approved premium dark/cyan refinement; physical-device visual acceptance remains pending.
+- Signed package validation, publisher trust/revocation, explicit capability grants, isolated AndroidX JavaScriptSandbox execution, authenticated lifecycle state, and per-plugin authenticated storage are integrated.
+- Five capabilities are registered: navigation-origin read, plugin storage read/write, toast, and the constrained native information panel.
+- `ui.panel.show` accepts only a strict two-field text payload, is permission-gated and rate-limited, and renders in host-owned native UI with the calling plugin ID shown in trusted chrome. It does not load HTML or inject the open-web WebView.
+- The in-app plugin creator can build and sign a plugin with the device's Android Keystore, install it locally, and present permission decisions.
+- The separate Admin Diagnostics starter repository demonstrates the panel request and documents the in-app build/install steps. It contains no private signing key or pre-signed archive.
+- The dependency-free panel contract tests cover exact payload fields, text lengths, and control-character rejection. The test runner is executable (mode 100755).
+- CI run 51447946369 (#128) passed tests, Android assembly, lint, and artifact upload. This does not prove physical-device behavior.
 
 ## Next exact work
-1. Confirm CI run 51446883589; fix any remaining test, compile, or lint failures.
-2. Complete the developer/sample workflow: build and sign the Admin Diagnostics starter from EXTENZA, install it, explicitly trust the publisher, review its requested permissions, run it, verify the native panel, stop it, and uninstall it. Verify cleanup and fail-closed behavior.
-3. Run the meaningful final Android build and inspect the generated APK artifact and checksum.
-4. Complete target-device acceptance on the Android handset: launch, search/address, HTTP/HTTPS, navigation controls, offline/failure handling, downloads, TLS rejection, renderer recovery, visual layout/accessibility, plugin sandbox support, and Android Keystore behavior.
-5. Only then mark the browser/plugin-ready APK as final. Do not claim physical-device validation or a production-signed release without evidence.
+1. On the target Android device, use Plugins → Create plugin to build the Admin Diagnostics starter from the sample repository's `plugin/main.js`, enable navigation-origin and panel capabilities, review grants, and run it. Verify that the panel identifies the plugin; then stop and uninstall it.
+2. Complete physical-device acceptance: launch, address/search, HTTP/HTTPS, back/forward/reload/stop, offline/failure handling, downloads, TLS rejection, renderer recovery, accessibility/layout, JavaScriptSandbox support, and Android Keystore behavior.
+3. Fix only defects found by acceptance, then produce and inspect the final versioned APK.
+4. Keep the final artifact clearly labelled as debug or release-signed. Do not claim device acceptance or production signing without evidence, and do not publish publicly without approval.
 
-Plugins remain optional. Ordinary browsing must work if the plugin runtime is unavailable, disabled, or removed. No public release or external distribution is authorised by this checkpoint.
+Plugins remain optional. Ordinary browsing must work if the plugin runtime is unavailable, disabled, or removed.
 
 ## Authenticated lifecycle and plugin data foundations — 2026-12-23
 

@@ -1,15 +1,10 @@
 # EXTENZA — Plugin Security Threat Model and API Contract
 
 **Version:** 0.1  
-**Status:** Partially implemented; not independently audited  
+**Status:** Partially implemented; publisher trust, permission broker, isolated JavaScriptSandbox runtime, authenticated lifecycle and plugin storage are integrated. Not independently audited; physical-device validation remains.
 **Date:** 2026-12-23  
 **Branch:** main
 
-## Implementation status — 2026-12-23
-
-The following parts of this contract are implemented in the current Android prototype and CI-validated: signed package validation/admission, P-256 publisher signatures and trust enrollment/revocation, capability grant/deny decisions, per-call permission enforcement, isolated JavaScriptSandbox execution, authenticated lifecycle state, plugin-scoped HMAC storage, and origin-only navigation metadata.
-
-The runtime currently exposes browser.navigation.read, storage.plugin.read, and storage.plugin.write. The specified UI contribution and richer plugin-to-host messaging surfaces are not yet implemented. A developer package/signing tool, sample plugin, physical-device acceptance, Android Keystore invalidation testing, and independent security review remain outstanding. CI run 51440399077 passed tests, debug APK assembly, lint, and artifact upload; this is not evidence of on-device isolation or a security audit.
 ## 1. Purpose and security objectives
 
 This specification defines the trust model, threats, package contract, capability permissions, and host/plugin message protocol. Plugins and websites are untrusted code. The goal is to constrain their authority, contain failures, and preserve an independently usable browser core.
@@ -24,6 +19,68 @@ Security objectives:
 7. Package tampering, path traversal, dependency confusion, downgrade, and interrupted updates are detected or contained.
 8. Permission prompts are host-owned, understandable, scoped, and revocable.
 9. Diagnostics avoid collecting page contents, credentials, or full browsing histories by default.
+
+## Current implementation status — 2026-12-23
+
+The current Android implementation includes:
+
+- Strict JSON and bounded ZIP/manifest validation, exact file inventory and SHA-256 payload checks.
+- P-256 ECDSA/SHA-256 publisher signatures, embedded public-key fingerprints, first-use user confirmation, persistent authenticated publisher trust, authorised rotation, and revocation.
+- A native plugin manager for signed import, permission grant/deny review, enable/run, stop/disable, publisher revocation, and uninstall.
+- An isolated AndroidX JavaScriptSandbox runtime with bounded source, heap, message sizes, deadlines, signed-entry rechecks, and per-call permission-broker enforcement. One plugin runtime is active at a time.
+- Authenticated lifecycle records bound to plugin ID/version, publisher fingerprint, and signed archive digest; pending starts are cancelled on stop/removal/revocation.
+- HMAC-authenticated per-plugin JSON storage with quotas and uninstall cleanup.
+- Current host capability allowlist: browser.navigation.read, storage.plugin.read, storage.plugin.write, ui.toast.show, and ui.panel.show. The toast handler validates text length/control characters and rate-limits each plugin. The panel capability renders only bounded plain text in a native host-owned dialog, attributes the dialog to the calling plugin, and rate-limits each plugin. No plugin HTML, DOM, native code, cookies, credentials, or unrestricted website-to-host bridge is exposed.
+- CI run 51447946369 (#128) passed the dependency-free test suite (including native panel contract tests), Android debug APK assembly, lint, and artifact upload. This does not prove physical-device behavior or provide an independent security audit.
+
+**Remaining gates:** physical-device browser and Android Keystore acceptance; end-to-end sample package build/sign/install/run/stop/uninstall validation; complete developer package workflow; independent security review. The first constrained native panel capability is implemented; arbitrary HTML or plugin-owned WebView screens remain out of scope.
+
+The version-1 `ui.panel.show` request accepts exactly two string fields: `title` (1–60 characters, no control characters) and `message` (1–1,200 characters; newline and tab permitted). The native host renders the text without HTML interpretation, identifies the caller by plugin ID in the dialog chrome, and limits each plugin to one panel request per 10 seconds. It is a minimal information-panel contribution, not a general custom-screen or browser-toolbar injection API.
+
+
+Historical implementation notes below are retained for context and may describe earlier states. The current authoritative progress is [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
+
+## Runtime selection — preferred Android sandbox
+
+**Decision:** Use AndroidX JavaScriptEngine as the preferred first plugin runtime, pinned to stable `androidx.javascriptengine:javascriptengine:1.1.1`. This runtime is integrated in the current source and remains subject to physical-device verification. Plugin execution stays behind signed publisher trust, explicit permission decisions, lifecycle checks, and fail-closed runtime feature gates.
+
+Rationale and mandatory constraints:
+
+- AndroidX JavaScriptSandbox runs JavaScript in an isolated process and documents that evaluated code cannot access app data unless the host explicitly passes it. Use the application context and pass only bounded plugin source and explicit message data.
+- Stable 1.1.1 is preferred over the newer 1.2.0-alpha01. The alpha adds APIs for multiple concurrent shared/dedicated sandboxes, but EXTENZA should not depend on an alpha runtime for its first security boundary.
+- The stable API supports only one JavaScriptSandbox process per app at a time. Therefore the initial runtime must serialize plugin execution: one plugin sandbox/session at a time, with the sandbox closed between plugin sessions. Do not run mutually untrusted plugins concurrently in separate isolates and assume strong isolation; AndroidX documents only a moderate boundary between isolates in the same sandbox process.
+- Require runtime support checks before enabling plugins. At minimum require sandbox support, isolate heap-limit support, isolate termination support, and message-port support. If a required feature is missing, fail closed and leave plugins disabled while ordinary browsing continues.
+- Set a conservative per-plugin heap limit using IsolateStartupParameters. Enforce a host-side execution deadline; if it expires, terminate the isolate/sandbox when the termination feature is available, quarantine that plugin session, and keep browser core alive.
+- Use a MessagePort as the only plugin-to-host communication channel. Messages are untrusted and must be size-bounded, schema-validated, rate-limited, correlated to the host-created session, and authorized by PluginPermissionBroker on every operation.
+- Do not pass Android Context/Activity, browser objects, cookies, page content, arbitrary file descriptors, filesystem paths, network clients, credentials, or raw native objects into the sandbox. Do not provide a network/filesystem API by default.
+- API 26+ support is conditional on the installed WebView implementation supporting JavaScriptSandbox. Unsupported devices must retain core browsing but must not enable plugin execution. This needs device verification, including the user's target Android device.
+- A compromised sandbox must not be able to change host permissions, write grants, install/update packages, or access browser session state directly.
+
+Official references:
+- AndroidX JavaScriptEngine release notes: https://developer.android.com/jetpack/androidx/releases/javascriptengine
+- JavaScriptSandbox API: https://developer.android.com/reference/androidx/javascriptengine/JavaScriptSandbox
+- JavaScriptIsolate API: https://developer.android.com/reference/androidx/javascriptengine/JavaScriptIsolate
+- IsolateStartupParameters API: https://developer.android.com/reference/androidx/javascriptengine/IsolateStartupParameters
+
+The JavaScriptSandbox and JavaScriptIsolate APIs provide the process/isolate boundary, heap settings, feature detection, and message-port primitives. EXTENZA now includes the AndroidX JavaScriptEngine 1.1.1 dependency and a runtime feature probe that requires heap-limit, isolate-termination, and MessagePort support, then closes the sandbox. It does not create an isolate or execute code. The dependency and probe are committed; CI run 51429287260 is pending. Actual session/runtime integration, API compatibility, timeout enforcement, device verification, and adversarial isolation tests remain outstanding. Do not claim a plugin runtime is operational until those checks pass.
+
+CI run 51424805101 passed 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, 11 persistent-store/integrity assertions, Android debug assembly, and lint. The persistent-store test exposed and helped correct a directory-permission issue: the app-private grant directory must retain owner execute/traversal permission while all permissions for other principals are removed. The test now passes.
+
+## Publisher signature and local trust policy — accepted engineering baseline
+
+The following policy is the implementation target for the first signed package format. It is a local trust model, not a claim that a publisher is a verified real-world entity.
+
+- **Signature algorithm:** ECDSA P-256 with SHA-256 (`SHA256withECDSA`). Public keys are X.509 SubjectPublicKeyInfo DER. The key fingerprint is lowercase SHA-256 of the DER bytes.
+- **Canonical signed content:** A domain-separated, versioned deterministic representation of plugin ID/version, claimed publisher ID, entry path, runtime and API compatibility, requested capabilities and reasons, dependencies, data schema version, and a path-sorted file inventory containing each path, byte length, and SHA-256. The signature envelope is excluded; the algorithm and key fingerprint are bound into the signed payload.
+- **Meaning:** A valid signature proves possession of the signing key and integrity of the signed package. It does not certify the publisher's real-world identity or prove that code is safe.
+- **First-use trust:** Explicit local trust-on-first-use. Before pinning a key, the host must show plugin ID, claimed publisher name/ID, fingerprint, signature status, and all requested capabilities. The user must confirm the exact fingerprint. No silent trust or network CA is assumed.
+- **States:** Unsigned/invalid; signed but unknown key; trusted key/signature valid; revoked key. Neither unsigned/invalid nor unknown-key packages can execute. Unknown-key packages may only be retained disabled pending explicit trust.
+- **Publisher binding:** A key is pinned to one publisher ID. A different key cannot silently take over that publisher ID or an existing plugin ID.
+- **Rotation:** The currently trusted key signs a domain-separated rotation statement binding publisher ID, old fingerprint, and new fingerprint. Require explicit user confirmation, then atomically install the new pin and retain a revocation record for the old key. Never auto-reset or fall back.
+- **Revocation:** Persistent host-owned tombstone. Reject new sessions, invalidate current sessions, and reject associated grants. Revoked keys cannot be re-enrolled without an explicit recovery flow.
+- **Updates:** Remain disabled until signed update support exists. Require a trusted signature, same publisher binding or approved rotation, no downgrade, atomic replacement, and renewed consent when capabilities or material permissions change. Do not silently carry grants across a permission expansion.
+- **Recovery:** Missing/invalid HMAC keys, corrupted records, or ambiguous trust data fail closed. Recovery is explicit, disables affected plugins, and never recreates trust silently.
+- **No certification:** This does not create a marketplace, remote auto-update service, certificate authority, or publisher certification programme.
 
 ## 2. Assets and impact
 
@@ -244,7 +301,7 @@ Protocol rules:
 | storage.plugin.write | Write caller's own data | Schema and quota enforced |
 | messaging.publish | Publish typed event | Topic allowlist and rate limit |
 | messaging.subscribe | Subscribe to approved topic | Explicit scope and data minimisation |
-| browser.ui.contribute | Request constrained UI contribution | Host controls placement and trusted chrome |
+| ui.panel.show | Request a bounded native information panel | Explicit capability grant; host renders plain text only; no HTML or browser-chrome injection |
 | network.request | Constrained network request | Defer until origins/methods/limits are defined |
 
 Not in initial capabilities: cookies, passwords, autofill, full history, arbitrary DOM, arbitrary script execution in websites, unrestricted files/downloads, clipboard, contacts, location, camera, microphone, arbitrary Android intents, shell/process execution, arbitrary filesystem access, or plugin install/update authority.
@@ -383,17 +440,3 @@ No unresolved item authorises scope expansion. Use conservative local-prototype 
 - OWASP MASWE-0035 — WebViews Loading Untrusted Content: https://mas.owasp.org/MASWE/MASVS-PLATFORM/MASWE-0035/
 
 This document is an engineering design baseline, not implementation evidence or an independent audit.
-
-
-## Publisher package signature and first-use trust
-
-A signed package's manifest signature object contains:
-
-- `algorithm`: currently `SHA256withECDSA`.
-- `keyFingerprint`: lowercase hexadecimal SHA-256 of the publisher's X.509 DER public key.
-- `publicKey`: canonical unpadded base64url X.509 DER public key (P-256).
-- `value`: canonical unpadded base64url ECDSA signature.
-
-The canonical signed payload binds the algorithm, fingerprint, package identity, runtime/API metadata, declared capabilities/dependencies, entry path, and exact file inventory/hashes. The fingerprint binds the embedded public key. The verifier checks the embedded key curve and signature before reporting a valid but unenrolled key as `UNKNOWN_KEY`. Invalid signatures, mismatched keys, inactive keys, revoked keys, and unavailable trust state are distinct fail-closed outcomes.
-
-A native trust-review UI must display the publisher identity and full fingerprint and require the user to enter/confirm that exact fingerprint before enrolling the embedded public key. A valid signature is not permission to execute: packages remain disabled until the user separately reviews and grants each requested capability. No automatic trust-on-first-use or unsigned execution is permitted.

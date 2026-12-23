@@ -31,7 +31,7 @@ The current Android implementation includes:
 - Authenticated lifecycle records bound to plugin ID/version, publisher fingerprint, and signed archive digest; pending starts are cancelled on stop/removal/revocation.
 - HMAC-authenticated per-plugin JSON storage with quotas and uninstall cleanup.
 - Current host capability allowlist: browser.navigation.read, storage.plugin.read, storage.plugin.write, ui.toast.show, and ui.panel.show. The toast handler validates text length/control characters and rate-limits each plugin. The panel capability renders only bounded plain text in a native host-owned dialog, attributes the dialog to the calling plugin, and rate-limits each plugin. No plugin HTML, DOM, native code, cookies, credentials, or unrestricted website-to-host bridge is exposed.
-- CI run 51442305107 passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This does not prove physical-device behavior or provide an independent security audit.
+- CI run 51447946369 (#128) passed the dependency-free test suite (including native panel contract tests), Android debug APK assembly, lint, and artifact upload. This does not prove physical-device behavior or provide an independent security audit.
 
 **Remaining gates:** physical-device browser and Android Keystore acceptance; end-to-end sample package build/sign/install/run/stop/uninstall validation; complete developer package workflow; independent security review. The first constrained native panel capability is implemented; arbitrary HTML or plugin-owned WebView screens remain out of scope.
 

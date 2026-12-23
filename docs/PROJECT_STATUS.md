@@ -30,13 +30,10 @@
 - [ ] Final plugin-ready APK build and target-device acceptance.
 
 ### Latest validation evidence
-- [x] CI run 51445882143 (#122) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload for the refined Plugins manager at commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
-- [x] CI run 51446883589 (#124) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload at source commit fcf8c42a61da2dee1cad6307b7c974a94728a52c. The run corrected a stale four-capability test expectation and added coverage proving undeclared panel access is denied.
-- [x] Debug artifact ext​enza-debug-apk ID 17710139927, ZIP size 2,445,857 bytes, archive digest sha256:41ca36fefe1868c486541b3cb7b27669932e2e2818da802d17f602ff7e745c2c. This is a CI debug artifact, not the final plugin-ready release APK.
-- [x] CI run 51447946369 (#128) passed dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload at source commit 1f7ca34ab9e5dac792d3babe07663da890231d52. Dedicated panel contract tests cover exact payload fields, text bounds, and control-character rejection.
-- [x] Debug artifact ext​enza-debug-apk ID 17711782103, ZIP size 2,446,500 bytes, archive digest sha256:a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
-- [x] Extracted APK size 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. This is an installable debug candidate, not the final production-signed release.
-- [ ] Physical-device acceptance, Android Keystore invalidation checks, independent security review, and final release signing.
+- [x] CI run 51447946369 (#128) passed the dependency-free test suite (including native panel contract tests), :app:assembleDebug, :app:lintDebug, and artifact upload at source commit 1f7ca34ab9e5dac792d3babe07663da890231d52.
+- [x] Artifact ext​enza-debug-apk ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
+- [x] Extracted APK size 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. This is an installable debug candidate, not a final production-signed release.
+- [ ] End-to-end sample plugin installation/run/stop/uninstall, physical-device browser acceptance, Android Keystore invalidation checks, independent security review, and final release packaging.
 
 ## Historical implementation log — superseded
 
