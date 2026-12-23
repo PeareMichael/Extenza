@@ -1,9 +1,9 @@
 # EXTENZA — Continuation Checkpoint
 
-**Last updated:** 2026-12-23 20:00 UTC
+**Last updated:** 2026-12-23
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** 162d63c2a1d0b1170f23a0e1f7a39e52578a5cae
+**Latest source commit:** e4102c93273d762402f7891f1c1975b34d9a0d4b
 **Status:** Native Android browser with validated plugin packages, tested broker, HMAC-authenticated persistent grants, and provisional AndroidX isolated-runtime selection; CI passed
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration
 
@@ -47,13 +47,14 @@ The Android browser core has an engine-neutral BrowserEngine contract, a WebView
 The plugin foundation now includes:
 - StrictJsonParser rejects duplicate keys, malformed JSON, excessive nesting, excessive values, oversized strings, invalid escapes, and invalid Unicode.
 - PluginPackageValidator validates ZIP signature, manifest v1 schema, plugin/publisher IDs, stable semantic versions, runtime/API compatibility, declared capabilities/dependencies/files, exact archive inventory, and SHA-256 file hashes.
+- PluginPackageStore now copies imports into bounded private staging, validates the staged copy, extracts only declared payload files, rechecks size/SHA-256, writes an unverified/disabled install record, and atomically publishes the finished package directory. It refuses plugin-ID replacement; update/rollback is deliberately not implemented.
 - ZIP constraints: 20 MiB compressed archive, 50 MiB expanded total, 10 MiB per payload file, 256 entries, 64 KiB manifest, and path depth 8. Paths are ASCII-only, relative, and traversal/collision checked. Directory entries are rejected.
 - PluginCapabilityRegistry initially allows only browser.navigation.read, storage.plugin.read, and storage.plugin.write. Unknown capabilities and unsupported versions are rejected.
 - PluginSession binds plugin identity/version and manifest declarations to a host-created session; unverified publishers require explicit trust before session creation.
 - PluginPermissionBroker checks active session, exact declaration/version, plugin identity/version, scope, decision, policy version, expiry, and store availability on every call. Grants are not cached; revocation affects the next operation.
 - FilePluginGrantStore persists grants in app-private storage using file locking, bounded strict-JSON parsing, owner-only permissions, fsynced temporary writes, atomic replacement, schema/policy validation, and fail-closed handling of corruption.
 - Grant-store contents are authenticated with HMAC-SHA-256 through PluginGrantIntegrity. AndroidKeystorePluginGrantIntegrity stores the key in Android Keystore, never creates a replacement key during verification, and fails closed when the key is missing or invalidated. The first authenticated envelope uses schema v2; no v1 migration is implemented because EXTENZA is still a prototype and has no released grant data.
-- Dependency-free CI tests pass: 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, and 11 persistent-store/integrity assertions. The integrity tests include altered-MAC and changed-key rejection.
+- Dependency-free CI tests previously passed: 44 URL assertions, 22 package/capability assertions, 15 permission-broker assertions, and 11 persistent-store/integrity assertions. A new package-store harness is now included in the CI test script; its result is pending. The integrity tests include altered-MAC and changed-key rejection.
 - CI run 51424805101 passed all four harnesses, Android debug assembly, lint, and APK upload. Run: https://github.com/PeareMichael/Extenza/actions/runs/51424805101
 - Latest implementation commit: 162d63c2a1d0b1170f23a0e1f7a39e52578a5cae.
 
