@@ -13,11 +13,13 @@ This plan does not make the final engine selection. The selection must be based 
 
 ## 2. Repository and prototype starting point
 
-The current repository review found the approved documentation set but no discoverable Android application source, Gradle build files, wrapper, or Android manifest. Therefore:
-- Do not claim an Android build or browser test has run.
-- First create a minimal, reproducible Android project on the approved main branch after checking for concurrent repository changes.
-- Keep the evaluation prototype deliberately small and disposable until the engine decision is recorded.
-- Keep engine-specific types behind the rendering adapter from the first commit.
+The repository now contains a native Java/platform-Views Android application, Gradle 9.6.0 Wrapper, Android manifest, and a small WebView evaluation prototype. The browser shell now depends on the engine-neutral `BrowserEngine` contract; the provisional `WebViewBrowserEngine` contains WebView-specific APIs and configuration.
+
+- The adapter refactor is committed as `eed699644c4368274eb429bcfdf7931d91da1aeb`.
+- CI run 51416991631 was queued when this plan was updated; do not treat the refactor as build-verified until the run passes.
+- The engine is still not selected. WebView is a provisional evaluation candidate, not a final decision.
+- No real-device functional, security, or performance test has been verified.
+- Keep the evaluation prototype deliberately small until the engine decision is supported by test evidence.
 - Do not add plugin execution, account/cloud services, analytics, or unrelated UI features to the engine prototype.
 
 ## 3. Candidate comparison

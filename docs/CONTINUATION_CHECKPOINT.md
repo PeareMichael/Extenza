@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source commit:** 02d4368175743befacdb1519d92deb44f9dd3153  
-**Status:** Native Android prototype builds successfully; debug APK artifact available  
-**Current phase:** Phase 0 — Android prototype verification
+**Latest source commit:** eed699644c4368274eb429bcfdf7931d91da1aeb  
+**Status:** Native Android prototype with engine adapter committed; CI verification pending  
+**Current phase:** Phase 1 — independent Android browser foundation
 
 ## Resume command
 
@@ -42,11 +42,17 @@ Build EXTENZA directly as an Android application with a native Android UI. Do no
 
 ## Current work item
 
-Verify and repair the existing Android prototype rather than recreating it. Keep plugin execution and privileged website bridges out of scope. The exact lint issue was fixed, and a Stop button was added. Workflow run 26 verifies both :app:assembleDebug and :app:lintDebug now pass. The debug APK artifact was uploaded and retrieved.
+The native Android browser prototype now has a dedicated engine boundary. `BrowserEngine` defines the engine-neutral operations, `WebViewBrowserEngine` owns WebView-specific configuration and callbacks, and `MainActivity` depends on the interface. Renderer recovery recreates and reattaches the adapter. This is an architectural seam only; WebView remains provisional and is not the final engine decision.
+
+Implementation commit: `eed699644c4368274eb429bcfdf7931d91da1aeb`. Android CI run 51416991631 was queued when this checkpoint was updated; do not claim the refactor build/lint passed until the run completes successfully.
 
 ## Next exact action
 
-Install the current debug APK on a real Android device and perform a smoke test of address/search, HTTP(S) loading, back/forward/reload/stop, TLS failure handling, and renderer recovery. Record exact device/OS/WebView provider and results. Do not claim device tests until performed. In parallel after device smoke testing, add a dedicated rendering-engine adapter and URL/security tests before selecting WebView as final.
+1. Verify CI run 51416991631 for `:app:assembleDebug` and `:app:lintDebug`.
+2. If it passes, extract URL input resolution into a pure, testable component and add focused automated tests for schemes, whitespace, malformed authorities, ports, IDNs, IPv6, and search terms.
+3. Add clear insecure-HTTP indication without silently changing the approved HTTP compatibility policy.
+4. Continue browser security/functional acceptance coverage and real-device validation when an Android device test can actually be performed.
+5. Do not implement plugin execution until the isolation and permission broker contracts can be enforced and tested.
 
 ## Open decisions
 
@@ -84,3 +90,17 @@ Before an intentional pause, update this checkpoint and PROJECT_STATUS.md, read 
 - Wrapper and CI commit: `433811e8da1c526ad073b25c2f002e83c417bc49`.
 - No real-device installation or browser functional/security/performance test has been performed.
 - Resource-conservation rule remains authoritative: docs-only changes should not trigger Android CI; build/test changes should be validated at meaningful gates.
+
+
+## Verified continuation — engine adapter — 2026-12-23
+
+- Repository HEAD advanced normally to `eed699644c4368274eb429bcfdf7931d91da1aeb`.
+- Added `app/src/main/java/com/extenza/browser/BrowserEngine.java`, an engine-neutral contract for view attachment, navigation, lifecycle, and safe event callbacks.
+- Added `WebViewBrowserEngine.java`, containing WebView construction, settings, cookie policy, navigation callbacks, TLS cancellation, download placeholder, and renderer-exit handling.
+- Refactored `MainActivity.java` to use only the BrowserEngine interface for browser operations and renderer recovery.
+- Updated Android prototype implementation notes.
+- Read-back verified all three Java files and the documentation from GitHub; their blob SHAs are recorded in the commit diff.
+- Commit: `eed699644c4368274eb429bcfdf7931d91da1aeb`.
+- CI run 51416991631 was queued at checkpoint time. Build/lint result is pending.
+- No real-device installation, functional test, security test, or performance measurement has been performed.
+- No plugin runtime, website JavaScript bridge, paid dependency, or cloud service was added.
