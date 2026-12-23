@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-23  
 **Repository:** PeareMichael/Extenza  
 **Branch:** main  
-**Latest source implementation:** 2572218aac8bcb664cec655cd786b1d5280ae8e7
-**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest consolidated CI run `51434664455` passed browser download build/tests/lint; signed public-key schema validation is pending in CI run `51435379616`.
+**Latest source implementation:** c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0
+**Status:** Native Android browser prototype; persistent publisher trust, trusted-signature package admission, isolated JavaScript runtime, signed entry-point matching, and restart-time publisher re-attestation are committed. Latest CI run `51435682183` passed dependency-free tests, Android debug APK assembly, lint, and artifact upload on source commit `c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0`.
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration.
 
 ## Resume command
@@ -165,9 +165,10 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Source commits: `4b6d11aae9cd5f471f1e7bee4e632913a89e01bf` and `2572218aac8bcb664cec655cd786b1d5280ae8e7`.
 - Signed manifest signature object now includes `algorithm`, `keyFingerprint`, `publicKey`, and `value`. `publicKey` is canonical base64url X.509 DER; its SHA-256 fingerprint must equal `keyFingerprint`.
 - The canonical signature payload binds the fingerprint and package manifest/file inventory. The embedded public key is used to verify the signature even when the key is unknown; a cryptographically valid unknown key returns UNKNOWN_KEY, while invalid signatures are rejected. Known revoked/inactive keys remain blocked.
-- The native UI can now show the exact fingerprint and enroll the embedded key only after explicit user confirmation. No automatic trust-on-first-use.
+- The native PluginManagerActivity now provides signed package import, first-use publisher fingerprint review/enrolment, installed package listing, key revocation, removal, and capability grant/deny review. Packages remain disabled; runtime activation is not wired into the UI.
 - CI run `51435379616` is pending/in progress against source commit `2572218aac8bcb664cec655cd786b1d5280ae8e7`.
-- Next exact action: verify CI, then implement the native plugin import screen with exact fingerprint entry, installed package list, and disabled-only uninstall. Add capability permission review before any runtime enablement.
+- CI run `51435682183` passed tests, debug assembly, lint, and artifact upload. Artifact ID `17706183048`, size 2,416,875 bytes, digest `sha256:436e371b75702a20a58b1d4887770ed62be4f3d0da4e587712e3ea4172e70b32`.
+- Next exact action: implement the three native capability handlers and a per-plugin storage namespace with quotas, then connect the verified installed package to the isolated runtime behind an explicit Enable action. Keep execution disabled until end-to-end security acceptance.
 
 
 ## Plugin manager completion and grant-cleanup hardening — 2026-12-23
@@ -178,3 +179,14 @@ Resume with `/continue`. Do not enable plugin execution before the trust UI, per
 - Added a dependency-free regression test covering all-version grant cleanup and ensuring another plugin's grants remain untouched.
 - Removed the duplicate Import plugin control and direct import implementation from the browser screen; the Plugins manager is the single management entry point.
 - Next: validate this batch in CI, then continue native runtime integration and capability handlers without enabling plugin execution prematurely.
+
+
+## Native plugin manager validation — 2026-12-23
+
+- `PluginManagerActivity` is registered as a non-exported native activity and is reachable from the browser's Plugins button.
+- It supports bounded document-picker import, strict package validation, signature verification, explicit first-use fingerprint trust, atomic trusted installation, installed package listing, permission review/grant/deny, publisher-key revocation, and disabled package removal.
+- Permission decisions are persisted through `FilePluginGrantStore`; every plugin remains disabled. The manager does not start the JavaScript runtime yet.
+- CI run `51435682183` passed all dependency-free tests, Android debug APK assembly, lint, and artifact upload on source commit `c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0`.
+- Artifact `extenza-debug-apk`, ID `17706183048`, size 2,416,875 bytes, archive digest `sha256:436e371b75702a20a58b1d4887770ed62be4f3d0da4e587712e3ea4172e70b32`.
+- No physical-device test, Android Keystore key-loss test, plugin runtime execution test, or release APK validation has occurred.
+- Next exact action: implement host capability handlers and plugin-scoped storage, then integrate runtime start/stop/disable with user-approved permissions and revocation checks.

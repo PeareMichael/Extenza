@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 2572218aac8bcb664cec655cd786b1d5280ae8e7
+**Latest implementation commit:** c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
-**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51434664455 passed tests, debug assembly, lint and artifact upload. Signed public-key schema and verifier changes await CI run 51435379616. Plugins remain disabled pending native trust/permission UI, host capability integration, and real-device acceptance.
+**Overall status:** In progress — native Android browser prototype, persistent publisher trust, trusted signed-package installation and recovery, and isolated JavaScript runtime foundation committed. CI run 51435682183 passed tests, debug assembly, lint and artifact upload. Native signed import, publisher trust review, installed-package management, key revocation, and permission grant/deny UI are implemented. Plugins remain disabled pending host capability integration, runtime activation, and real-device acceptance.
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified progress
@@ -71,13 +71,16 @@
 - [x] CI run 51434664455 passed dependency-free tests, `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload on source commit `7b4bd98b8f97b78caf8ec0940b7485c4ad4b23fa`.
 - [x] Latest artifact: `extenza-debug-apk`, ID `17705033002`, 2,396,977 bytes, SHA-256 `e9c58fde8b99fd03982f0038a142b3c3d029f702438531f19fa580b7d84d5f57` (expires 2026-12-30).
 - [x] Browser HTTP(S) download support added through Android DownloadManager; cookies are not forwarded.
+- [x] CI run 51435682183 passed all dependency-free tests, :app:assembleDebug, :app:lintDebug, and artifact upload on c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0.
+- [x] Artifact ext​enza-debug-apk ID 17706183048, size 2,416,875 bytes; digest sha256:436e371b75702a20a58b1d4887770ed62be4f3d0da4e587712e3ea4172e70b32.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
 - [x] Embed publisher P-256 public-key material in the signed package manifest; verify the signature against that key before first-use trust, while checking enrolled/revoked pins against the embedded key.
 - [x] Add native signed-package import action and first-use embedded-key fingerprint review/enrolment; imports remain disabled.
-- [ ] Add installed-plugin management UI and capability permission grant/revoke UI.
+- [x] Add installed-plugin management UI, signed import, publisher fingerprint review, key revocation, disabled removal, and capability grant/deny UI.
 - [ ] Connect recovered installed packages to runtime startup and implement native capability handlers/storage namespace.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, recovery, and removal.
-- [ ] Keep plugin execution disabled until end-to-end acceptance passes on a physical device.
+- [x] Keep plugin execution disabled; runtime activation is not yet integrated into the manager.
+- [ ] Complete runtime startup/stop/disable, capability handlers, and physical-device end-to-end acceptance.
 - [ ] Complete browser security/functional coverage, real-device testing, release signing, and final release APK.
 
 ### Native import and first-use trust review

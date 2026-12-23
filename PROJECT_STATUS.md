@@ -1,3 +1,5 @@
+> **Historical root status:** This file is retained for project history. The authoritative current status is [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). Current source implementation: c9e9d4e5841abdbb5ae71fdaa0d97676afbd77c0 (main). Latest CI run 51435682183 passed tests, Android debug APK assembly, lint, and artifact upload. Plugins remain disabled pending runtime activation integration and real-device acceptance.
+
 # EXTENZA — Project Status
 
 **Last updated:** 2026-12-23  
