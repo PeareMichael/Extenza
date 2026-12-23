@@ -1,8 +1,8 @@
 # EXTENZA — Project Status
 
-**Last updated:** 2026-12-23 20:00 UTC  
+**Last updated:** 2026-12-23  
 **Branch:** main  
-**Latest implementation commit:** 162d63c2a1d0b1170f23a0e1f7a39e52578a5cae  
+**Latest implementation commit:** e4102c93273d762402f7891f1c1975b34d9a0d4b  
 **Current phase:** Phase 2 — plugin security foundations and Android browser integration  
 **Overall status:** In progress — native Android browser with strict package validation, host-owned permission broker, HMAC-authenticated persistent grants, and a provisional isolated JavaScript runtime choice  
 **Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
@@ -40,7 +40,8 @@
 - [x] Grant-store payloads are authenticated with HMAC-SHA-256. AndroidKeystorePluginGrantIntegrity uses an Android Keystore key; verification does not silently create a replacement key.
 - [x] CI tests pass: 22 package/capability assertions, 15 broker assertions, 11 persistent-store/integrity assertions, and 44 URL assertions.
 - [ ] Verify Android Keystore HMAC behaviour on a physical device, including key loss/invalidation recovery.
-- [ ] Implement disabled-only atomic package installation and persistent plugin registry.
+- [x] Implement disabled-only atomic package installation: copy to bounded app-private staging, validate the staged archive, extract only manifest-listed payload files, verify each payload hash, write a host-owned disabled/unverified record, and publish with an atomic directory rename. Updates/replacements remain disabled.
+- [ ] Add persistent registry enumeration/recovery and explicit uninstall lifecycle; the initial package store does not yet provide these.
 - [ ] Define publisher signature/trust, key enrolment, revocation, and recovery policy.
 - [ ] Integrate AndroidX JavaScriptSandbox 1.1.1 with feature checks, serialized plugin sessions, heap/time limits, and bounded MessagePort protocol.
 - [ ] Add a sample plugin and verify import, trust review, permission grant, execution, disable, update, revocation, and removal.
