@@ -82,6 +82,10 @@ public final class PluginJavaScriptRuntime {
             result.completeExceptionally(new IllegalArgumentException("Runtime inputs are required"));
             return result;
         }
+        if (!pluginSession.isPublisherVerified()) {
+            result.completeExceptionally(new SecurityException("A currently trusted publisher signature is required"));
+            return result;
+        }
         if (!pluginSession.isActive()) {
             result.completeExceptionally(new SecurityException("Plugin session is not active"));
             return result;
@@ -132,7 +136,7 @@ public final class PluginJavaScriptRuntime {
                 isolate.evaluateJavaScriptAsync(pluginSource).get(10, TimeUnit.SECONDS);
 
                 runtime.startExpiry();
-                result.complete(runtime);
+                if (!result.complete(runtime)) runtime.close();
                 sandbox = null;
                 isolate = null;
                 port = null;
@@ -405,7 +409,7 @@ public final class PluginJavaScriptRuntime {
     }
 
     private static String safeCode(String code) {
-        if (code == null || !code.matches("^[a-z0-9-]{1,64}$")) return "operation-failed";
+        if (code == null || !code.matches("^[a-z0-9_-]{1,64}$")) return "operation-failed";
         return code;
     }
 

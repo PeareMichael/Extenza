@@ -62,7 +62,14 @@ public final class PluginPackageSignatureSelfTest {
             } catch (IOException expected) {
                 if (!expected.getMessage().contains("UNKNOWN_KEY")) throw expected;
             }
+            assertions++;
+            try {
+                new PluginSession(valid, verifier, true);
+                throw new AssertionError("Unknown publisher must not create a runnable session");
+            } catch (IllegalArgumentException expected) { }
             store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
+            PluginSession verifiedSession = new PluginSession(valid, verifier, true);
+            equal(true, verifiedSession.isPublisherVerified(), "session requires trusted signature");
             PluginPackageStore trustedStore = new PluginPackageStore(
                     new File(temp, "trusted"), validator);
             PluginPackageStore.InstalledPlugin installed =
@@ -77,6 +84,11 @@ public final class PluginPackageSignatureSelfTest {
         equal(PluginPackageSignatureVerifier.Status.VERIFIED,
                 verifier.verify(valid).getStatus(), "enrolled key verifies signature");
         store.revoke("com.example", fingerprint, 2);
+        assertions++;
+        try {
+            new PluginSession(valid, verifier, true);
+            throw new AssertionError("Revoked publisher must not create a runnable session");
+        } catch (IllegalArgumentException expected) { }
         equal(PluginPackageSignatureVerifier.Status.REVOKED_KEY,
                 verifier.verify(valid).getStatus(), "revoked key is rejected");
         String changed = signedManifest.replace("Optional reading utilities", "Changed description");

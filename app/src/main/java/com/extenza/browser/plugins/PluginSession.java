@@ -20,6 +20,7 @@ public final class PluginSession {
     private final String pluginId;
     private final String pluginVersion;
     private final Map<String, Integer> declaredCapabilities;
+    private final boolean publisherVerified;
     private volatile State state;
 
     PluginSession(PluginPackageValidator.Result validatedPackage,
@@ -32,6 +33,7 @@ public final class PluginSession {
                 && !explicitUnverifiedPublisherTrust) {
             throw new IllegalArgumentException("Explicit publisher trust is required");
         }
+        publisherVerified = false;
         pluginId = validatedPackage.getPluginId();
         pluginVersion = validatedPackage.getVersion();
         Map<String, Integer> declarations = new HashMap<>();
@@ -43,6 +45,33 @@ public final class PluginSession {
         declaredCapabilities = Collections.unmodifiableMap(declarations);
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
+
+    /**
+     * Creates a runnable session only for a package whose signature currently
+     * verifies against an active enrolled publisher key.
+     */
+    public PluginSession(PluginPackageValidator.Result validatedPackage,
+                         PluginPackageSignatureVerifier verifier, boolean enabled) {
+        if (validatedPackage == null || verifier == null) {
+            throw new IllegalArgumentException("Validated package and signature verifier are required");
+        }
+        PluginPackageSignatureVerifier.Result verification = verifier.verify(validatedPackage);
+        if (!verification.isVerified()) {
+            throw new IllegalArgumentException("Trusted publisher signature required: "
+                    + verification.getStatus().name());
+        }
+        pluginId = validatedPackage.getPluginId();
+        pluginVersion = validatedPackage.getVersion();
+        Map<String, Integer> declarations = new HashMap<>();
+        for (PluginPackageValidator.CapabilityRequest request : validatedPackage.getCapabilities()) {
+            declarations.put(request.getId(), request.getVersion());
+        }
+        declaredCapabilities = Collections.unmodifiableMap(declarations);
+        publisherVerified = true;
+        state = enabled ? State.ACTIVE : State.DISABLED;
+    }
+
+    public boolean isPublisherVerified() { return publisherVerified; }
 
     public String getPluginId() {
         return pluginId;
