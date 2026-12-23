@@ -26,14 +26,12 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginLifecycleStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/FilePluginPublisherTrustStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPermissionBroker.java" \
-  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginNamespaceStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginCapabilityDispatcher.java" \
   "$ROOT_DIR/tools/tests/PluginPackageValidatorSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPackageStoreSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPackageSignatureSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPermissionBrokerSelfTest.java" \
   "$ROOT_DIR/tools/tests/FilePluginGrantStoreSelfTest.java" \
-  "$ROOT_DIR/tools/tests/PluginNamespaceStoreSelfTest.java" \
   "$ROOT_DIR/tools/tests/FilePluginLifecycleStoreSelfTest.java" \
   "$ROOT_DIR/tools/tests/FilePluginPublisherTrustStoreSelfTest.java"
 

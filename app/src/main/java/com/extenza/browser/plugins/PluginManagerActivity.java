@@ -76,7 +76,8 @@ public final class PluginManagerActivity extends Activity {
         AndroidKeystorePluginGrantIntegrity integrity = new AndroidKeystorePluginGrantIntegrity();
         grantStore = new FilePluginGrantStore(new File(getFilesDir(), "plugin-grants"),
                 capabilityRegistry, integrity);
-        namespaceStore = new PluginNamespaceStore(new File(getFilesDir(), "plugin-data"), integrity);
+        namespaceStore = new PluginNamespaceStore(new File(getFilesDir(), "plugin-data"),
+                new AndroidKeystorePluginNamespaceIntegrity());
         lifecycleStore = new FilePluginLifecycleStore(new File(getFilesDir(), "plugin-lifecycle"),
                 new AndroidKeystorePluginLifecycleIntegrity());
         packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier,

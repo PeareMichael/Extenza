@@ -19,6 +19,12 @@ public final class PluginNamespaceStoreSelfTest {
             equal("null", store.read("com.example.alpha", "settings"), "JSON null is retained");
             store.remove("com.example.alpha", "settings");
             equal(null, store.read("com.example.alpha", "settings"), "remove deletes key");
+            store.write("com.example.alpha", "private", "{\"owned\":true}");
+            store.write("com.example.beta", "private", "{\"owned\":false}");
+            store.clearPlugin("com.example.alpha");
+            equal(null, store.read("com.example.alpha", "private"), "uninstall clears plugin data");
+            equal("{\"owned\":false}", store.read("com.example.beta", "private"),
+                    "uninstall preserves other plugin data");
             rejects(() -> store.write("com.example.alpha", "../escape", "true"),
                     "path-like keys rejected");
             rejects(() -> store.write("com.example.alpha", "invalid", "{bad}"),

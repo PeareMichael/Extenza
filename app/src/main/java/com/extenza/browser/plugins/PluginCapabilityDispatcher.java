@@ -39,7 +39,9 @@ public final class PluginCapabilityDispatcher {
                     requireKeys(payload, "key");
                     String readKey = string(payload.get("key"), 64);
                     if (readKey == null) throw new IOException("Invalid storage key");
-                    String value = namespaceStore.get(session.getPluginId(), readKey);
+                    String encoded = namespaceStore.read(session.getPluginId(), readKey);
+                    Object stored = encoded == null ? null : StrictJsonParser.parse(encoded);
+                    String value = stored instanceof String ? (String) stored : null;
                     Map<String, Object> read = new LinkedHashMap<>();
                     read.put("value", value);
                     result = read;
@@ -51,7 +53,7 @@ public final class PluginCapabilityDispatcher {
                     if (writeKey == null || writeValue == null) {
                         throw new IOException("Invalid storage key or value");
                     }
-                    namespaceStore.put(session.getPluginId(), writeKey, writeValue);
+                    namespaceStore.write(session.getPluginId(), writeKey, quoteJson(writeValue));
                     result = Collections.singletonMap("saved", Boolean.TRUE);
                     break;
                 default:
@@ -85,6 +87,26 @@ public final class PluginCapabilityDispatcher {
             result.put("available", Boolean.FALSE);
         }
         return result;
+    }
+
+    private String quoteJson(String value) throws IOException {
+        StringBuilder output = new StringBuilder(value.length() + 2);
+        output.append('"');
+        for (int index = 0; index < value.length(); index++) {
+            char c = value.charAt(index);
+            switch (c) {
+                case '"': output.append("\\\""); break;
+                case '\\': output.append("\\\\"); break;
+                case '\n': output.append("\\n"); break;
+                case '\r': output.append("\\r"); break;
+                case '\t': output.append("\\t"); break;
+                default:
+                    if (c < 0x20) throw new IOException("Control character in value");
+                    output.append(c);
+            }
+        }
+        output.append('"');
+        return output.toString();
     }
 
     private void requireEmpty(Map<String, Object> payload) throws IOException {

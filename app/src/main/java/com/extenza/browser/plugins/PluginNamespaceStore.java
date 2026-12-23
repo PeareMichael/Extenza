@@ -139,6 +139,25 @@ public final class PluginNamespaceStore {
         }
     }
 
+    /** Removes all data for an explicitly uninstalled plugin ID. */
+    public void clearPlugin(String pluginId) throws IOException {
+        if (pluginId == null || !PLUGIN_ID.matcher(pluginId).matches()) {
+            throw new IOException("Invalid plugin ID");
+        }
+        synchronized (LOCK) {
+            File directory = namespace(pluginId, false);
+            if (directory == null) return;
+            File[] entries = directory.listFiles();
+            if (entries == null) throw new IOException("Cannot enumerate plugin namespace");
+            for (File entry : entries) {
+                if (Files.isSymbolicLink(entry.toPath()) || !entry.isFile() || !entry.delete()) {
+                    throw new IOException("Unsafe or undeletable plugin storage entry");
+                }
+            }
+            if (!directory.delete()) throw new IOException("Cannot remove plugin namespace");
+        }
+    }
+
     private File namespace(String pluginId, boolean create) throws IOException {
         File directory = new File(root, pluginId);
         if (!directory.exists()) {
