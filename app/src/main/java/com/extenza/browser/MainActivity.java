@@ -20,6 +20,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -71,6 +72,27 @@ public final class MainActivity extends Activity {
             return insets;
         });
 
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        brandRow.setOrientation(LinearLayout.HORIZONTAL);
+        brandRow.setPadding(dp(2), 0, 0, dp(4));
+        ImageView brandMark = new ImageView(this);
+        brandMark.setImageResource(R.drawable.extenza_mark);
+        brandMark.setContentDescription("EXTENZA DNA mark");
+        brandRow.addView(brandMark, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView brandName = new TextView(this);
+        brandName.setText("EXTENZA");
+        brandName.setTextColor(Color.WHITE);
+        brandName.setTextSize(17);
+        brandName.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        brandName.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams brandNameParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        brandNameParams.leftMargin = dp(9);
+        brandRow.addView(brandName, brandNameParams);
+        root.addView(brandRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(38)));
+
         LinearLayout addressRow = new LinearLayout(this);
         addressRow.setGravity(Gravity.CENTER_VERTICAL);
         addressRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -79,6 +101,8 @@ public final class MainActivity extends Activity {
         addressInput.setTextColor(Color.WHITE);
         addressInput.setHintTextColor(Color.LTGRAY);
         addressInput.setHint("Search or enter address");
+        addressInput.setContentDescription("Search or enter a website address");
+        addressInput.setMinHeight(dp(48));
         addressInput.setTextSize(15);
         addressInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
@@ -88,8 +112,10 @@ public final class MainActivity extends Activity {
                 android.content.res.ColorStateList.valueOf(ACCENT));
         addressRow.addView(addressInput, new LinearLayout.LayoutParams(0, dp(48), 1));
         Button goButton = makeButton("Go");
+        goButton.setContentDescription("Go to the entered address or search");
         addressRow.addView(goButton, new LinearLayout.LayoutParams(dp(54), dp(48)));
         Button pluginsButton = makeButton("Plugins");
+        pluginsButton.setContentDescription("Open plugin manager");
         pluginsButton.setTextSize(11);
         addressRow.addView(pluginsButton, new LinearLayout.LayoutParams(dp(76), dp(48)));
         root.addView(addressRow);
@@ -103,20 +129,25 @@ public final class MainActivity extends Activity {
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         Button backButton = makeButton("Back");
+        backButton.setContentDescription("Go back");
         Button forwardButton = makeButton("Forward");
+        forwardButton.setContentDescription("Go forward");
         Button reloadButton = makeButton("Reload");
+        reloadButton.setContentDescription("Reload page");
         Button stopButton = makeButton("Stop");
-        controls.addView(backButton, new LinearLayout.LayoutParams(0, dp(42), 1));
-        controls.addView(forwardButton, new LinearLayout.LayoutParams(0, dp(42), 1));
-        controls.addView(reloadButton, new LinearLayout.LayoutParams(0, dp(42), 1));
-        controls.addView(stopButton, new LinearLayout.LayoutParams(0, dp(42), 1));
+        stopButton.setContentDescription("Stop loading page");
+        controls.addView(backButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+        controls.addView(forwardButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+        controls.addView(reloadButton, new LinearLayout.LayoutParams(0, dp(48), 1));
+        controls.addView(stopButton, new LinearLayout.LayoutParams(0, dp(48), 1));
         root.addView(controls);
 
         statusText = new TextView(this);
         statusText.setTextColor(ACCENT);
         statusText.setTextSize(12);
         statusText.setPadding(dp(4), dp(5), dp(4), dp(5));
-        statusText.setText("Ready · Android browser prototype");
+        statusText.setText("Ready · EXTENZA");
+        statusText.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(statusText);
 
         webContainer = new FrameLayout(this);
@@ -156,6 +187,7 @@ public final class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setTextSize(12);
+        button.setMinHeight(dp(48));
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
         button.setBackgroundTintList(
