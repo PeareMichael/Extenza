@@ -51,12 +51,8 @@ public final class PluginJavaScriptRuntime {
         thread.setDaemon(true);
         return thread;
     });
-    private static final String START_LIFECYCLE =
-            "(async()=>{const p=globalThis.extenzaPlugin;"
-            + "if(p&&typeof p.onStart==='function'){await p.onStart();}})()";
-    private static final String STOP_LIFECYCLE =
-            "(async()=>{const p=globalThis.extenzaPlugin;"
-            + "if(p&&typeof p.onStop==='function'){await p.onStop();}})()";
+    private static final String START_LIFECYCLE = PluginLifecycleContract.startScript();
+    private static final String STOP_LIFECYCLE = PluginLifecycleContract.stopScript();
 
     private static final ScheduledExecutorService WATCHDOG =
             Executors.newSingleThreadScheduledExecutor(r -> {
