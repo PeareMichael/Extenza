@@ -126,3 +126,14 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Latest artifact: `extenza-debug-apk`, ID `17711567460`, ZIP size 2,451,121 bytes, SHA-256 `4d27f1a787293bf3196855581df1a5645591ae1a1046f87efb1dc8465862da80`. Archive was downloaded and inspected; it contains `app-debug.apk` (2,487,924 bytes). This is a debug-signed install candidate only, not a final release or device-accepted build.
 - No physical Samsung Galaxy A14 acceptance has been performed. No production signing identity/keystore has been supplied or configured.
 - Next exact work: finish the real sample plugin end-to-end acceptance path and automated coverage; then target-device browser/plugin runtime validation; resolve any findings; only then prepare and verify the final handoff APK. Do not claim completion based on CI alone.
+
+
+## Continuation verification — 2026-12-23 22:17 UTC
+
+- Re-read draft PR #1. Current head: `a8d4a5c1e0df0275983ab006906e8355a0e63df9`; PR remains open, draft, unmerged, targeting `main`. No merge or main-branch write was performed.
+- Current-head CI run `51451091344` (#140) completed successfully on that exact head. Its job passed the dependency-free test script, Android `:app:assembleDebug`, `:app:lintDebug`, and debug APK artifact upload.
+- Artifact: `extenza-debug-apk`, ID `17710729185`, 2,451,121-byte ZIP, digest `sha256:acf79b77e7efd87f6cf982cc90d4d85e6f190ce43c5a492d46317abd0b076c0a`. This is a debug-signed candidate only, not the final production release APK and not physical-device accepted.
+- Re-read the Admin Diagnostics sample repository. It remains the approved minimal skeleton. The current host supports the narrow, permission-gated `ui.panel.show` native dialog; it does not expose arbitrary plugin HTML, custom browser chrome, or formal host-dispatched `onStart/onStop` callbacks. The sample's `onStart` is invoked by its own entry-point evaluation; Stop closes the isolated runtime.
+- Current target still requires actual target-device acceptance (Samsung Galaxy A14), including plugin build/sign/trust/permission/run/stop/remove, browser navigation/download/TLS/offline/recovery, and Android Keystore behaviour. These cannot be certified from CI.
+- Release signing is not configured in `app/build.gradle.kts`; no production keystore was supplied. Do not claim a production-signed APK. Before a distributable release, configure a user-controlled signing identity safely; never commit keystore material or passwords.
+- Next: strengthen automated plugin-contract/package-path coverage where it can run in CI without weakening the sandbox; then complete the target-device acceptance and produce a signed, inspected release APK. Keep PR #1 unmerged unless explicitly approved.
