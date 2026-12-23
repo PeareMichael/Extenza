@@ -49,6 +49,7 @@ public final class PluginPackageSignatureSelfTest {
         equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
                 verifier.verify(valid).getStatus(), "unknown key is not trusted");
         File temp = Files.createTempDirectory("extenza-trusted-install").toFile();
+        PluginSession verifiedSession;
         try {
             File archive = new File(temp, "signed.extenza");
             Files.write(archive.toPath(), PluginPackageValidatorSelfTest.zip(
@@ -68,7 +69,7 @@ public final class PluginPackageSignatureSelfTest {
                 throw new AssertionError("Unknown publisher must not create a runnable session");
             } catch (IllegalArgumentException expected) { }
             store.enroll("com.example", pair.getPublic().getEncoded(), fingerprint, 1);
-            PluginSession verifiedSession = new PluginSession(valid, verifier, true);
+            verifiedSession = new PluginSession(valid, verifier, true);
             equal(true, verifiedSession.isPublisherVerified(), "session requires trusted signature");
             File trustedRoot = new File(temp, "trusted");
             PluginPackageStore trustedStore = new PluginPackageStore(trustedRoot, validator);
