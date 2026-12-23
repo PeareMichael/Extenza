@@ -76,7 +76,7 @@ Keep plugins optional and preserve browser operation when plugins are disabled, 
 - Verified APK archive integrity and saved persistent copy to Library at `/EXTENZA/EXTENZA-0.1.0-debug.apk`.
 - This is a CI-generated, debug-signed installable APK (application ID `com.extenza.browser.debug`), not a production-signed release. No production signing key or public release was created.
 - Physical-device appearance, navigation, download, offline, and Android Keystore acceptance have not been performed by CI and remain unverified.
-- Next: proceed to the minimal Admin, Testing & Diagnostics sample-plugin skeleton as requested, keeping it separate from the browser core; retain the outstanding device acceptance checks and do not describe them as passed.
+- The separate minimal Admin Diagnostics sample-plugin skeleton has since been created and verified; see the later checkpoint below. Keep it separate from browser core and retain the outstanding device acceptance checks.
 
 
 ## Admin Diagnostics sample-plugin framework verification — 2026-12-23
