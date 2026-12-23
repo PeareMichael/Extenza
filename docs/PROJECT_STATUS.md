@@ -296,3 +296,12 @@ The dated checklist sections below record earlier intermediate development state
 - [x] Install through EXTENZA's GitHub-link flow, with explicit publisher trust and capability decisions.
 - [x] Documented in docs/PLUGIN_AUTHORING_WORKFLOW.md and linked from README.
 - [ ] Keep the workflow aligned with future host API versions and verify each plugin's repository, tests, signature and release evidence independently.
+
+
+### Runtime shutdown race hardening — validation pending
+
+- [x] Runtime session is invalidated immediately when stop begins, before the bounded onStop callback.
+- [x] Queued native plugin panels and toast notifications are suppressed after session stop/revocation.
+- [x] Changes read back from the feature branch.
+- [ ] CI run 51456289482 (#165) must pass dependency-free tests, Android debug assembly and lint before acceptance.
+- [ ] Physical-device lifecycle and plugin UI acceptance remain outstanding.
