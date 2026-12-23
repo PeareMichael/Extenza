@@ -76,7 +76,7 @@ public final class PluginPackageValidatorSelfTest {
         String manifest = validManifest().replace(
                 "\"manifestVersion\":1,",
                 "\"manifestVersion\":1,\"trusted\":true,");
-        rejects(zip(manifest, payload()), "INVALID_MANIFEST_JSON");
+        rejects(zip(manifest, payload()), "UNKNOWN_FIELD");
     }
 
     private static void rejectsDirectoryEntries() throws Exception {
