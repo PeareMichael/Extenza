@@ -1,4 +1,14 @@
 
+## Plugin creator signed export and Activity recreation — CI accepted — 2026-12-23
+
+- Plugin creator now offers **Build & install** and **Build & export**. Export creates the same signed ZIP using the device-local Android Keystore publisher identity and writes it through Android's document picker.
+- Export is bounded by the package archive size limit; filename components are sanitised; cancel, missing document provider, and I/O failures are reported and temporary files cleaned.
+- Pending export is saved across Activity recreation using only the filename. Restore canonicalises the path and requires the file to remain directly inside private app cache.
+- CI run 51455125370 (#162) passed all dependency-free tests, Android debug assembly, lint, and artifact upload at commit bcb90f8e847f614f5f4482da4b609a3d5de0e07a.
+- Artifact ext​enza-debug-apk ID 17715165771, ZIP SHA-256 5bc0fa16d0791e1c20ac5528a6f6b5181c12f18fb21200c333aa2cb0f15fc2bc. Debug candidate only.
+- The GitHub release downloader redirect policy and lifecycle contract are both part of the standard test runner and passed in this CI run. Earlier note saying a matching CI run was unverified is superseded by this result.
+- Physical-device export/import and plugin execution are still unverified. Production signing and final APK are outstanding.
+
 ## Host-dispatched plugin lifecycle v1 — CI accepted — 2026-12-23
 
 - Plugin entry points may define optional async callbacks on globalThis.extenzaPlugin.
