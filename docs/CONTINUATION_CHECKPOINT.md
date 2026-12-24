@@ -12,7 +12,7 @@
 
 1. CI run 51507408493 passed at source commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570: dependency-free tests, release Java compilation, release lint and no-APK-output check all succeeded.
 2. Source-level panel and trust regression tests pass; real browser rendering, install and runtime behaviour still require target-device acceptance.
-3. Obtain the separate explicit approval needed to build/sign the personal-use APK using the retained user-controlled signing identity; do not substitute a temporary key.
+3. Run the locally controlled signing/build procedure documented in `scripts/build-personal-release.sh`; user approval for this one operation is already recorded below. Do not claim a build or signature until verified.
 
 ## Current verified implementation
 
@@ -139,3 +139,13 @@ User confirmed that the first handoff must be both visually refined and ready to
 - Source commit 5b2cf4f415be798952c28733ca8c08b6057b3fca.
 - CI validation for this change is pending; do not mark it passed yet.
 - Plugin UI contribution contract and real sample package end-to-end validation remain the next major implementation work.
+
+
+## User-controlled personal release signing route — 2026-12-24
+
+- User approved generating a new temporary signing key for this one EXTENZA personal-use release, retaining that same key securely for future compatible updates, and using it for this signing operation.
+- The approved route is documented in `scripts/build-personal-release.sh`. The script is intended to run locally from a clean checkout of `phase1/m1-plugin-integration-ui`, with JDK 17, Android SDK 36/build-tools, Gradle wrapper, and `apksigner`.
+- The script creates or reuses the PKCS12 keystore under `$HOME/.extenza-signing`, outside the repository; it does not put key material or passwords in GitHub. The signed APK is written to `$HOME/EXTENZA-output/`.
+- The script is committed as source only. It has not been executed in this environment; no keystore has been generated, no release APK has been packaged or signed, and no signature has been verified.
+- Do not commit the keystore/password, publish a release, merge PRs, or modify `main`. The approval applies to this one signing operation only; obtain fresh explicit approval for any later signing operation.
+- After the user runs the script in a suitable Android build environment, inspect the resulting build/signature evidence before reporting completion. Physical-device acceptance remains a separate outstanding gate.
