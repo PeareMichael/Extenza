@@ -228,10 +228,10 @@ public final class PluginManagerActivity extends Activity {
         for (PluginPackageRegistry.InstalledPackage item : result.getInstalled()) {
             LinearLayout panel = panel();
             String trust = item.isPublisherVerified()
-                    ? (item.getValidatedPackage() != null && item.getValidatedPackage().hasSignature()
-                        ? "Publisher signature verified"
-                        : "Unsigned · accepted for personal use")
-                    : "Unverified · quarantined";
+                    ? "Publisher signature verified"
+                    : (item.isPackageAccepted()
+                        ? "Unsigned · accepted for personal use"
+                        : "Unverified · quarantined");
             TextView details = text(item.getName() + "  " + item.getVersion()
                     + "\n" + item.getPublisherName() + " · " + item.getPublisherId()
                     + "\n" + trust + " · " + (item.isEnabled() ? "Enabled" : "Disabled"),
@@ -240,7 +240,7 @@ public final class PluginManagerActivity extends Activity {
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             Button permissions = smallButton("Permissions");
-            permissions.setEnabled(item.isPublisherVerified());
+            permissions.setEnabled(item.isPackageAccepted());
             permissions.setOnClickListener(view -> {
                 try { showPermissions(item.getValidatedPackage()); }
                 catch (RuntimeException exception) {
@@ -249,7 +249,7 @@ public final class PluginManagerActivity extends Activity {
             });
             Button run = smallButton(isRuntimeActive(item) ? "Stop"
                     : (item.isEnabled() ? "Start" : "Enable & run"));
-            run.setEnabled(item.isPublisherVerified());
+            run.setEnabled(item.isPackageAccepted());
             run.setOnClickListener(view -> {
                 if (isRuntimeActive(item)) stopPlugin(item);
                 else startPlugin(item);
@@ -876,7 +876,7 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void startPlugin(PluginPackageRegistry.InstalledPackage item) {
-        if (!item.isPublisherVerified()) {
+        if (!item.isPackageAccepted()) {
             showStatus("Plugin package is not accepted for personal use", true);
             return;
         }
