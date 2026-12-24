@@ -230,10 +230,19 @@ public final class PluginV2PackageStore {
                 throw new IOException("Stored package identity does not match its manifest.");
             }
             TrustedPublisherKey trusted = PluginPublisherTrustStore.findTrustedPublisher(appContext, publisherId);
-            boolean verified = trusted != null && trusted.getFingerprint().equals(fingerprint)
-                    && signatureVerifier.verify(validated, trusted).isVerified();
-            String status = verified ? "Publisher signature verified; installed disabled."
-                    : "Publisher trust is missing, changed or revoked; package quarantined.";
+            boolean verified = false;
+            String status;
+            if (trusted == null) {
+                status = "Publisher trust is missing or revoked; package quarantined.";
+            } else if (!trusted.getFingerprint().equals(fingerprint)) {
+                status = "Publisher key fingerprint changed; package quarantined.";
+            } else {
+                PluginSignatureVerifier.VerificationResult verification =
+                        signatureVerifier.verify(validated, trusted);
+                verified = verification.isVerified();
+                status = verified ? "Publisher signature verified; installed disabled."
+                        : "Publisher signature invalid; package quarantined: " + verification.getMessage();
+            }
             return new InstalledPackage(manifest, fingerprint, recordArchiveHash,
                     versionDirectory, verified, status);
         } finally {
