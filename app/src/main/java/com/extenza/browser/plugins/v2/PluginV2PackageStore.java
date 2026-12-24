@@ -35,8 +35,6 @@ import java.util.regex.Pattern;
 public final class PluginV2PackageStore {
     private static final Pattern ID = Pattern.compile(
             "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+$");
-    private static final Pattern VERSION = Pattern.compile(
-            "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$");
     private static final String ARCHIVE_NAME = "package.extplugin";
     private static final String RECORD_NAME = "install-record.json";
     private static final Object LOCK = new Object();
@@ -87,7 +85,7 @@ public final class PluginV2PackageStore {
                     throw new IOException("Publisher signature rejected: " + verification.getMessage());
                 }
                 if (!ID.matcher(manifest.getId()).matches()
-                        || !VERSION.matcher(manifest.getVersion()).matches()) {
+                        || !PluginVersion.isValid(manifest.getVersion())) {
                     throw new IOException("Validated package identity is not safe for storage.");
                 }
 
@@ -171,7 +169,7 @@ public final class PluginV2PackageStore {
 
     private InstalledPackage readInstalled(String id, File versionDirectory) throws IOException {
         if (Files.isSymbolicLink(versionDirectory.toPath())
-                || !VERSION.matcher(versionDirectory.getName()).matches()) {
+                || !PluginVersion.isValid(versionDirectory.getName())) {
             throw new IOException("Unsafe or invalid version directory.");
         }
         File recordFile = new File(versionDirectory, RECORD_NAME);
@@ -253,7 +251,7 @@ public final class PluginV2PackageStore {
     /** Removes one exact version directory; callers must obtain user confirmation first. */
     public void uninstall(String pluginId, String version) throws IOException {
         if (pluginId == null || version == null || !ID.matcher(pluginId).matches()
-                || !VERSION.matcher(version).matches()) {
+                || !PluginVersion.isValid(version)) {
             throw new IOException("Invalid plugin identity.");
         }
         synchronized (LOCK) {
