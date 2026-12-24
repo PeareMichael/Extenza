@@ -149,15 +149,12 @@ public final class PluginHostCapabilityHandler
                 callback.onError("host-ui-unavailable");
                 return;
             }
-            TextView body = new TextView(currentActivity);
-            body.setText(title + "\n\n" + message);
-            body.setTextColor(Color.rgb(225, 233, 246));
-            body.setTextSize(14);
-            new AlertDialog.Builder(currentActivity)
-                    .setTitle("EXTENZA plugin · " + pluginId)
-                    .setView(body)
-                    .setPositiveButton("Close", (dialog, which) -> { })
-                    .show();
+            // Persist only validated plain text. MainActivity renders it in a native
+            // browser-owned panel when the user returns from Plugin Manager.
+            PluginUiPanelState.publish(pluginId, title, message);
+            if (currentActivity instanceof PluginManagerActivity) {
+                ((PluginManagerActivity) currentActivity).onPluginPanelReady(pluginId);
+            }
             callback.onResult(Collections.<String, Object>singletonMap("shown", true));
         });
     }
