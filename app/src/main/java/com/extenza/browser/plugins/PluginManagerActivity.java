@@ -527,8 +527,6 @@ public final class PluginManagerActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .create();
         final File[] stagedArchive = new File[1];
-        final PluginPackageValidator.Result[] stagedPackage =
-                new PluginPackageValidator.Result[1];
         dialog.setOnCancelListener(ignored -> {
             if (stagedArchive[0] != null) stagedArchive[0].delete();
         });
@@ -540,9 +538,7 @@ public final class PluginManagerActivity extends Activity {
             go.setOnClickListener(view -> {
                 if (stagedArchive[0] != null) {
                     File archive = stagedArchive[0];
-                    PluginPackageValidator.Result validated = stagedPackage[0];
                     stagedArchive[0] = null;
-                    stagedPackage[0] = null;
                     dialog.dismiss();
                     inspectPackageFile(archive);
                     return;
@@ -568,7 +564,6 @@ public final class PluginManagerActivity extends Activity {
                                 return;
                             }
                             stagedArchive[0] = ready;
-                            stagedPackage[0] = validated;
                             dialog.setMessage("Plugin found and package checks passed.\n\n"
                                     + "Name: " + validated.getName() + "\n"
                                     + "Version: " + validated.getVersion() + "\n"
