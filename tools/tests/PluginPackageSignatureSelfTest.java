@@ -61,7 +61,9 @@ public final class PluginPackageSignatureSelfTest {
         equal(false, verifier.verify(unsignedPackage).isVerified(),
                 "unsigned package is not reported as cryptographically verified");
         PluginSession unsignedSession = new PluginSession(unsignedPackage, verifier, true);
-        equal(true, unsignedSession.isPublisherVerified(),
+        equal(false, unsignedSession.isPublisherVerified(),
+                "unsigned package is not misreported as publisher-verified");
+        equal(true, unsignedSession.isPackageAcceptedForPersonalUse(),
                 "personal-use accepted package can create a permission-gated session");
         equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
                 verifier.verify(valid).getStatus(), "unknown key is not trusted");
@@ -75,7 +77,7 @@ public final class PluginPackageSignatureSelfTest {
             PluginPackageStore unsignedStore = new PluginPackageStore(unsignedRoot, validator);
             PluginPackageStore.InstalledPlugin unsignedInstalled =
                     unsignedStore.installPersonalUse(unsignedArchive, verifier);
-            equal(true, unsignedInstalled.isPublisherVerified(),
+            equal(true, unsignedInstalled.isPackageAccepted(),
                     "unsigned package accepted under explicit personal-use mode");
             PluginPackageRegistry unsignedRegistry =
                     new PluginPackageRegistry(unsignedRoot, validator, verifier);
