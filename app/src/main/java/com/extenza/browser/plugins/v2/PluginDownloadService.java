@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -79,7 +78,7 @@ public final class PluginDownloadService {
                         if (location == null || redirects == MAX_REDIRECTS) {
                             throw new IOException("GitHub asset redirect limit exceeded.");
                         }
-                        current = current.toURI().resolve(location).toURL();
+                        current = new URL(current, location);
                         continue;
                     }
                     if (status != HttpsURLConnection.HTTP_OK) {
