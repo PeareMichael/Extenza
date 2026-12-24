@@ -9,10 +9,10 @@ import java.nio.file.Files;
 /**
  * Source-independent admission boundary for plugin installation.
  *
- * ZIP import, GitHub downloads and future catalogue adapters must submit a
- * private staged archive here. This coordinator owns structural validation
- * and signature-state decisions; the package store performs the final
- * trusted, atomic install. It never enables or executes a plugin.
+ * Structural validation is always required. Signed packages retain the
+ * cryptographic publisher-verification path; unsigned packages are admitted
+ * as explicitly unverified and must remain disabled until user enablement.
+ * A package that contains signature material is never downgraded to unsigned.
  */
 public final class PluginInstallationCoordinator {
     private final PluginPackageValidator validator;
@@ -30,11 +30,7 @@ public final class PluginInstallationCoordinator {
         this.packageStore = packageStore;
     }
 
-    /**
-     * Validates a source-neutral staged candidate. UNKNOWN_PUBLISHER means
-     * the package signature is cryptographically valid but its key still
-     * requires explicit user review. Every other non-verified state fails closed.
-     */
+    /** Validates a staged candidate without installing, enabling or executing it. */
     public Admission inspect(File candidate) throws IOException,
             PluginPackageValidator.ValidationException {
         if (candidate == null || !candidate.isFile()
@@ -50,7 +46,7 @@ public final class PluginInstallationCoordinator {
             validated = validator.validate(input);
         }
         if (!validated.hasSignature()) {
-            throw new IOException("Unsigned packages cannot be trusted or installed");
+            return new Admission(validated, AdmissionStatus.UNSIGNED_REVIEW_REQUIRED);
         }
         PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
         if (verification.isVerified()) {
@@ -62,15 +58,33 @@ public final class PluginInstallationCoordinator {
         throw new IOException("Publisher signature rejected: " + verification.getStatus());
     }
 
-    /** Final admission gate. Installation remains disabled and non-executable. */
+    /** Installs a verified package. Installation remains disabled and non-executable. */
     public PluginPackageStore.InstalledPlugin installTrusted(File candidate) throws IOException,
             PluginPackageValidator.ValidationException {
+        Admission admission = inspect(candidate);
+        if (admission.getStatus() != AdmissionStatus.TRUSTED) {
+            throw new IOException("A currently trusted publisher signature is required");
+        }
         return packageStore.installTrusted(candidate, signatureVerifier);
+    }
+
+    /**
+     * Explicitly installs a structurally valid unsigned package. The store
+     * revalidates the archive and records it as unverified and disabled.
+     */
+    public PluginPackageStore.InstalledPlugin installUnsigned(File candidate) throws IOException,
+            PluginPackageValidator.ValidationException {
+        Admission admission = inspect(candidate);
+        if (admission.getStatus() != AdmissionStatus.UNSIGNED_REVIEW_REQUIRED) {
+            throw new IOException("Only a package with no signature may use unsigned installation");
+        }
+        return packageStore.install(candidate);
     }
 
     public enum AdmissionStatus {
         TRUSTED,
-        UNKNOWN_PUBLISHER
+        UNKNOWN_PUBLISHER,
+        UNSIGNED_REVIEW_REQUIRED
     }
 
     public static final class Admission {
