@@ -568,9 +568,13 @@ public final class PluginManagerActivity extends Activity {
                                     + "Name: " + validated.getName() + "\n"
                                     + "Version: " + validated.getVersion() + "\n"
                                     + "Publisher: " + validated.getPublisherName() + "\n"
-                                    + "Signature: " + (admission.getStatus()
+                                    + "Package status: " + (admission.getStatus()
                                             == PluginInstallationCoordinator.AdmissionStatus.TRUSTED
-                                            ? "trusted" : "valid; publisher trust needs your review")
+                                            ? "trusted publisher signature verified"
+                                            : admission.getStatus()
+                                                    == PluginInstallationCoordinator.AdmissionStatus.UNSIGNED_REVIEW_REQUIRED
+                                                    ? "unsigned; publisher authenticity is not verified"
+                                                    : "valid signature; publisher trust needs your review")
                                     + "\n\nTap Install to continue. The plugin will remain disabled.");
                             link.setEnabled(false);
                             go.setText("Install");
@@ -610,6 +614,10 @@ public final class PluginManagerActivity extends Activity {
             if (admission.getStatus()
                     == PluginInstallationCoordinator.AdmissionStatus.TRUSTED) {
                 installVerified(archive, validated);
+            } else if (admission.getStatus()
+                    == PluginInstallationCoordinator.AdmissionStatus.UNSIGNED_REVIEW_REQUIRED) {
+                File pendingArchive = archive;
+                runOnUiThread(() -> showUnsignedPackageReview(pendingArchive, validated));
             } else {
                 File pendingArchive = archive;
                 runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
@@ -646,6 +654,69 @@ public final class PluginManagerActivity extends Activity {
             throw new IOException("Selected package is empty");
         }
         return target;
+    }
+
+    private void showUnsignedPackageReview(File archive,
+                                               PluginPackageValidator.Result validated) {
+        LinearLayout review = new LinearLayout(this);
+        review.setOrientation(LinearLayout.VERTICAL);
+        review.setPadding(dp(8), dp(4), dp(8), dp(4));
+        review.addView(text("Package: " + validated.getName() + " " + validated.getVersion(),
+                14, Color.WHITE));
+        review.addView(text("Plugin ID: " + validated.getPluginId(), 12, MUTED));
+        review.addView(text("Publisher claim: " + validated.getPublisherName()
+                + " (" + validated.getPublisherId() + ")", 13, Color.LTGRAY));
+        review.addView(text("Signature: none · publisher authenticity is not verified",
+                12, WARNING));
+        review.addView(text("Requested capabilities", 13, ACCENT));
+        List<PluginPackageValidator.CapabilityRequest> requested = validated.getCapabilities();
+        if (requested.isEmpty()) {
+            review.addView(text("No host capabilities requested.", 12, Color.WHITE));
+        } else {
+            for (PluginPackageValidator.CapabilityRequest request : requested) {
+                PluginCapabilityRegistry.Definition definition =
+                        capabilityRegistry.find(request.getId());
+                String purpose = definition == null
+                        ? "Unrecognised capability" : definition.getPurpose();
+                String risk = definition == null
+                        ? "UNKNOWN RISK" : definition.getRisk().name();
+                review.addView(text(request.getId() + " v" + request.getVersion()
+                        + " · " + risk + "\n" + purpose
+                        + "\nPackage reason: " + request.getReason(), 12, Color.WHITE));
+            }
+        }
+        review.addView(text("The archive passed structural and file-integrity checks, but its publisher identity cannot be authenticated. Installing does not enable or run it. Review the source before continuing; permissions and enablement remain separate.",
+                13, WARNING));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(review);
+        new AlertDialog.Builder(this)
+                .setTitle("Review unsigned plugin")
+                .setView(scroll)
+                .setPositiveButton("Install disabled plugin", (dialog, which) ->
+                        IO.execute(() -> installUnsigned(archive, validated)))
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    archive.delete();
+                    showStatus("Unsigned plugin was not installed", false);
+                })
+                .setOnCancelListener(dialog -> archive.delete())
+                .show();
+    }
+
+    private void installUnsigned(File archive, PluginPackageValidator.Result validated) {
+        try {
+            PluginPackageStore.InstalledPlugin installed =
+                    installationCoordinator.installUnsigned(archive);
+            archive.delete();
+            runOnUiThread(() -> {
+                showStatus("Installed unsigned plugin " + installed.getName()
+                        + " · disabled; publisher authenticity is not verified", false);
+                refresh();
+            });
+        } catch (Exception exception) {
+            archive.delete();
+            runOnUiThread(() -> showStatus("Unsigned install failed: "
+                    + safeMessage(exception), true));
+        }
     }
 
     private void showPublisherFingerprintReview(File archive,
