@@ -54,6 +54,32 @@ public final class PluginPackageStoreSelfTest {
                 if (!expected.getMessage().contains("already installed")) throw expected;
             }
 
+            PluginPublisherTrustStore noPublisherKeys = new PluginPublisherTrustStore() {
+                @Override public TrustedPublisherKey find(String publisherId, String fingerprint) {
+                    return null;
+                }
+                @Override public void enroll(String publisherId, byte[] key, String fingerprint,
+                        long enrolledAt) { throw new UnsupportedOperationException(); }
+                @Override public void rotate(String publisherId, String oldFingerprint, byte[] newKey,
+                        String newFingerprint, byte[] authorization, long rotatedAt) {
+                    throw new UnsupportedOperationException();
+                }
+                @Override public void revoke(String publisherId, String fingerprint, long revokedAt) {
+                    throw new UnsupportedOperationException();
+                }
+            };
+            PluginPackageValidator coordinatorValidator = new PluginPackageValidator();
+            PluginPackageStore coordinatorStore = new PluginPackageStore(
+                    new File(temp, "coordinator-plugins"), coordinatorValidator);
+            PluginInstallationCoordinator coordinator = new PluginInstallationCoordinator(
+                    coordinatorValidator, new PluginPackageSignatureVerifier(noPublisherKeys),
+                    coordinatorStore);
+            equal(PluginInstallationCoordinator.AdmissionStatus.UNSIGNED_REVIEW_REQUIRED,
+                    coordinator.inspect(archive).getStatus(), "unsigned package requires explicit review");
+            PluginPackageStore.InstalledPlugin admitted = coordinator.installUnsigned(archive);
+            equal(false, admitted.isEnabled(), "coordinator unsigned install remains disabled");
+            equal(false, admitted.isPublisherVerified(), "coordinator unsigned install has no publisher claim");
+
             File invalid = new File(temp, "invalid.extenza");
             Files.write(invalid.toPath(), "not a zip".getBytes(StandardCharsets.UTF_8));
             assertions++;
