@@ -36,6 +36,10 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = Color.rgb(65, 205, 245);
     private static final int WARNING = Color.rgb(235, 174, 73);
     private static final int ERROR = Color.rgb(255, 112, 112);
+    private static final int REQUEST_PLUGIN_MANAGER = 7201;
+    private static final String EXTRA_PANEL_PLUGIN_ID = "com.extenza.browser.plugins.PANEL_PLUGIN_ID";
+    private static final String EXTRA_PANEL_TITLE = "com.extenza.browser.plugins.PANEL_TITLE";
+    private static final String EXTRA_PANEL_MESSAGE = "com.extenza.browser.plugins.PANEL_MESSAGE";
 
     private EditText addressInput;
     private TextView statusText;
@@ -90,6 +94,26 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemNavigationBar();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PLUGIN_MANAGER || resultCode != RESULT_OK || data == null) return;
+        String pluginId = data.getStringExtra(EXTRA_PANEL_PLUGIN_ID);
+        String title = data.getStringExtra(EXTRA_PANEL_TITLE);
+        String message = data.getStringExtra(EXTRA_PANEL_MESSAGE);
+        if (pluginId == null || pluginId.trim().isEmpty() || pluginId.length() > 128
+                || title == null || title.trim().isEmpty()
+                || title.length() > com.extenza.browser.plugins.PluginUiPanelContract.MAX_TITLE_LENGTH
+                || message == null || message.trim().isEmpty()
+                || message.length() > com.extenza.browser.plugins.PluginUiPanelContract.MAX_MESSAGE_LENGTH) {
+            statusText.setText("Diagnostics report could not be restored from Plugin Manager");
+            statusText.setTextColor(ERROR);
+            return;
+        }
+        PluginUiPanelState.publish(pluginId, title, message);
+        renderPluginPanel();
     }
 
     private void renderPluginPanel() {
@@ -205,7 +229,7 @@ public final class MainActivity extends Activity {
         pluginsButton.setOnClickListener(view -> {
             Intent managerIntent = new Intent(MainActivity.this, PluginManagerActivity.class);
             managerIntent.putExtra(PluginManagerActivity.EXTRA_CURRENT_URL, lastUrl);
-            startActivity(managerIntent);
+            startActivityForResult(managerIntent, REQUEST_PLUGIN_MANAGER);
         });
 
         LinearLayout controls = new LinearLayout(this);
