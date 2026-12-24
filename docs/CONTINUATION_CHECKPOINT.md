@@ -4,7 +4,7 @@
 **Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14`.
 **Latest CI:** run `51657786383` passed source tests, Android test-source compilation, debug assembly and lint for the V2 package-store batch. Run `51658674010` is pending for the integrated V2 manager and strict metadata/archive hardening.
 **Instrumentation tests:** AndroidX JUnit4 test sources compile successfully in CI; they have not been executed on an emulator or physical device.
-**Signing:** No APK signing has been performed or authorised.
+**Signing:** No APK signing has been performed or authorised. The user explicitly instructed: do not sign the APK.
 
 ## Current branch state
 
@@ -15,11 +15,11 @@
 - V2 package manager: browser Plugins entry now opens `PluginV2ManagerActivity`. It accepts GitHub/local packages, validates and verifies them, requests explicit install confirmation, stores packages disabled, revalidates on every scan, quarantines trust loss/revocation and supports explicit removal.
 - The earlier `PluginManagerActivity` is retained as legacy/reference code and is no longer the browser Plugins entry point. Its runtime start path has a hard false gate.
 - V2 has no update/update-all, rollback, settings store/migration, permission-grant lifecycle or runtime adapter yet. Requested capabilities are displayed but not granted. All plugin execution remains disabled.
-- CI run `51658674010` is the current validation attempt. No final APK has been built, signed or device-verified.
+- CI run `51658674010` attempt 2 is build-verified. The workflow produced a successful debug assembly, but no claim is made here that the APK was installed or device-tested. No final APK has been signed or device-verified.
 
 ## Next exact work
 
-1. Confirm run `51658674010` completes. Fix any compile/test/build/lint failure and rerun until green.
+1. CI run `51658674010` attempt 2 is green; continue with plugin update lifecycle and browser updater implementation.
 2. Add plugin update discovery and update/update-all using stored source provenance, semantic version comparisons, signature revalidation, capability-change consent, atomic replacement and rollback.
 3. Add persistent permission decisions and settings/data namespaces with backup/restore and migration; keep all packages disabled until those controls are validated.
 4. Implement and adversarially test the V2 isolated runtime and capability bridge. Keep the hard execution gate closed until acceptance evidence exists.
