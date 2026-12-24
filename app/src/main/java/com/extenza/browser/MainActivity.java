@@ -2,6 +2,7 @@ package com.extenza.browser;
 
 import com.extenza.browser.plugins.PluginManagerActivity;
 import com.extenza.browser.plugins.PluginNavigationState;
+import com.extenza.browser.plugins.PluginUiPanelState;
 
 import android.app.Activity;
 import android.content.Context;
@@ -39,6 +40,7 @@ public final class MainActivity extends Activity {
     private EditText addressInput;
     private TextView statusText;
     private FrameLayout webContainer;
+    private LinearLayout pluginPanelContainer;
     private BrowserEngine browserEngine;
     private final AddressInputResolver addressResolver = new AddressInputResolver();
     private String lastUrl = "";
@@ -57,6 +59,46 @@ public final class MainActivity extends Activity {
             String restored = savedInstanceState.getString("lastUrl", "");
             if (isAllowedHttpUrl(restored)) loadAddress(restored);
         }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        renderPluginPanel();
+    }
+
+    private void renderPluginPanel() {
+        if (pluginPanelContainer == null) return;
+        PluginUiPanelState.Panel report = PluginUiPanelState.get();
+        pluginPanelContainer.removeAllViews();
+        if (report == null) {
+            pluginPanelContainer.setVisibility(android.view.View.GONE);
+            return;
+        }
+        pluginPanelContainer.setVisibility(android.view.View.VISIBLE);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setBackground(roundedBackground(SURFACE, OUTLINE, 14));
+        TextView heading = new TextView(this);
+        heading.setText(report.getTitle() + "  ·  " + report.getPluginId());
+        heading.setTextColor(ACCENT);
+        heading.setTextSize(13);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        card.addView(heading);
+        TextView body = new TextView(this);
+        body.setText(report.getMessage());
+        body.setTextColor(Color.rgb(225, 233, 246));
+        body.setTextSize(12);
+        body.setPadding(0, dp(6), 0, dp(4));
+        card.addView(body);
+        Button dismiss = makeButton("Dismiss diagnostics report");
+        dismiss.setOnClickListener(view -> {
+            PluginUiPanelState.clear(report.getPluginId());
+            renderPluginPanel();
+        });
+        card.addView(dismiss, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(38)));
+        pluginPanelContainer.addView(card);
     }
 
     private void buildInterface() {
@@ -173,6 +215,14 @@ public final class MainActivity extends Activity {
         statusText.setText("Ready · EXTENZA");
         statusText.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(statusText);
+
+        pluginPanelContainer = new LinearLayout(this);
+        pluginPanelContainer.setOrientation(LinearLayout.VERTICAL);
+        pluginPanelContainer.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams pluginPanelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pluginPanelParams.topMargin = dp(8);
+        root.addView(pluginPanelContainer, pluginPanelParams);
 
         webContainer = new FrameLayout(this);
         webContainer.setBackgroundColor(Color.BLACK);
