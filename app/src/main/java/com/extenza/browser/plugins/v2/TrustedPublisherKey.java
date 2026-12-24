@@ -27,7 +27,8 @@ public final class TrustedPublisherKey {
      * Call only after the user explicitly approves this publisher key in the
      * local trust UI. Persistence and approval UI belong to the trust store.
      */
-    public static TrustedPublisherKey acceptAfterExplicitUserApproval(
+    /** Creates an untrusted candidate for display and fingerprint review. */
+    public static TrustedPublisherKey candidateForFingerprintReview(
             String publisherId, byte[] rawEd25519PublicKey) {
         if (publisherId == null || publisherId.trim().isEmpty()
                 || !publisherId.equals(publisherId.trim())) {
@@ -37,6 +38,12 @@ public final class TrustedPublisherKey {
             throw new IllegalArgumentException("Ed25519 public keys must be exactly 32 bytes.");
         }
         return new TrustedPublisherKey(publisherId, rawEd25519PublicKey);
+    }
+
+    /** Call only after the user has reviewed and approved the exact fingerprint. */
+    public static TrustedPublisherKey acceptAfterExplicitUserApproval(
+            String publisherId, byte[] rawEd25519PublicKey) {
+        return candidateForFingerprintReview(publisherId, rawEd25519PublicKey);
     }
 
     static TrustedPublisherKey restorePreviouslyApproved(String publisherId, byte[] rawKey,
