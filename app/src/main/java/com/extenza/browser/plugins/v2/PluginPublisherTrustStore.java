@@ -51,8 +51,16 @@ public final class PluginPublisherTrustStore {
             throw new IllegalArgumentException("Context and replacement key required.");
         }
         SharedPreferences preferences = preferences(context);
+        String storageKey = storageKey(replacement.getPublisherId());
+        if (preferences.getString(storageKey, null) != null) return false;
+        String tombstone = preferences.getString(
+                revokedStorageKey(replacement.getPublisherId()), null);
+        if (tombstone == null) return false;
+        String[] fields = tombstone.split("\\n", -1);
+        if (fields.length != 3 || !replacement.getPublisherId().equals(fields[0])
+                || !replacement.getFingerprint().equals(fields[1])) return false;
         return preferences.edit()
-                .putString(storageKey(replacement.getPublisherId()), encode(replacement))
+                .putString(storageKey, encode(replacement))
                 .remove(revokedStorageKey(replacement.getPublisherId()))
                 .commit();
     }
