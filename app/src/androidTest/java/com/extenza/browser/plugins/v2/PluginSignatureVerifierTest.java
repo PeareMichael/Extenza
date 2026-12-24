@@ -27,11 +27,11 @@ public final class PluginSignatureVerifierTest {
     }
     @Test
     public void testTrustedPublisherSignaturePasses() throws Exception {
-        SignedPackage signed = buildSignedPackage("sample-publisher");
+        SignedPackage signed = buildSignedPackage("com.example.publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
         try {
             TrustedPublisherKey trusted = TrustedPublisherKey.acceptAfterExplicitUserApproval(
-                    "sample-publisher", rawPublicKey(signed.keyPair));
+                    "com.example.publisher", rawPublicKey(signed.keyPair));
             PluginSignatureVerifier.VerificationResult result =
                     new PluginSignatureVerifier().verify(archive, trusted);
             assertTrue(result.getMessage(), result.isVerified());
@@ -44,12 +44,12 @@ public final class PluginSignatureVerifierTest {
 
     @Test
     public void testWrongPublisherKeyIsRejected() throws Exception {
-        SignedPackage signed = buildSignedPackage("sample-publisher");
+        SignedPackage signed = buildSignedPackage("com.example.publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
         Ed25519PrivateKeyParameters wrong = new Ed25519PrivateKeyParameters(new SecureRandom());
         try {
             TrustedPublisherKey trusted = TrustedPublisherKey.acceptAfterExplicitUserApproval(
-                    "sample-publisher", rawPublicKey(wrong));
+                    "com.example.publisher", rawPublicKey(wrong));
             PluginSignatureVerifier.VerificationResult result =
                     new PluginSignatureVerifier().verify(archive, trusted);
             assertFalse(result.isVerified());
@@ -62,7 +62,7 @@ public final class PluginSignatureVerifierTest {
 
     @Test
     public void testPublisherIdentityMustMatchTrustedKey() throws Exception {
-        SignedPackage signed = buildSignedPackage("sample-publisher");
+        SignedPackage signed = buildSignedPackage("com.example.publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
         try {
             TrustedPublisherKey trusted = TrustedPublisherKey.acceptAfterExplicitUserApproval(
