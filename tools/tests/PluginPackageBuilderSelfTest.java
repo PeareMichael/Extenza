@@ -7,10 +7,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.Signature;
-import java.security.spec.ECGenParameterSpec;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -111,12 +107,6 @@ public final class PluginPackageBuilderSelfTest {
         } finally { deleteTree(directory); }
     }
 
-    private static KeyPair keyPair() throws Exception {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-        generator.initialize(new ECGenParameterSpec("secp256r1"));
-        return generator.generateKeyPair();
-    }
-
     private static Map<String, String> readZip(File archive) throws IOException {
         Map<String, String> entries = new HashMap<>();
         try (ZipInputStream zip = new ZipInputStream(new FileInputStream(archive))) {
@@ -164,24 +154,6 @@ public final class PluginPackageBuilderSelfTest {
     }
 
     private interface IoAction { void run() throws Exception; }
-
-    private static final class TestSigner implements PluginPublisherSigner {
-        private final KeyPair pair;
-        TestSigner(KeyPair pair) { this.pair = pair; }
-        @Override public byte[] getPublicKeyEncoded() {
-            return pair.getPublic().getEncoded().clone();
-        }
-        @Override public byte[] sign(byte[] payload) throws IOException {
-            try {
-                Signature signer = Signature.getInstance("SHA256withECDSA");
-                signer.initSign(pair.getPrivate());
-                signer.update(payload);
-                return signer.sign();
-            } catch (java.security.GeneralSecurityException exception) {
-                throw new IOException("Test signing failed", exception);
-            }
-        }
-    }
 
     private static final class MemoryTrustStore implements PluginPublisherTrustStore {
         private final Map<String, TrustedPublisherKey> records = new HashMap<>();
