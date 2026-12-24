@@ -21,8 +21,10 @@ import java.util.regex.Pattern;
 public final class PluginManifestValidator {
     private static final Pattern PLUGIN_ID =
             Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+");
+    private static final Pattern PUBLISHER_ID =
+            Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\\\.[a-z][a-z0-9_-]*)+");
     private static final Pattern VERSION =
-            Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?");
+            Pattern.compile("(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?");
     private static final Set<String> CAPABILITIES;
     private static final Set<String> KNOWN_FIELDS;
 
@@ -75,6 +77,9 @@ public final class PluginManifestValidator {
             String version = required(object, "version", 64);
             if (!VERSION.matcher(version).matches()) throw new IOExceptionLike("Invalid plugin version.");
             String publisherId = required(object, "publisherId", 180);
+            if (!PUBLISHER_ID.matcher(publisherId).matches()) {
+                throw new IOExceptionLike("Invalid publisher ID.");
+            }
             String publisherName = required(object, "publisherDisplayName", 100);
             int minApi = object.getInt("minExtenzaApi");
             int maxApi = object.getInt("maxExtenzaApi");
