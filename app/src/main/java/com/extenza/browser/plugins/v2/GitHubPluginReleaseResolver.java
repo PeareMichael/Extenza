@@ -48,6 +48,10 @@ public final class GitHubPluginReleaseResolver {
         }
         String tagName = release.optString("tag_name", "");
         if (tagName.isEmpty()) throw new IOException("GitHub release has no tag.");
+        if (source.getKind() != PluginSourceLink.Kind.REPOSITORY
+                && !source.getTag().equals(tagName)) {
+            throw new IOException("GitHub release tag does not match the supplied link.");
+        }
         JSONArray assets = release.optJSONArray("assets");
         if (assets == null) throw new IOException("GitHub release has no assets.");
 
