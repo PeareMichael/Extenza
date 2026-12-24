@@ -522,7 +522,7 @@ public final class PluginManagerActivity extends Activity {
                 .setMessage("1. Paste a public GitHub repository or release link.\n"
                         + "2. Tap Go to find and check its latest plugin ZIP.\n"
                         + "3. Tap Install to complete installation.\n\n"
-                        + "Publisher trust and requested permissions remain under your control.")
+                        + "Unsigned personal-use packages are accepted only after you confirm installation. Requested permissions remain under your control.")
                 .setView(link)
                 .setPositiveButton("Go", null)
                 .setNegativeButton("Cancel", null)
