@@ -246,6 +246,7 @@ public final class PluginV2ManagerActivity extends Activity {
                 .setView(form)
                 .setPositiveButton("Review fingerprint", null)
                 .setNegativeButton("Cancel", (d, which) -> archive.delete())
+                .setOnCancelListener(d -> archive.delete())
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
@@ -321,6 +322,7 @@ public final class PluginV2ManagerActivity extends Activity {
                             archive, manifest, candidate.getFingerprint()));
                 }))
                 .setNegativeButton("Cancel", (dialog, which) -> archive.delete())
+                .setOnCancelListener(dialog -> archive.delete())
                 .show();
     }
 
