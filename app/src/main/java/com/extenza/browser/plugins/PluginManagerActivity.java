@@ -85,6 +85,7 @@ public final class PluginManagerActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
+        hideSystemNavigationBar();
         currentUrl = getIntent() == null ? null
                 : getIntent().getStringExtra(EXTRA_CURRENT_URL);
         restorePendingExport(savedInstanceState);
@@ -98,6 +99,30 @@ public final class PluginManagerActivity extends Activity {
         }
     }
 
+
+
+    /** Hide the Android navigation bar while EXTENZA is foregrounded. */
+    private void hideSystemNavigationBar() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(android.view.WindowInsets.Type.navigationBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemNavigationBar();
+    }
 
     private void restorePendingExport(Bundle state) {
         if (state == null) return;
@@ -163,6 +188,14 @@ public final class PluginManagerActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
         root.setPadding(dp(16), dp(14), dp(16), dp(12));
+        // Keep the bottom action clear if Android system bars temporarily reappear.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(dp(16) + insets.getSystemWindowInsetLeft(),
+                    dp(14) + insets.getSystemWindowInsetTop(),
+                    dp(16) + insets.getSystemWindowInsetRight(),
+                    Math.max(dp(12), insets.getSystemWindowInsetBottom()));
+            return insets;
+        });
 
         TextView heading = text("EXTENZA  /  PLUGINS", 19, Color.WHITE);
         heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
