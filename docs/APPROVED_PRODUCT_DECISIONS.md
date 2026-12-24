@@ -30,6 +30,8 @@ These decisions establish the approved product direction and supplement the auth
 19. **Compatibility:** Android first, with architecture prepared for desktop and other platforms; do not build all platforms initially.
 20. **Development autonomy:** The assistant may make routine product, technical, architecture, sequencing, implementation, testing, documentation, and repair decisions independently within the approved scope. Interrupt only for essential user input, spending/paid commitments, credentials or security-sensitive access, legal commitments, public release/deployment, destructive or materially irreversible actions, major scope changes, or significant unresolved security risks.
 
+21. **Replaceable plugin installation:** Keep the installation system separate from the provider-agnostic plugin framework, connected through a stable, versioned handoff contract. Plan support for local ZIP import, GitHub releases, a future catalogue/marketplace, and additional compatible distribution sources (such as other hosting or storage providers). All sources must pass through the same framework-owned package validation, signature, publisher-trust, and permission-review gates. This is an architectural direction; it does not require implementing every source in the initial release.
+
 ## Interpretation and constraints
 
 - “Complete browser platform” describes the long-term product, not a requirement to implement every advanced capability in the first release.
