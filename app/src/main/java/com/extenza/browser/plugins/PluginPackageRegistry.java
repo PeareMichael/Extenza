@@ -261,7 +261,8 @@ public final class PluginPackageRegistry {
                         || !name.equals(signedPackage.getName())
                         || !publisherName.equals(signedPackage.getPublisherName())
                         || !entry.equals(signedPackage.getEntryPath())
-                        || !publisherFingerprint.equals(signedPackage.getPublisherKeyFingerprint())
+                        || (signedInstall && !publisherFingerprint.equals(
+                                signedPackage.getPublisherKeyFingerprint()))
                         || signedPackage.getFileCount() != expected.size()) {
                     throw new IOException("Signed archive identity differs from install record");
                 }
