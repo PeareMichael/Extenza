@@ -40,6 +40,9 @@ import java.util.concurrent.Executors;
  * isolated runtime start/stop and package removal UI.
  */
 public final class PluginManagerActivity extends Activity {
+    // Fail-closed until the V2 package format, trust flow and runtime isolation
+    // have passed the documented compatibility and adversarial test gates.
+    private static final boolean PLUGIN_EXECUTION_SECURITY_GATE_PASSED = false;
     private static final int REQUEST_PACKAGE = 7104;
     private static final int BACKGROUND = Color.rgb(10, 13, 22);
     private static final int SURFACE = Color.rgb(20, 26, 40);
@@ -199,9 +202,11 @@ public final class PluginManagerActivity extends Activity {
                     showStatus("Publisher verification is no longer valid", true);
                 }
             });
-            Button run = smallButton(isRuntimeActive(item) ? "Stop"
-                    : (item.isEnabled() ? "Start" : "Enable & run"));
-            run.setEnabled(item.isPublisherVerified());
+            Button run = smallButton(PLUGIN_EXECUTION_SECURITY_GATE_PASSED
+                    ? (isRuntimeActive(item) ? "Stop"
+                    : (item.isEnabled() ? "Start" : "Enable & run"))
+                    : "Execution locked");
+            run.setEnabled(PLUGIN_EXECUTION_SECURITY_GATE_PASSED && item.isPublisherVerified());
             run.setOnClickListener(view -> {
                 if (isRuntimeActive(item)) stopPlugin(item);
                 else startPlugin(item);
@@ -636,6 +641,10 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void startPlugin(PluginPackageRegistry.InstalledPackage item) {
+        if (!PLUGIN_EXECUTION_SECURITY_GATE_PASSED) {
+            showStatus("Plugin execution is disabled until the V2 security and compatibility gates pass.", true);
+            return;
+        }
         if (!item.isPublisherVerified()) {
             showStatus("A currently trusted publisher signature is required", true);
             return;
