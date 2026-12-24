@@ -1,9 +1,9 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.3  
+**Version:** 2.5  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **Approved product decisions:** [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md)
 
 > This document is the authoritative technical development baseline for EXTENZA and must be read together with [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md), which records the product owner's approved decisions. The approved decisions supplement and take precedence over any conflicting draft assumptions in this plan. Any future change to scope, architecture, security posture, or release criteria must be recorded as an explicit project decision rather than silently changing this plan.
@@ -71,7 +71,7 @@ A minimal native interface required to operate the browser, manage plugins, and 
 Keep the system separated into independently testable layers:
 
 1. **Browser Core:** Android application shell, address/search handling, rendering engine adapter, navigation, lifecycle, and essential browser security.
-2. **Plugin Engine:** Discovery, installation, validation, activation, lifecycle, dependency resolution, execution coordination, updates, rollback, and removal.
+2. **Plugin Framework / Engine:** Provider-agnostic package admission and validation, activation, lifecycle, dependency resolution, execution coordination, updates, rollback, and removal.
 3. **Plugin API / Capability Registry:** Versioned contracts through which plugins request and expose capabilities.
 4. **Permission Broker:** Central authority for permission requests, user consent, enforcement, revocation, and audit records.
 5. **Runtime Adapters:** Controlled execution environments for supported plugin technologies.
@@ -79,6 +79,7 @@ Keep the system separated into independently testable layers:
 7. **Messaging and Workflow Services:** Permission-checked plugin-to-plugin communication, events, queues, and workflow orchestration.
 8. **Management UI:** Plugin installation and status, permission review, enable/disable, update, diagnostics, and removal.
 9. **Optional Cloud Services:** Remote execution, synchronisation, distribution, or other cloud capabilities; never a dependency for basic browsing.
+10. **Plugin Installation System:** Replaceable source adapters (local ZIP, GitHub releases, and future catalogue/marketplace or other providers) that obtain candidate packages and hand them to the Plugin Framework through a stable contract. This layer does not own trust, permissions, or package admission.
 
 Define interfaces between these layers before allowing implementation details to become tightly coupled. The browser and plugin engine must be independently testable and have clear failure boundaries.
 
@@ -372,3 +373,54 @@ The first practical build sequence is:
 7. Only then expand developer tooling and advanced plugin capabilities.
 
 This sequence preserves the approved vision while reducing the risk of building a large feature set on an unproven foundation.
+
+## 17. Replaceable plugin installation architecture
+
+### 17.1 Architectural rule
+
+Keep the **Plugin Framework** independent from the **Plugin Installation System**. Connect them through a small, stable, versioned interface. Plugins and the framework must not depend on a particular download provider or installation UI. A future installer can be added, replaced, or removed without changing plugin packages or the framework's security model.
+
+### 17.2 Planned installation sources
+
+Plan for these interchangeable sources/adapters:
+
+- **Local ZIP import:** user-selected package files.
+- **GitHub releases:** release assets and supported direct package links.
+- **Catalogue/marketplace:** a future browsable source and distribution catalogue.
+- **Other distribution providers:** compatible hosting, cloud-storage, or repository services added later through adapters.
+
+The list describes planned extensibility, not a requirement to implement every source now. Keep manual installation and explicit user control as the initial operating model. Do not introduce automatic updates or silent installation as part of this decision.
+
+### 17.3 Version 1 user workflow
+
+The first user-facing installer is a simple GitHub link flow built into the EXTENZA browser app's Plugin Manager, not bundled inside plugins. The intended interaction is **Paste link → Go → Install**:
+
+1. The user pastes a public GitHub repository or release URL.
+2. **Go** resolves the latest published release (or the explicitly linked tag/direct asset), downloads its ZIP, and checks package structure, compatibility, and signature state. It then presents the package and publisher details before installation.
+3. **Install** submits the staged package to the shared framework admission path. A new publisher key or requested capabilities still require explicit user review; installation never silently trusts a publisher or grants access.
+4. On success, the plugin appears in Plugin Manager and remains disabled until the user enables it.
+
+The first version supports public GitHub releases containing a suitable signed EXTENZA plugin ZIP. Private repositories, arbitrary source-code repositories without a release ZIP, automatic updates, and marketplace browsing are not implied. The GitHub source adapter must remain replaceable and must not own security decisions.
+
+### 17.4 Security ownership and handoff
+
+Installation-source adapters are responsible only for obtaining a candidate package and handing it to the framework through the agreed interface. The framework remains the sole authority for package admission and installation, including archive/path/size checks, manifest and compatibility validation, integrity and signature verification, publisher trust review, permission consent, safe staging/registration, and disabled-by-default installation. No source adapter may grant trust, permissions, or bypass framework checks.
+
+### 17.5 Practical implementation sequence
+
+1. Define the minimal package handoff/admission contract before implementation details become coupled.
+2. Implement the framework-owned admission path and core package/security rules.
+3. Deliver the simple GitHub **Paste link → Go → Install** workflow in Plugin Manager, reusing the existing release downloader and common admission gate.
+4. Adapt and verify local ZIP import through the same admission path; avoid rewriting working functionality unnecessarily.
+5. Add a marketplace/catalogue and other providers only when justified, using the same interface.
+
+This sequence is simpler and safer than building a complete standalone installer before the framework admission API exists. The interface can be specified first, but the installer should remain a thin adapter around the framework rather than duplicating framework responsibilities.
+
+### 17.6 Acceptance criteria
+
+- The framework can admit a package without knowing which source supplied it.
+- Local ZIP and GitHub sources use the same validation, signature, trust, and permission gates.
+- Adding or replacing a source adapter requires no plugin package-format change and no weakening of framework security.
+- Failed, interrupted, malformed, incompatible, or untrusted packages are rejected safely and leave existing installed plugins intact.
+- Marketplace and additional providers remain future optional capabilities, with no paid service or public release implied.
+

@@ -30,6 +30,18 @@ Only one plugin runtime is active at a time. A plugin must have a valid publishe
 
 **Current completion gate:** deliver a refined, installable Android browser that is ready for plugin development and plugin installation from day one. This includes a consistent polished browser and Plugins manager UI, secure signed-package import/build, publisher trust and revocation, per-plugin permissions, isolated runtime, a documented and implemented host-rendered plugin UI contract, and a working sample plugin. Physical-device acceptance, Android Keystore behavior, and production release packaging must also pass before final handoff.
 
+## Install a plugin from GitHub
+
+Open **Plugins → Install from GitHub link** and paste one of these public GitHub links:
+
+- A repository URL (uses its latest published release).
+- A release URL (uses that specific tagged release).
+- A direct GitHub release asset URL for the plugin ZIP.
+
+EXTENZA downloads the ZIP over HTTPS, applies a compressed-size limit, validates the package manifest and payload hashes, and verifies the publisher signature. A first-time publisher requires an explicit fingerprint trust decision. The plugin remains disabled until you review and save its requested permissions.
+
+The link installer currently supports **public GitHub repositories only**. Private-repository authentication and automatic updates are not included. A GitHub release must contain a .zip asset in EXTENZA's signed plugin package format; source-code ZIP downloads are not installable plugin packages.
+
 ## Build
 
 Requirements: JDK 17, Android SDK 36, and an Android-capable Gradle environment.
@@ -48,6 +60,10 @@ The project includes its Gradle Wrapper. CI also runs the dependency-free securi
 - ZIP digest: sha256:a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
 - Extracted APK: 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a.
 - This is an installable debug candidate for device acceptance, not a production-signed release.
+
+## Plugin development workflow
+
+Plugins are developed collaboratively with ChatGPT, maintained in separate GitHub repositories, and distributed as signed GitHub Release ZIP assets. See [docs/PLUGIN_AUTHORING_WORKFLOW.md](docs/PLUGIN_AUTHORING_WORKFLOW.md) for the repeatable workflow and security boundaries.
 
 ## Security and project records
 

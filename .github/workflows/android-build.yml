@@ -1,8 +1,8 @@
-name: Android prototype build
+name: Android source validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/github-link-plugin-install]
     paths:
       - '.github/workflows/**'
       - 'app/**'
@@ -29,14 +29,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-release-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Assemble, test, and lint Android prototype
+  validate:
+    name: Test, compile, and lint without signing or packaging an APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -61,16 +61,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run dependency-free resolver tests, assemble APK, and lint
+      - name: Run resolver tests, release source compilation, and release lint
         run: |
           ./scripts/test-address-resolver.sh
-          ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+          ./gradlew --no-daemon :app:compileReleaseJavaWithJavac :app:lintRelease
 
-      - name: Upload debug APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: extenza-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Confirm no APK signing or packaging was performed
+        run: |
+          test ! -d app/build/outputs/apk
+          echo "Source validation completed without creating signing keys, signing APKs, or publishing APK artifacts."

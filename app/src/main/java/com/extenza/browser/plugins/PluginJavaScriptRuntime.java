@@ -46,6 +46,14 @@ public final class PluginJavaScriptRuntime {
         thread.setDaemon(true);
         return thread;
     });
+    private static final ExecutorService STOPPER = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "extenza-plugin-runtime-stop");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final String START_LIFECYCLE = PluginLifecycleContract.startScript();
+    private static final String STOP_LIFECYCLE = PluginLifecycleContract.stopScript();
+
     private static final ScheduledExecutorService WATCHDOG =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread thread = new Thread(r, "extenza-plugin-runtime-watchdog");
@@ -139,6 +147,8 @@ public final class PluginJavaScriptRuntime {
 
                 isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(10, TimeUnit.SECONDS);
                 isolate.evaluateJavaScriptAsync(pluginSource).get(10, TimeUnit.SECONDS);
+                // Lifecycle callbacks are host-dispatched only after signed entry evaluation.
+                isolate.evaluateJavaScriptAsync(START_LIFECYCLE).get(10, TimeUnit.SECONDS);
 
                 runtime.startExpiry();
                 if (!result.complete(runtime)) runtime.close();
@@ -376,15 +386,25 @@ public final class PluginJavaScriptRuntime {
 
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
+            // Revoke the host session immediately; bounded onStop runs without capabilities.
+            pluginSession.stop();
             if (expiry != null) expiry.cancel(false);
             for (ScheduledFuture<?> timeout : requestTimeouts.values()) timeout.cancel(false);
             requestTimeouts.clear();
             outstandingRequests.clear();
-            pluginSession.stop();
-            closeQuietly(port);
-            closeQuietly(isolate);
-            closeQuietly(sandbox);
-            SESSION_ACTIVE.set(false);
+            STOPPER.execute(() -> {
+                try {
+                    // Stop callbacks are best-effort, bounded, and cannot use host capabilities.
+                    isolate.evaluateJavaScriptAsync(STOP_LIFECYCLE).get(2, TimeUnit.SECONDS);
+                } catch (Throwable ignored) {
+                    // The sandbox may already be terminated or the callback may exceed its deadline.
+                } finally {
+                    closeQuietly(port);
+                    closeQuietly(isolate);
+                    closeQuietly(sandbox);
+                    SESSION_ACTIVE.set(false);
+                }
+            });
         }
     }
 

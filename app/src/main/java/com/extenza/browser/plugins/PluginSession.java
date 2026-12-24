@@ -145,19 +145,19 @@ public final class PluginSession {
         return declaredVersion != null && declaredVersion == version;
     }
 
-    void activate() {
+    synchronized void activate() {
         if (state == State.DISABLED || state == State.STOPPED) state = State.ACTIVE;
     }
 
-    void disable() {
+    synchronized void disable() {
         state = State.DISABLED;
     }
 
-    void stop() {
+    synchronized void stop() {
         state = State.STOPPED;
     }
 
-    void quarantine() {
+    synchronized void quarantine() {
         state = State.QUARANTINED;
     }
 }

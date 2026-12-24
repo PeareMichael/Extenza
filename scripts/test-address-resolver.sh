@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Includes strict HTTPS redirect-policy regression coverage for GitHub plugin downloads.
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
 javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/AddressInputResolver.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/GitHubHttpsRedirectPolicy.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginLifecycleContract.java" \
+  "$ROOT_DIR/tools/tests/PluginLifecycleContractSelfTest.java" \
+  "$ROOT_DIR/tools/tests/GitHubHttpsRedirectPolicySelfTest.java" \
   "$ROOT_DIR/tools/tests/AddressInputResolverSelfTest.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/StrictJsonParser.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageValidator.java" \
@@ -43,6 +49,8 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/tools/tests/FilePluginPublisherTrustStoreSelfTest.java"
 
 java -cp "$TEMP_DIR" com.extenza.browser.AddressInputResolverSelfTest
+java -cp "$TEMP_DIR" com.extenza.browser.plugins.GitHubHttpsRedirectPolicySelfTest
+java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginLifecycleContractSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageValidatorSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageStoreSelfTest
 java -cp "$TEMP_DIR" com.extenza.browser.plugins.PluginPackageSignatureSelfTest
