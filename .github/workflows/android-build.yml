@@ -1,4 +1,4 @@
-name: Android prototype build
+name: Android release verification
 
 on:
   push:
@@ -29,12 +29,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-release-verification-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Assemble, test, and lint Android prototype
+  verify:
+    name: Test and verify Android release sources
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -61,10 +61,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run dependency-free resolver tests, assemble APK, and lint
+      - name: Run resolver tests, release source compilation, and release lint
         run: |
           ./scripts/test-address-resolver.sh
-          ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+          ./gradlew --no-daemon :app:compileReleaseJavaWithJavac :app:lintRelease
 
       - name: Verify unsigned release builds are blocked
         env:
@@ -77,72 +77,16 @@ jobs:
           output="$(./gradlew --no-daemon :app:assembleRelease 2>&1)"
           result=$?
           set -e
-          printf '%s\n' "$output"
+          printf '%s\\n' "$output"
           if [ "$result" -eq 0 ]; then
             echo "ERROR: release build unexpectedly succeeded without a signing identity"
             exit 1
           fi
-          if ! printf '%s\n' "$output" | grep -Fq "Personal-use APK signing is not configured."; then
+          if ! printf '%s\\n' "$output" | grep -Fq "Personal-use APK signing is not configured."; then
             echo "ERROR: release build failed for an unexpected reason"
             exit 1
           fi
-          echo "Verified: unsigned release APK is blocked."
+          echo "Verified: release APK creation is blocked until the user's own signing identity is configured."
 
-      - name: Generate temporary personal-use signing key
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          signing_dir="$RUNNER_TEMP/extenza-signing"
-          mkdir -p "$signing_dir"
-          store_password="$(openssl rand -hex 24)"
-          key_password="$(openssl rand -hex 24)"
-          echo "::add-mask::$store_password"
-          echo "::add-mask::$key_password"
-          keytool -genkeypair -noprompt -v \
-            -keystore "$signing_dir/extenza-personal-use.jks" \
-            -storetype JKS \
-            -storepass "$store_password" \
-            -keypass "$key_password" \
-            -alias extenza-personal-use \
-            -keyalg RSA -keysize 3072 -validity 10000 \
-            -dname "CN=EXTENZA Personal Use"
-          {
-            echo "EXTENZA_RELEASE_STORE_FILE=$signing_dir/extenza-personal-use.jks"
-            echo "EXTENZA_RELEASE_STORE_PASSWORD=$store_password"
-            echo "EXTENZA_RELEASE_KEY_ALIAS=extenza-personal-use"
-            echo "EXTENZA_RELEASE_KEY_PASSWORD=$key_password"
-          } >> "$GITHUB_ENV"
-
-      - name: Assemble and verify signed personal-use APK
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./gradlew --no-daemon :app:assembleRelease
-          apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$apk"
-          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          "$apksigner" verify --verbose --print-certs "$apk"
-          sha256sum "$apk" | tee "$RUNNER_TEMP/extenza-apk-sha256.txt"
-          cp "$RUNNER_TEMP/extenza-apk-sha256.txt" app/build/outputs/apk/release/SHA256SUMS.txt
-
-      - name: Upload personal-use release APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: extenza-personal-use-apk
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload debug APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: extenza-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
+      # No APK is generated, signed with an ephemeral key, or uploaded by CI.
+      # The user's retained signing identity is required for the personal-use APK.
