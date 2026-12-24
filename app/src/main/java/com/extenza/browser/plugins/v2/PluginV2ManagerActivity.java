@@ -254,12 +254,42 @@ public final class PluginV2ManagerActivity extends Activity {
                         TrustedPublisherKey candidate = TrustedPublisherKey.candidateForFingerprintReview(
                                 manifest.getPublisherId(), rawKey);
                         dialog.dismiss();
-                        showFingerprintConfirmation(archive, manifest, candidate);
+                        verifyCandidateSignature(archive, manifest, candidate);
                     } catch (RuntimeException exception) {
                         showStatus("Invalid publisher key: enter exactly 32 Base64-decoded bytes.", true);
                     }
                 }));
         dialog.show();
+    }
+
+    private void verifyCandidateSignature(File archive,
+            PluginManifestValidator.Manifest manifest, TrustedPublisherKey candidate) {
+        showStatus("Verifying the package signature against the supplied publisher key…", false);
+        IO.execute(() -> {
+            PluginArchiveValidator.ValidatedArchive validated = null;
+            String failure = null;
+            try {
+                validated = archiveValidator.validateAndExtract(archive,
+                        new File(getCacheDir(), "v2-plugin-validation"),
+                        1, Build.VERSION.SDK_INT);
+                PluginSignatureVerifier.VerificationResult result =
+                        signatureVerifier.verify(validated, candidate);
+                if (!result.isVerified()) throw new IOException(result.getMessage());
+            } catch (Exception exception) {
+                failure = safeMessage(exception);
+            } finally {
+                if (validated != null) validated.discard();
+            }
+            String error = failure;
+            runOnUiThread(() -> {
+                if (error != null) {
+                    archive.delete();
+                    showStatus("Publisher key rejected: " + error, true);
+                } else {
+                    showFingerprintConfirmation(archive, manifest, candidate);
+                }
+            });
+        });
     }
 
     private void showFingerprintConfirmation(File archive,
