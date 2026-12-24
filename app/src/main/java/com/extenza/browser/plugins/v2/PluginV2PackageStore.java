@@ -37,6 +37,7 @@ public final class PluginV2PackageStore {
             "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+$");
     private static final String ARCHIVE_NAME = "package.extplugin";
     private static final String RECORD_NAME = "install-record.json";
+    private static final String SELECTED_VERSION_NAME = ".selected-version";
     private static final Object LOCK = new Object();
 
     private final Context appContext;
@@ -123,8 +124,10 @@ public final class PluginV2PackageStore {
                     throw new IOException("Atomic plugin installation is unavailable on this filesystem.", exception);
                 }
                 incoming = null;
+                selectVersionLocked(manifest.getId(), manifest.getVersion());
                 return new InstalledPackage(manifest, trusted.getFingerprint(), archiveHash,
-                        destination, true, "Publisher signature verified; installed disabled.");
+                        destination, true, true,
+                        "Publisher signature verified; installed disabled.");
             } catch (JSONException exception) {
                 throw new IOException("Could not write V2 install record.", exception);
             } finally {
@@ -241,11 +244,73 @@ public final class PluginV2PackageStore {
                 status = verified ? "Publisher signature verified; installed disabled."
                         : "Publisher signature invalid; package quarantined: " + verification.getMessage();
             }
+            boolean selected = isSelectedVersion(id, versionDirectory.getName());
             return new InstalledPackage(manifest, fingerprint, recordArchiveHash,
-                    versionDirectory, verified, status);
+                    versionDirectory, verified, selected, status);
         } finally {
             validated.discard();
         }
+    }
+
+    /**
+     * Selects a previously installed, currently trusted version as the rollback
+     * target. This only changes the package version pin: every package remains
+     * disabled and no plugin code is started.
+     */
+    public void selectVersion(String pluginId, String version) throws IOException {
+        if (pluginId == null || version == null || !ID.matcher(pluginId).matches()
+                || !PluginVersion.isValid(version)) {
+            throw new IOException("Invalid plugin identity.");
+        }
+        synchronized (LOCK) {
+            File pluginDirectory = new File(root, pluginId);
+            File versionDirectory = new File(pluginDirectory, version);
+            if (Files.isSymbolicLink(pluginDirectory.toPath())
+                    || Files.isSymbolicLink(versionDirectory.toPath())
+                    || !versionDirectory.isDirectory()) {
+                throw new IOException("Rollback target is missing or unsafe.");
+            }
+            InstalledPackage candidate = readInstalled(pluginId, versionDirectory);
+            if (!candidate.isPublisherVerified()) {
+                throw new IOException("Rollback target is not trusted; refusing to select it.");
+            }
+            selectVersionLocked(pluginId, version);
+        }
+    }
+
+    private void selectVersionLocked(String pluginId, String version) throws IOException {
+        File pluginDirectory = new File(root, pluginId);
+        File temporary = new File(pluginDirectory, ".selected-" + UUID.randomUUID());
+        File selected = new File(pluginDirectory, SELECTED_VERSION_NAME);
+        try {
+            writeSynced(temporary, version.getBytes(StandardCharsets.UTF_8));
+            try {
+                Files.move(temporary.toPath(), selected.toPath(),
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                throw new IOException("Atomic version selection is unavailable.", exception);
+            }
+        } finally {
+            if (temporary.exists()) temporary.delete();
+        }
+    }
+
+    private boolean isSelectedVersion(String pluginId, String version) throws IOException {
+        File selected = new File(new File(root, pluginId), SELECTED_VERSION_NAME);
+        if (!selected.exists()) return false;
+        if (Files.isSymbolicLink(selected.toPath()) || !selected.isFile() || selected.length() > 128) {
+            throw new IOException("Selected-version marker is unsafe.");
+        }
+        byte[] bytes;
+        try (InputStream input = new FileInputStream(selected)) {
+            bytes = readBounded(input, 128);
+        }
+        String selectedVersion = new String(bytes, StandardCharsets.UTF_8).trim();
+        if (!PluginVersion.isValid(selectedVersion)) {
+            throw new IOException("Selected-version marker is malformed.");
+        }
+        return version.equals(selectedVersion);
     }
 
     /** Removes one exact version directory; callers must obtain user confirmation first. */
@@ -366,15 +431,18 @@ public final class PluginV2PackageStore {
         private final String archiveSha256;
         private final File directory;
         private final boolean publisherVerified;
+        private final boolean selectedForRollback;
         private final String status;
 
         InstalledPackage(PluginManifestValidator.Manifest manifest, String publisherFingerprint,
-                String archiveSha256, File directory, boolean publisherVerified, String status) {
+                String archiveSha256, File directory, boolean publisherVerified,
+                boolean selectedForRollback, String status) {
             this.manifest = manifest;
             this.publisherFingerprint = publisherFingerprint;
             this.archiveSha256 = archiveSha256;
             this.directory = directory;
             this.publisherVerified = publisherVerified;
+            this.selectedForRollback = selectedForRollback;
             this.status = status;
         }
         public PluginManifestValidator.Manifest getManifest() { return manifest; }
@@ -382,6 +450,7 @@ public final class PluginV2PackageStore {
         public String getArchiveSha256() { return archiveSha256; }
         public File getDirectory() { return directory; }
         public boolean isPublisherVerified() { return publisherVerified; }
+        public boolean isSelectedForRollback() { return selectedForRollback; }
         public boolean isEnabled() { return false; }
         public String getStatus() { return status; }
     }
