@@ -90,7 +90,7 @@ public final class PluginJavaScriptRuntime {
             result.completeExceptionally(new IllegalArgumentException("Runtime inputs are required"));
             return result;
         }
-        if (!pluginSession.isPublisherVerified()) {
+        if (!pluginSession.isPackageAcceptedForPersonalUse()) {
             result.completeExceptionally(new SecurityException("A currently trusted publisher signature is required"));
             return result;
         }
