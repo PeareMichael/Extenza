@@ -20,6 +20,23 @@ public final class PluginPackageStoreSelfTest {
             File archive = new File(temp, "sample.extenza");
             writePackage(archive);
             File root = new File(temp, "private-plugins");
+            PluginPublisherTrustStore noPublisherKeys = new PluginPublisherTrustStore() {
+                @Override public TrustedPublisherKey find(String publisherId, String fingerprint) {
+                    return null;
+                }
+                @Override public void enroll(String publisherId, byte[] key, String fingerprint,
+                        long enrolledAt) { throw new UnsupportedOperationException(); }
+                @Override public void rotate(String publisherId, String oldFingerprint, byte[] newKey,
+                        String newFingerprint, byte[] authorization, long rotatedAt) {
+                    throw new UnsupportedOperationException();
+                }
+                @Override public void revoke(String publisherId, String fingerprint, long revokedAt) {
+                    throw new UnsupportedOperationException();
+                }
+            };
+            PluginPackageValidator sharedValidator = new PluginPackageValidator();
+            PluginPackageSignatureVerifier noTrustedPublishers =
+                    new PluginPackageSignatureVerifier(noPublisherKeys);
             PluginPackageStore store = new PluginPackageStore(root, new PluginPackageValidator());
 
             PluginPackageStore.InstalledPlugin installed = store.install(archive);
@@ -32,9 +49,14 @@ public final class PluginPackageStoreSelfTest {
             equal(true, new File(installed.getDirectory(), ".extenza-install-record").isFile(),
                     "host record written");
 
-            PluginPackageRegistry registry = new PluginPackageRegistry(root);
+            PluginPackageRegistry registry = new PluginPackageRegistry(root,
+                    sharedValidator, noTrustedPublishers);
             equal(1, registry.scan().getInstalled().size(), "registry recovers installed package");
             equal(0, registry.scan().getIssues().size(), "registry reports no recovery issues");
+            PluginPackageRegistry.InstalledPackage recovered = registry.scan().getInstalled().get(0);
+            equal(true, recovered.isUnsigned(), "registry identifies unsigned package");
+            equal("com.example.reading-tools", recovered.getValidatedPackage().getPluginId(),
+                    "registry restores validated unsigned manifest");
             registry.uninstall(installed.getId());
             equal(0, registry.scan().getInstalled().size(), "verified package uninstalls");
             installed = store.install(archive);
@@ -54,20 +76,6 @@ public final class PluginPackageStoreSelfTest {
                 if (!expected.getMessage().contains("already installed")) throw expected;
             }
 
-            PluginPublisherTrustStore noPublisherKeys = new PluginPublisherTrustStore() {
-                @Override public TrustedPublisherKey find(String publisherId, String fingerprint) {
-                    return null;
-                }
-                @Override public void enroll(String publisherId, byte[] key, String fingerprint,
-                        long enrolledAt) { throw new UnsupportedOperationException(); }
-                @Override public void rotate(String publisherId, String oldFingerprint, byte[] newKey,
-                        String newFingerprint, byte[] authorization, long rotatedAt) {
-                    throw new UnsupportedOperationException();
-                }
-                @Override public void revoke(String publisherId, String fingerprint, long revokedAt) {
-                    throw new UnsupportedOperationException();
-                }
-            };
             PluginPackageValidator coordinatorValidator = new PluginPackageValidator();
             PluginPackageStore coordinatorStore = new PluginPackageStore(
                     new File(temp, "coordinator-plugins"), coordinatorValidator);
