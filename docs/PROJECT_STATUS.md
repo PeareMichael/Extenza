@@ -1,3 +1,33 @@
+# CURRENT EXECUTION BASELINE — 2026-12-24
+
+**Authoritative execution roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
+**Current priority:** Phase 1 / Milestone M1 — working personal-use APK with a usable Admin Diagnostics plugin.  
+**Roadmap branch:** `roadmap/five-phase-first-apk`  
+**Baseline main commit audited:** `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
+
+## Current verified position
+
+- [x] Five-phase completion roadmap drafted from the repository and project-record audit.
+- [x] Master plan phase gates aligned with the five-phase roadmap.
+- [x] Existing approved product decisions and signing/security boundaries retained.
+- [x] Admin Diagnostics v0.1.0 release ZIP asset existence verified.
+- [x] Main-branch CI run 51447946369 verified as passing dependency-free tests, Android debug assembly, lint and artifact upload on commit 1f7ca34ab9e5dac792d3babe07663da890231d52.
+- [ ] Review/reconcile the two open draft installer pull requests and select the smallest safe install path.
+- [ ] Correct CI so it does not publish debug APK artifacts, in accordance with approved product decision 23.
+- [ ] Make the diagnostics interface accessible from the browser experience; current handler uses an Android AlertDialog and current browser launches Plugin Manager as a separate Activity.
+- [ ] Complete target-device browser and plugin end-to-end acceptance.
+- [ ] Complete personal APK signing/handoff using the retained user-controlled signing identity, only after explicit approval.
+
+## Status interpretation
+
+Source code and CI passing are not device acceptance. Browser, sandbox, Android Keystore and plugin installation/runtime behaviour remain device-unverified until the documented tests are run on the target handset. The full task list, dependencies and acceptance criteria are in the authoritative roadmap linked above.
+
+## Immediate next action
+
+Inspect the exact diffs and validation of draft PRs #1 and #2, reconcile signed third-party versus explicitly accepted unsigned personal-use plugin admission, then implement the minimal safe installer/UI integration on a development branch. Do not merge, sign or publish as part of this roadmap update.
+
+---
+
 # EXTENZA — Project Status
 
 **Last updated:** 2026-12-23
