@@ -65,6 +65,19 @@ public final class PluginV2ValidationTest {
     }
 
     @Test
+    public void testDuplicateManifestKeysRejected() throws Exception {
+        String json = validManifest().toString();
+        String duplicate = json.replaceFirst("\\\"formatVersion\\\":1",
+                "\\\"formatVersion\\\":1,\\\"formatVersion\\\":1");
+        try {
+            new PluginManifestValidator().validate(duplicate, 1, 35);
+            fail("Duplicate JSON keys must be rejected.");
+        } catch (PluginManifestValidator.IOExceptionLike expected) {
+            assertTrue(expected.getMessage().contains("ambiguous"));
+        }
+    }
+
+    @Test
     public void testUnknownCapabilityRejected() throws Exception {
         JSONObject manifest = validManifest();
         JSONArray capabilities = new JSONArray();
