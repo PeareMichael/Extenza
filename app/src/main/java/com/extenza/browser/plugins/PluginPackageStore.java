@@ -20,8 +20,9 @@ import java.util.zip.ZipInputStream;
 
 /**
  * Immutable app-private package store. Installation is atomic and never
- * enables or executes a plugin. Replacement/updates are intentionally disabled
- * until publisher signatures, rollback and update-consent policy are complete.
+ * enables or executes a plugin. Signed installs require trusted signatures;
+ * unsigned installs use the separate personal-use admission method. Replacement
+ * and updates remain disabled until rollback/update-consent policy is complete.
  */
 public final class PluginPackageStore {
     private static final Object LOCK = new Object();
