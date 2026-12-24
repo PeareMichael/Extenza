@@ -520,7 +520,7 @@ public final class PluginManagerActivity extends Activity {
                 "https://github.com/owner/repository/releases/latest", false);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Install plugin from GitHub")
-                .setMessage("1. Paste a public GitHub repository or release link.\n"
+                .setMessage("1. Paste a public GitHub repository, branch, or release link.\n"
                         + "2. Tap Go to fetch and validate the repository source or release ZIP.\n"
                         + "3. Tap Install to complete installation.\n\n"
                         + "Unsigned personal-use packages are accepted only after you confirm installation. Requested permissions remain under your control.")
