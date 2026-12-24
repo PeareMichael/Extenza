@@ -116,7 +116,7 @@ public final class PluginDownloadService {
             }
         } finally {
             if (!complete && output.exists() && !output.delete()) {
-                output.deleteOnExit();
+    
             }
         }
     }
