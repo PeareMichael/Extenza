@@ -71,6 +71,17 @@ public final class PluginV2PackageStore {
      * established by a separate explicit fingerprint-confirmation UI.
      */
     public InstalledPackage installVerified(File archive) throws IOException {
+        return installVerified(archive, null);
+    }
+
+    /** Installs a verified package while retaining a validated GitHub source for update discovery. */
+    public InstalledPackage installVerified(File archive, String sourceUrl) throws IOException {
+        final String safeSource;
+        if (sourceUrl == null || sourceUrl.trim().isEmpty()) safeSource = "";
+        else {
+            try { safeSource = PluginSourceLink.parse(sourceUrl.trim()).getUri().toString(); }
+            catch (IllegalArgumentException exception) { throw new IOException("Plugin update source is not a supported GitHub URL.", exception); }
+        }
         synchronized (LOCK) {
             PluginArchiveValidator.ValidatedArchive validated =
                     archiveValidator.validateAndExtract(archive, validationRoot, 1, Build.VERSION.SDK_INT);
@@ -116,6 +127,7 @@ public final class PluginV2PackageStore {
                 record.put("archiveSha256", archiveHash);
                 record.put("archiveBytes", storedArchive.length());
                 record.put("installedAtEpochMillis", System.currentTimeMillis());
+                record.put("sourceUrl", safeSource);
                 writeSynced(new File(incoming, RECORD_NAME),
                         record.toString().getBytes(StandardCharsets.UTF_8));
                 try {
@@ -193,8 +205,9 @@ public final class PluginV2PackageStore {
         final String recordPublisher;
         final String recordFingerprint;
         final String recordArchiveHash;
+        final String recordSourceUrl;
         try {
-            if (record.length() != 8 || record.getInt("formatVersion") != 1
+            if (record.length() != 9 || record.getInt("formatVersion") != 1
                     || !id.equals(record.getString("pluginId"))
                     || !versionDirectory.getName().equals(record.getString("version"))
                     || archive.length() != record.getLong("archiveBytes")) {
@@ -203,6 +216,8 @@ public final class PluginV2PackageStore {
             recordPublisher = record.getString("publisherId");
             recordFingerprint = record.getString("publisherFingerprint");
             recordArchiveHash = record.getString("archiveSha256");
+            recordSourceUrl = record.getString("sourceUrl");
+            if (!recordSourceUrl.isEmpty()) PluginSourceLink.parse(recordSourceUrl);
         } catch (JSONException exception) {
             throw new IOException("Install record fields are invalid.", exception);
         }
@@ -444,7 +459,9 @@ public final class PluginV2PackageStore {
             this.publisherVerified = publisherVerified;
             this.selectedForRollback = selectedForRollback;
             this.status = status;
+            this.sourceUrl = sourceUrl == null ? "" : sourceUrl;
         }
+        public String getSourceUrl() { return sourceUrl; }
         public PluginManifestValidator.Manifest getManifest() { return manifest; }
         public String getPublisherFingerprint() { return publisherFingerprint; }
         public String getArchiveSha256() { return archiveSha256; }
