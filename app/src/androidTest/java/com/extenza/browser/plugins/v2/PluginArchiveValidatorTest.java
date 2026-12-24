@@ -18,8 +18,8 @@ import java.util.zip.ZipOutputStream;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginArchiveValidatorTest {
-    private static android.content.Context tartargetContext() {
-        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    private static android.content.Context targetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
     @Test
     public void testValidArchiveIsValidatedButNotTrustedOrInstallable() throws Exception {
