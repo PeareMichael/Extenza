@@ -75,19 +75,14 @@ export EXTENZA_RELEASE_KEY_PASSWORD="$STORE_PASS"
 
 ./gradlew --no-daemon :app:verifyReleaseSigningConfiguration :app:assembleRelease
 
-UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-if [[ ! -f "$UNSIGNED_APK" ]]; then
-  echo "Expected release APK not found: $UNSIGNED_APK" >&2
+BUILT_APK="app/build/outputs/apk/release/app-release.apk"
+if [[ ! -f "$BUILT_APK" ]]; then
+  echo "Expected signed release APK not found: $BUILT_APK" >&2
   exit 1
 fi
 
 SIGNED_APK="$OUTPUT_DIR/EXTENZA-0.1.0-release.apk"
-printf '%s\n%s\n' "$STORE_PASS" "$STORE_PASS" | apksigner sign \
-  --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
-  --ks-pass stdin --key-pass stdin \
-  --out "$SIGNED_APK" "$UNSIGNED_APK"
-chmod 600 "$SIGNED_APK"
-
+install -m 600 "$BUILT_APK" "$SIGNED_APK"
 apksigner verify --verbose --print-certs "$SIGNED_APK"
 echo "SHA-256:"
 sha256sum "$SIGNED_APK"
