@@ -279,3 +279,24 @@ Routine technical decisions are delegated within the approved scope. Stop for ex
 3. Fix the Admin Diagnostics UI access path so it can be opened from the browser experience, not only from the Plugin Manager Activity.
 4. Complete the first end-to-end host/plugin validation on the target Android device.
 5. Resolve only defects exposed by those tests, then prepare the personal APK handoff subject to explicit signing approval.
+
+
+## Phase 1 implementation log — 2026-12-24
+
+### Installer branch review
+- PR #1 `feature/github-link-plugin-install` adds the GitHub release ZIP downloader, bounded trusted redirects, source-independent installation coordinator, lifecycle contract, and CI that runs tests/release compilation/lint without APK packaging.
+- PR #2 `feature/personal-unsigned-plugin-install` is stacked on PR #1. It adds direct repository/branch source packaging with manifest inventory and per-file SHA-256 checks, explicit unsigned personal-use acceptance, and removes EXTENZA's local plugin-publisher signing implementation. Signed third-party package verification and publisher fingerprint trust remain supported.
+- PR #2 CI run `51482698545` passed its tests, release compilation and lint. Both PRs remain draft and unmerged. Phase 1 work is isolated on `phase1/m1-plugin-integration-ui`, based on PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`.
+
+### Browser plugin report integration
+- Replaced the transient manager-only AlertDialog presentation with a host-owned report state. The validated plain-text panel is rendered natively in MainActivity when the user returns from Plugins.
+- Plugin Manager displays a clear "report ready" status; the browser panel can be dismissed. Removing the plugin clears its report.
+- No plugin HTML, script, or custom view is injected into web content.
+- Added `PluginUiPanelStateSelfTest` and added explicit package-recovery assertions that unsigned personal-use packages remain accepted but are not reported as publisher-verified.
+
+### CI and verification
+- The Phase 1 branch CI workflow runs dependency-free security/contract tests, `:app:compileReleaseJavaWithJavac` and `:app:lintRelease`. It asserts that no APK output directory was produced.
+- CI run `51507167379` passed the initial UI integration at commit `0753f2b73f4bff95d564acb6bd8eef88c791fcd5`.
+- CI run `51507408493` was started for commit `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`; final result must be read back before acceptance.
+- No APK was packaged or signed, no release was published, no draft PR merged, and `main` remains unchanged.
+- Physical-device acceptance on the Samsung Galaxy A14 / Android 15 remains outstanding. Milestone M1 is not complete until that test and the separately approved personal-use APK handoff succeed.
