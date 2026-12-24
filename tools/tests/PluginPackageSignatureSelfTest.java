@@ -74,7 +74,7 @@ public final class PluginPackageSignatureSelfTest {
             File unsignedRoot = new File(temp, "unsigned-personal-use");
             PluginPackageStore unsignedStore = new PluginPackageStore(unsignedRoot, validator);
             PluginPackageStore.InstalledPlugin unsignedInstalled =
-                    unsignedStore.installTrusted(unsignedArchive, verifier);
+                    unsignedStore.installPersonalUse(unsignedArchive, verifier);
             equal(true, unsignedInstalled.isPublisherVerified(),
                     "unsigned package accepted under explicit personal-use mode");
             PluginPackageRegistry unsignedRegistry =
