@@ -146,7 +146,7 @@ public final class PluginArchiveValidator {
     private static void validateEntryName(String name) throws IOException {
         if (name == null || name.isEmpty() || name.length() > 240
                 || name.startsWith("/") || name.startsWith("\\")
-                || name.indexOf('\\\\') >= 0 || name.indexOf(':') >= 0
+                || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
                 || name.indexOf(0) >= 0 || !name.matches("[A-Za-z0-9._/-]+")) {
             throw new IOException("Plugin archive contains an unsafe path.");
         }
