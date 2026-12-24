@@ -1,0 +1,369 @@
+package com.extenza.browser.plugins.v2;
+
+import android.content.Context;
+import android.os.Build;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * Disabled-only V2 package store. Every install is revalidated and checked
+ * against an already trusted publisher key. It never starts plugin code.
+ */
+public final class PluginV2PackageStore {
+    private static final Pattern ID = Pattern.compile(
+            "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+$");
+    private static final Pattern VERSION = Pattern.compile(
+            "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$");
+    private static final String ARCHIVE_NAME = "package.extplugin";
+    private static final String RECORD_NAME = "install-record.json";
+    private static final Object LOCK = new Object();
+
+    private final Context appContext;
+    private final File root;
+    private final File validationRoot;
+    private final PluginArchiveValidator archiveValidator;
+    private final PluginSignatureVerifier signatureVerifier;
+
+    public PluginV2PackageStore(Context context, File privateRoot) throws IOException {
+        if (context == null || privateRoot == null) {
+            throw new IllegalArgumentException("Application context and private root are required.");
+        }
+        appContext = context.getApplicationContext() == null
+                ? context : context.getApplicationContext();
+        if (Files.isSymbolicLink(privateRoot.toPath())) throw new IOException("Unsafe V2 package root.");
+        if (!privateRoot.exists() && !privateRoot.mkdirs()) {
+            throw new IOException("Could not create V2 package root.");
+        }
+        root = privateRoot.getCanonicalFile();
+        if (!root.isDirectory() || !root.canWrite()) throw new IOException("V2 package root is not writable.");
+        validationRoot = new File(root, ".validation");
+        if (!validationRoot.exists() && !validationRoot.mkdirs()) {
+            throw new IOException("Could not create V2 validation directory.");
+        }
+        archiveValidator = new PluginArchiveValidator();
+        signatureVerifier = new PluginSignatureVerifier();
+    }
+
+    /**
+     * Installs a package disabled. Publisher trust must already have been
+     * established by a separate explicit fingerprint-confirmation UI.
+     */
+    public InstalledPackage installVerified(File archive) throws IOException {
+        synchronized (LOCK) {
+            PluginArchiveValidator.ValidatedArchive validated =
+                    archiveValidator.validateAndExtract(archive, validationRoot, 1, Build.VERSION.SDK_INT);
+            File incoming = null;
+            try {
+                PluginManifestValidator.Manifest manifest = validated.getManifest();
+                TrustedPublisherKey trusted = PluginPublisherTrustStore.findTrustedPublisher(
+                        appContext, manifest.getPublisherId());
+                if (trusted == null) throw new IOException("Publisher key is not trusted on this device.");
+                PluginSignatureVerifier.VerificationResult verification =
+                        signatureVerifier.verify(validated, trusted);
+                if (!verification.isVerified()) {
+                    throw new IOException("Publisher signature rejected: " + verification.getMessage());
+                }
+                if (!ID.matcher(manifest.getId()).matches()
+                        || !VERSION.matcher(manifest.getVersion()).matches()) {
+                    throw new IOException("Validated package identity is not safe for storage.");
+                }
+
+                File pluginDirectory = new File(root, manifest.getId());
+                if (Files.isSymbolicLink(pluginDirectory.toPath())) {
+                    throw new IOException("Plugin directory is unsafe.");
+                }
+                if (!pluginDirectory.exists() && !pluginDirectory.mkdir()) {
+                    throw new IOException("Could not create plugin identity directory.");
+                }
+                File destination = new File(pluginDirectory, manifest.getVersion());
+                if (destination.exists()) {
+                    throw new IOException("This plugin version is already installed; updates never overwrite in place.");
+                }
+
+                incoming = new File(pluginDirectory, ".incoming-" + UUID.randomUUID());
+                if (!incoming.mkdir()) throw new IOException("Could not create atomic install staging directory.");
+                File storedArchive = new File(incoming, ARCHIVE_NAME);
+                copyBounded(archive, storedArchive, PluginDownloadService.MAX_PACKAGE_BYTES);
+                String archiveHash = sha256(storedArchive);
+                JSONObject record = new JSONObject();
+                record.put("formatVersion", 1);
+                record.put("pluginId", manifest.getId());
+                record.put("version", manifest.getVersion());
+                record.put("publisherId", manifest.getPublisherId());
+                record.put("publisherFingerprint", trusted.getFingerprint());
+                record.put("archiveSha256", archiveHash);
+                record.put("archiveBytes", storedArchive.length());
+                record.put("installedAtEpochMillis", System.currentTimeMillis());
+                writeSynced(new File(incoming, RECORD_NAME),
+                        record.toString().getBytes(StandardCharsets.UTF_8));
+                try {
+                    Files.move(incoming.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    throw new IOException("Atomic plugin installation is unavailable on this filesystem.", exception);
+                }
+                incoming = null;
+                return new InstalledPackage(manifest, trusted.getFingerprint(), archiveHash,
+                        destination, true, "Publisher signature verified; installed disabled.");
+            } catch (JSONException exception) {
+                throw new IOException("Could not write V2 install record.", exception);
+            } finally {
+                validated.discard();
+                if (incoming != null && incoming.exists()) deleteTree(incoming.toPath());
+            }
+        }
+    }
+
+    /** Revalidates every stored archive and current publisher trust on every scan. */
+    public ScanResult scan() throws IOException {
+        synchronized (LOCK) {
+            List<InstalledPackage> installed = new ArrayList<>();
+            List<String> issues = new ArrayList<>();
+            File[] pluginDirectories = root.listFiles();
+            if (pluginDirectories == null) throw new IOException("Cannot enumerate V2 package root.");
+            for (File pluginDirectory : pluginDirectories) {
+                if (pluginDirectory.getName().startsWith(".") || !pluginDirectory.isDirectory()) continue;
+                String id = pluginDirectory.getName();
+                if (!ID.matcher(id).matches() || Files.isSymbolicLink(pluginDirectory.toPath())) {
+                    issues.add("Unsafe V2 plugin directory: " + id);
+                    continue;
+                }
+                File[] versions = pluginDirectory.listFiles();
+                if (versions == null) {
+                    issues.add(id + ": cannot enumerate versions");
+                    continue;
+                }
+                for (File versionDirectory : versions) {
+                    if (versionDirectory.getName().startsWith(".") || !versionDirectory.isDirectory()) continue;
+                    try {
+                        installed.add(readInstalled(id, versionDirectory));
+                    } catch (Exception exception) {
+                        issues.add(id + "/" + versionDirectory.getName() + ": "
+                                + safeMessage(exception));
+                    }
+                }
+            }
+            return new ScanResult(installed, issues);
+        }
+    }
+
+    private InstalledPackage readInstalled(String id, File versionDirectory) throws IOException {
+        if (Files.isSymbolicLink(versionDirectory.toPath())
+                || !VERSION.matcher(versionDirectory.getName()).matches()) {
+            throw new IOException("Unsafe or invalid version directory.");
+        }
+        File recordFile = new File(versionDirectory, RECORD_NAME);
+        File archive = new File(versionDirectory, ARCHIVE_NAME);
+        if (Files.isSymbolicLink(recordFile.toPath()) || !recordFile.isFile()
+                || recordFile.length() < 1 || recordFile.length() > 8192
+                || Files.isSymbolicLink(archive.toPath()) || !archive.isFile()
+                || archive.length() < 1 || archive.length() > PluginDownloadService.MAX_PACKAGE_BYTES) {
+            throw new IOException("Install record or package archive is missing or unsafe.");
+        }
+        JSONObject record;
+        try (InputStream input = new FileInputStream(recordFile)) {
+            byte[] bytes = readBounded(input, 8192);
+            record = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+        } catch (JSONException exception) {
+            throw new IOException("Install record is malformed.", exception);
+        }
+        if (record.getInt("formatVersion") != 1
+                || !id.equals(record.getString("pluginId"))
+                || !versionDirectory.getName().equals(record.getString("version"))
+                || !sha256(archive).equals(record.getString("archiveSha256"))
+                || archive.length() != record.getLong("archiveBytes")) {
+            throw new IOException("Install record identity or archive digest mismatch.");
+        }
+        PluginArchiveValidator.ValidatedArchive validated =
+                archiveValidator.validateAndExtract(archive, validationRoot, 1, Build.VERSION.SDK_INT);
+        try {
+            PluginManifestValidator.Manifest manifest = validated.getManifest();
+            String publisherId = record.getString("publisherId");
+            String fingerprint = record.getString("publisherFingerprint");
+            if (!id.equals(manifest.getId()) || !versionDirectory.getName().equals(manifest.getVersion())
+                    || !publisherId.equals(manifest.getPublisherId())) {
+                throw new IOException("Stored package identity does not match its manifest.");
+            }
+            TrustedPublisherKey trusted = PluginPublisherTrustStore.findTrustedPublisher(appContext, publisherId);
+            boolean verified = trusted != null && trusted.getFingerprint().equals(fingerprint)
+                    && signatureVerifier.verify(validated, trusted).isVerified();
+            String status = verified ? "Publisher signature verified; installed disabled."
+                    : "Publisher trust is missing, changed or revoked; package quarantined.";
+            return new InstalledPackage(manifest, fingerprint, record.getString("archiveSha256"),
+                    versionDirectory, verified, status);
+        } finally {
+            validated.discard();
+        }
+    }
+
+    /** Removes one exact version directory; callers must obtain user confirmation first. */
+    public void uninstall(String pluginId, String version) throws IOException {
+        if (pluginId == null || version == null || !ID.matcher(pluginId).matches()
+                || !VERSION.matcher(version).matches()) {
+            throw new IOException("Invalid plugin identity.");
+        }
+        synchronized (LOCK) {
+            File pluginDirectory = new File(root, pluginId);
+            File versionDirectory = new File(pluginDirectory, version);
+            if (Files.isSymbolicLink(pluginDirectory.toPath())
+                    || Files.isSymbolicLink(versionDirectory.toPath())
+                    || !versionDirectory.isDirectory()) {
+                throw new IOException("Installed package directory is missing or unsafe.");
+            }
+            File tombstone = new File(pluginDirectory, ".removing-" + UUID.randomUUID());
+            try {
+                Files.move(versionDirectory.toPath(), tombstone.toPath(),
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException exception) {
+                throw new IOException("Atomic package removal is unavailable.", exception);
+            }
+            deleteTree(tombstone.toPath());
+            File[] remaining = pluginDirectory.listFiles();
+            if (remaining != null && remaining.length == 0) pluginDirectory.delete();
+        }
+    }
+
+    private static void copyBounded(File source, File destination, long maxBytes) throws IOException {
+        if (source == null || !source.isFile() || source.length() < 1 || source.length() > maxBytes) {
+            throw new IOException("Source package is missing or exceeds the size limit.");
+        }
+        try (InputStream input = new FileInputStream(source);
+             FileOutputStream output = new FileOutputStream(destination, false)) {
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > maxBytes) throw new IOException("Package exceeds the size limit.");
+                output.write(buffer, 0, read);
+            }
+            output.flush();
+            output.getFD().sync();
+        }
+    }
+
+    private static void writeSynced(File target, byte[] bytes) throws IOException {
+        try (FileOutputStream output = new FileOutputStream(target, false)) {
+            output.write(bytes);
+            output.flush();
+            output.getFD().sync();
+        }
+    }
+
+    private static byte[] readBounded(InputStream input, int max) throws IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            if (output.size() + read > max) throw new IOException("Install record exceeds its size limit.");
+            output.write(buffer, 0, read);
+        }
+        return output.toByteArray();
+    }
+
+    private static String sha256(File file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream input = new FileInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            StringBuilder result = new StringBuilder(64);
+            for (byte value : digest.digest()) result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+            return result.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IOException("SHA-256 is unavailable.", exception);
+        }
+    }
+
+    private static void deleteTree(Path path) throws IOException {
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return;
+        Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
+            @Override public FileVisitResult preVisitDirectory(Path directory,
+                    BasicFileAttributes attributes) throws IOException {
+                if (attributes.isSymbolicLink()) throw new IOException("Symlink in package cleanup tree.");
+                return FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult visitFile(Path file,
+                    BasicFileAttributes attributes) throws IOException {
+                if (attributes.isSymbolicLink() || !attributes.isRegularFile()) {
+                    throw new IOException("Unsafe entry in package cleanup tree.");
+                }
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult postVisitDirectory(Path directory,
+                    IOException exception) throws IOException {
+                if (exception != null) throw exception;
+                Files.delete(directory);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private static String safeMessage(Exception exception) {
+        String message = exception.getMessage();
+        if (message == null || message.trim().isEmpty()) return exception.getClass().getSimpleName();
+        return message.length() > 160 ? message.substring(0, 160) : message;
+    }
+
+    public static final class InstalledPackage {
+        private final PluginManifestValidator.Manifest manifest;
+        private final String publisherFingerprint;
+        private final String archiveSha256;
+        private final File directory;
+        private final boolean publisherVerified;
+        private final String status;
+
+        InstalledPackage(PluginManifestValidator.Manifest manifest, String publisherFingerprint,
+                String archiveSha256, File directory, boolean publisherVerified, String status) {
+            this.manifest = manifest;
+            this.publisherFingerprint = publisherFingerprint;
+            this.archiveSha256 = archiveSha256;
+            this.directory = directory;
+            this.publisherVerified = publisherVerified;
+            this.status = status;
+        }
+        public PluginManifestValidator.Manifest getManifest() { return manifest; }
+        public String getPublisherFingerprint() { return publisherFingerprint; }
+        public String getArchiveSha256() { return archiveSha256; }
+        public File getDirectory() { return directory; }
+        public boolean isPublisherVerified() { return publisherVerified; }
+        public boolean isEnabled() { return false; }
+        public String getStatus() { return status; }
+    }
+
+    public static final class ScanResult {
+        private final List<InstalledPackage> installed;
+        private final List<String> issues;
+        ScanResult(List<InstalledPackage> installed, List<String> issues) {
+            this.installed = Collections.unmodifiableList(new ArrayList<>(installed));
+            this.issues = Collections.unmodifiableList(new ArrayList<>(issues));
+        }
+        public List<InstalledPackage> getInstalled() { return installed; }
+        public List<String> getIssues() { return issues; }
+    }
+}
