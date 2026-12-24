@@ -19,7 +19,7 @@
 
 ## Next exact work
 
-1. Confirm CI run `51660433614` validates the new SemVer parser and manifest tests; fix any failure before proceeding.
+1. Confirm CI run `51660582652` validates SemVer integration across manifest and package-store validation; fix any failure before proceeding.
 2. Add plugin update discovery and update/update-all using stored source provenance, semantic version comparisons, signature revalidation, capability-change consent, atomic replacement and rollback.
 3. Add persistent permission decisions and settings/data namespaces with backup/restore and migration; keep all packages disabled until those controls are validated.
 4. Implement and adversarially test the V2 isolated runtime and capability bridge. Keep the hard execution gate closed until acceptance evidence exists.
