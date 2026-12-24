@@ -73,7 +73,7 @@ public final class PluginPublisherTrustStore {
         String active = preferences.getString(storageKey, null);
         if (active == null) return false;
         TrustedPublisherKey trusted = decode(publisherId, active);
-        String tombstone = publisherId + "\\n" + trusted.getFingerprint() + "\\n"
+        String tombstone = publisherId + "\n" + trusted.getFingerprint() + "\n"
                 + System.currentTimeMillis();
         return preferences.edit().remove(storageKey)
                 .putString(revokedStorageKey(publisherId), tombstone).commit();
@@ -85,7 +85,7 @@ public final class PluginPublisherTrustStore {
         if (context == null || publisherId == null || fingerprint == null) return false;
         String tombstone = preferences(context).getString(revokedStorageKey(publisherId), null);
         if (tombstone == null) return false;
-        String[] fields = tombstone.split("\\n", -1);
+        String[] fields = tombstone.split("\n", -1);
         return fields.length == 3 && publisherId.equals(fields[0])
                 && fingerprint.equals(fields[1]);
     }
