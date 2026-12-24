@@ -4,6 +4,7 @@ import java.io.FileInputStream;
 import java.security.MessageDigest;
 import java.util.Locale;
 
+/** Executes the host structural validator against a byte-identical personal archive. */
 public final class ValidateExternalPluginArchive {
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("Usage: archive expected-sha256");
