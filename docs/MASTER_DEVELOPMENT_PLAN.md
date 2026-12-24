@@ -1,9 +1,9 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.3  
+**Version:** 2.4  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **Approved product decisions:** [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md)
 
 > This document is the authoritative technical development baseline for EXTENZA and must be read together with [APPROVED_PRODUCT_DECISIONS.md](APPROVED_PRODUCT_DECISIONS.md), which records the product owner's approved decisions. The approved decisions supplement and take precedence over any conflicting draft assumptions in this plan. Any future change to scope, architecture, security posture, or release criteria must be recorded as an explicit project decision rather than silently changing this plan.
@@ -71,7 +71,7 @@ A minimal native interface required to operate the browser, manage plugins, and 
 Keep the system separated into independently testable layers:
 
 1. **Browser Core:** Android application shell, address/search handling, rendering engine adapter, navigation, lifecycle, and essential browser security.
-2. **Plugin Engine:** Discovery, installation, validation, activation, lifecycle, dependency resolution, execution coordination, updates, rollback, and removal.
+2. **Plugin Framework / Engine:** Provider-agnostic package admission and validation, activation, lifecycle, dependency resolution, execution coordination, updates, rollback, and removal.
 3. **Plugin API / Capability Registry:** Versioned contracts through which plugins request and expose capabilities.
 4. **Permission Broker:** Central authority for permission requests, user consent, enforcement, revocation, and audit records.
 5. **Runtime Adapters:** Controlled execution environments for supported plugin technologies.
@@ -79,6 +79,7 @@ Keep the system separated into independently testable layers:
 7. **Messaging and Workflow Services:** Permission-checked plugin-to-plugin communication, events, queues, and workflow orchestration.
 8. **Management UI:** Plugin installation and status, permission review, enable/disable, update, diagnostics, and removal.
 9. **Optional Cloud Services:** Remote execution, synchronisation, distribution, or other cloud capabilities; never a dependency for basic browsing.
+10. **Plugin Installation System:** Replaceable source adapters (local ZIP, GitHub releases, and future catalogue/marketplace or other providers) that obtain candidate packages and hand them to the Plugin Framework through a stable contract. This layer does not own trust, permissions, or package admission.
 
 Define interfaces between these layers before allowing implementation details to become tightly coupled. The browser and plugin engine must be independently testable and have clear failure boundaries.
 
