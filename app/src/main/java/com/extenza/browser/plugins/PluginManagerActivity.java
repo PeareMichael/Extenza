@@ -263,7 +263,8 @@ public final class PluginManagerActivity extends Activity {
             Button remove = smallButton("Remove");
             remove.setOnClickListener(view -> confirmRemoval(item.getId()));
             management.addView(remove, new LinearLayout.LayoutParams(0, dp(40), 1));
-            if (item.isPublisherVerified()
+            if (item.isPublisherVerified() && item.getValidatedPackage() != null
+                    && item.getValidatedPackage().hasSignature()
                     && !PluginPackageBuilder.LOCAL_PUBLISHER_ID.equals(item.getPublisherId())) {
                 Button revoke = smallButton("Revoke key");
                 revoke.setOnClickListener(view -> confirmPublisherRevocation(item));
