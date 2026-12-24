@@ -11,6 +11,17 @@ import java.security.spec.X509EncodedKeySpec;
  * Trust is supplied separately; a key shipped inside a package is never used.
  */
 public final class PluginSignatureVerifier {
+    /** Returns false on Android providers without Ed25519 support; never downgrades algorithms. */
+    public boolean isEd25519Available() {
+        try {
+            KeyFactory.getInstance("Ed25519");
+            Signature.getInstance("Ed25519");
+            return true;
+        } catch (GeneralSecurityException exception) {
+            return false;
+        }
+    }
+
     // SubjectPublicKeyInfo prefix for an Ed25519 raw 32-byte public key.
     private static final byte[] ED25519_X509_PREFIX = new byte[] {
             0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00
