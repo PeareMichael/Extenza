@@ -77,8 +77,8 @@ public final class PluginPackageStore {
                 }
                 if (requireTrustedSignature) {
                     PluginPackageSignatureVerifier.Result signature = verifier.verify(result);
-                    if (!signature.isVerified()) {
-                        throw new IOException("Trusted publisher signature required: "
+                    if (!signature.isAcceptedForPersonalUse()) {
+                        throw new IOException("Package acceptance failed: "
                                 + signature.getStatus().name());
                     }
                 }
