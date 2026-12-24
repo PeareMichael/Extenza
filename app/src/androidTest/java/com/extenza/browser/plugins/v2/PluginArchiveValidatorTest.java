@@ -67,7 +67,26 @@ public final class PluginArchiveValidatorTest {
         }
     }
 
+    @Test
+    public void testCaseCollidingPathsRejected() throws Exception {
+        File archive = buildArchive(false, false, true);
+        try {
+            new PluginArchiveValidator().validateAndExtract(archive,
+                    new File(targetContext().getCacheDir(), "v2-plugin-stage"), 1, 35);
+            fail("Case-colliding paths must be rejected.");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("duplicate")
+                    || expected.getMessage().contains("case-colliding"));
+        } finally {
+            archive.delete();
+        }
+    }
+
     private File buildArchive(boolean tamper, boolean traversal) throws Exception {
+        return buildArchive(tamper, traversal, false);
+    }
+
+    private File buildArchive(boolean tamper, boolean traversal, boolean caseCollision) throws Exception {
         String manifest = "{"
                 + "\"formatVersion\":1,"
                 + "\"pluginId\":\"com.example.sample\","
@@ -87,6 +106,12 @@ public final class PluginArchiveValidatorTest {
         JSONObject files = new JSONObject();
         files.put("plugin.json", manifestHash);
         files.put("runtime/main.js", runtimeHash);
+        byte[] lowerAsset = "icon-a".getBytes(StandardCharsets.UTF_8);
+        byte[] upperAsset = "icon-b".getBytes(StandardCharsets.UTF_8);
+        if (caseCollision) {
+            files.put("assets/icon.png", sha256(lowerAsset));
+            files.put("assets/Icon.png", sha256(upperAsset));
+        }
         JSONObject integrity = new JSONObject();
         integrity.put("formatVersion", 1);
         integrity.put("files", files);
@@ -97,6 +122,10 @@ public final class PluginArchiveValidatorTest {
             if (traversal) add(zip, "../outside.txt", new byte[] {1});
             add(zip, "plugin.json", manifestBytes);
             add(zip, "runtime/main.js", runtimeBytes);
+            if (caseCollision) {
+                add(zip, "assets/icon.png", lowerAsset);
+                add(zip, "assets/Icon.png", upperAsset);
+            }
             add(zip, "integrity.json", integrity.toString().getBytes(StandardCharsets.UTF_8));
             add(zip, "signature.ed25519", signature);
         }
