@@ -1,5 +1,7 @@
 package com.extenza.browser.plugins;
 
+import com.extenza.browser.plugins.v2.PluginAcquisitionService;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
