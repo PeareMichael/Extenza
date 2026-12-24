@@ -1159,6 +1159,11 @@ public final class PluginManagerActivity extends Activity {
         return view;
     }
 
+    /** Called after the host accepts a bounded plugin panel request. */
+    public void onPluginPanelReady(String pluginId) {
+        showStatus("Report ready for " + pluginId + " · Back to browser to view it", false);
+    }
+
     private void showStatus(String value, boolean error) {
         if (status != null) {
             status.setText(value);
