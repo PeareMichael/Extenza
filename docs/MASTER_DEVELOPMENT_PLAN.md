@@ -1,5 +1,5 @@
 # EXTENZA — Master Development Plan
-**Version:** 2.4  
+**Version:** 2.5  
 **Status:** Authoritative master plan  
 **Repository:** `PeareMichael/Extenza`  
 **Branch:** `main`  
@@ -391,21 +391,32 @@ Plan for these interchangeable sources/adapters:
 
 The list describes planned extensibility, not a requirement to implement every source now. Keep manual installation and explicit user control as the initial operating model. Do not introduce automatic updates or silent installation as part of this decision.
 
-### 17.3 Security ownership and handoff
+### 17.3 Version 1 user workflow
+
+The first user-facing installer is a simple GitHub link flow built into the EXTENZA browser app's Plugin Manager, not bundled inside plugins. The intended interaction is **Paste link → Go → Install**:
+
+1. The user pastes a public GitHub repository or release URL.
+2. **Go** resolves the latest published release (or the explicitly linked tag/direct asset), downloads its ZIP, and checks package structure, compatibility, and signature state. It then presents the package and publisher details before installation.
+3. **Install** submits the staged package to the shared framework admission path. A new publisher key or requested capabilities still require explicit user review; installation never silently trusts a publisher or grants access.
+4. On success, the plugin appears in Plugin Manager and remains disabled until the user enables it.
+
+The first version supports public GitHub releases containing a suitable signed EXTENZA plugin ZIP. Private repositories, arbitrary source-code repositories without a release ZIP, automatic updates, and marketplace browsing are not implied. The GitHub source adapter must remain replaceable and must not own security decisions.
+
+### 17.4 Security ownership and handoff
 
 Installation-source adapters are responsible only for obtaining a candidate package and handing it to the framework through the agreed interface. The framework remains the sole authority for package admission and installation, including archive/path/size checks, manifest and compatibility validation, integrity and signature verification, publisher trust review, permission consent, safe staging/registration, and disabled-by-default installation. No source adapter may grant trust, permissions, or bypass framework checks.
 
-### 17.4 Practical implementation sequence
+### 17.5 Practical implementation sequence
 
 1. Define the minimal package handoff/admission contract before implementation details become coupled.
 2. Implement the framework-owned admission path and core package/security rules.
-3. Adapt and reuse the existing local ZIP and GitHub release flows as thin source adapters; avoid rewriting working functionality unnecessarily.
-4. Verify that packages from both sources reach the same admission path and receive identical security checks.
+3. Deliver the simple GitHub **Paste link → Go → Install** workflow in Plugin Manager, reusing the existing release downloader and common admission gate.
+4. Adapt and verify local ZIP import through the same admission path; avoid rewriting working functionality unnecessarily.
 5. Add a marketplace/catalogue and other providers only when justified, using the same interface.
 
 This sequence is simpler and safer than building a complete standalone installer before the framework admission API exists. The interface can be specified first, but the installer should remain a thin adapter around the framework rather than duplicating framework responsibilities.
 
-### 17.5 Acceptance criteria
+### 17.6 Acceptance criteria
 
 - The framework can admit a package without knowing which source supplied it.
 - Local ZIP and GitHub sources use the same validation, signature, trust, and permission gates.
