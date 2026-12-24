@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Small strict JSON parser for untrusted plugin manifests. */
-final class StrictJsonParser {
+public final class StrictJsonParser {
     private static final int MAX_INPUT_CHARS = 64 * 1024;
     private static final int MAX_DEPTH = 16;
     private static final int MAX_NODES = 8192;
@@ -21,7 +21,7 @@ final class StrictJsonParser {
         this.source = source;
     }
 
-    static Object parse(String source) throws ParseException {
+    public static Object parse(String source) throws ParseException {
         if (source == null || source.length() > MAX_INPUT_CHARS) {
             throw new ParseException("Manifest JSON is missing or too large");
         }
@@ -218,7 +218,7 @@ final class StrictJsonParser {
         throw new ParseException(message + " at offset " + position);
     }
 
-    static final class ParseException extends Exception {
+    public static final class ParseException extends Exception {
         ParseException(String message) {
             super(message);
         }
