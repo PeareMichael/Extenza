@@ -1,0 +1,91 @@
+name: Ephemeral Admin Diagnostics ZIP validation
+
+on:
+  push:
+    branches:
+      - test/admin-diagnostics-exact-zip-validator
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-exact-personal-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out EXTENZA validator source
+        uses: actions/checkout@v4
+      - name: Check out Admin Diagnostics source (source only)
+        uses: actions/checkout@v4
+        with:
+          repository: PeareMichael/-Adim-diagnostics-plugin
+          ref: work/v0.1-diagnostics-starter
+          path: plugin-source
+      - name: Reconstruct the exact personal ZIP in runner temp storage
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, zipfile
+          root = "plugin-source"
+          output = os.path.join(os.environ["RUNNER_TEMP"], "Admin-Diagnostics-0.1.0-unsigned.extenza.zip")
+          entries = {
+              "manifest.json": (2026, 12, 24, 2, 40, 32),
+              "plugin/main.js": (2026, 12, 24, 2, 40, 18),
+              "plugin/ui/README.md": (2026, 12, 24, 2, 40, 32),
+          }
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              for name, timestamp in entries.items():
+                  info = zipfile.ZipInfo(name, timestamp)
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  info.create_system = 3
+                  info.external_attr = 0o100644 << 16
+                  with open(os.path.join(root, name), "rb") as source:
+                      archive.writestr(info, source.read())
+          digest = hashlib.sha256(open(output, "rb").read()).hexdigest()
+          expected = "adab07e10ef7e35b49800c0f32b9988e2757d086cc57b702e14a1ecc203cbbe4"
+          if digest != expected:
+              raise SystemExit("Reconstructed archive is not byte-identical to the personal ZIP")
+          print("Exact archive SHA-256 matched: " + digest)
+          print("Archive retained only in runner temporary storage; no artifact is uploaded.")
+          PY
+      - name: Compile the host validator and exact-archive assertion
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/classes"
+          cat > "$RUNNER_TEMP/PluginPackageSignatureVerifier.java" <<'JAVA'
+          package com.extenza.browser.plugins;
+          import java.io.IOException;
+          import java.security.MessageDigest;
+          public final class PluginPackageSignatureVerifier {
+              public static String fingerprint(byte[] encoded) throws IOException {
+                  if (encoded == null || encoded.length < 1 || encoded.length > 4096) {
+                      throw new IOException("Public key encoding is invalid");
+                  }
+                  try {
+                      byte[] hash = MessageDigest.getInstance("SHA-256").digest(encoded);
+                      StringBuilder out = new StringBuilder(64);
+                      for (byte value : hash) {
+                          out.append(Character.forDigit((value >>> 4) & 15, 16));
+                          out.append(Character.forDigit(value & 15, 16));
+                      }
+                      return out.toString();
+                  } catch (Exception exception) {
+                      throw new IOException("SHA-256 unavailable", exception);
+                  }
+              }
+          }
+          JAVA
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" \
+            app/src/main/java/com/extenza/browser/plugins/StrictJsonParser.java \
+            app/src/main/java/com/extenza/browser/plugins/PluginCapabilityRegistry.java \
+            app/src/main/java/com/extenza/browser/plugins/PluginPackageValidator.java \
+            "$RUNNER_TEMP/PluginPackageSignatureVerifier.java" \
+            tools/tests/ValidateExternalPluginArchive.java
+      - name: Execute the exact archive through PluginPackageValidator
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/classes" com.extenza.browser.plugins.ValidateExternalPluginArchive \
+            "$RUNNER_TEMP/Admin-Diagnostics-0.1.0-unsigned.extenza.zip" \
+            "adab07e10ef7e35b49800c0f32b9988e2757d086cc57b702e14a1ecc203cbbe4"
