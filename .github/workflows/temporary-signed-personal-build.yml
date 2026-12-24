@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           STORE_PASS="$(openssl rand -hex 24)"
-          KEY_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$STORE_PASS"
           KEYSTORE="$RUNNER_TEMP/extenza-temporary-signing.jks"
           keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$STORE_PASS" \
             -keypass "$KEY_PASS" -alias extenza-temporary -dname "CN=EXTENZA Personal Use" \
