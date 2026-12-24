@@ -57,6 +57,15 @@ public final class PluginPackageStoreSelfTest {
             equal(true, recovered.isUnsigned(), "registry identifies unsigned package");
             equal("com.example.reading-tools", recovered.getValidatedPackage().getPluginId(),
                     "registry restores validated unsigned manifest");
+            PluginSession unsignedSession = new PluginSession(
+                    recovered.getValidatedPackage(), true, true);
+            equal(true, unsignedSession.isExecutionAdmissionValid(),
+                    "recovered unsigned session is admitted without publisher trust");
+            equal(true, unsignedSession.isActive(), "unsigned session requires explicit enabled state");
+            equal(true, unsignedSession.matchesSignedEntry(new String(MAIN, StandardCharsets.UTF_8)),
+                    "unsigned runtime entry is bound to validated SHA-256 inventory");
+            equal(false, unsignedSession.isPublisherVerified(),
+                    "unsigned runtime never claims publisher authenticity");
             registry.uninstall(installed.getId());
             equal(0, registry.scan().getInstalled().size(), "verified package uninstalls");
             installed = store.install(archive);
