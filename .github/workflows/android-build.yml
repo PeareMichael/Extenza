@@ -77,12 +77,12 @@ jobs:
           output="$(./gradlew --no-daemon :app:assembleRelease 2>&1)"
           result=$?
           set -e
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           if [ "$result" -eq 0 ]; then
             echo "ERROR: release build unexpectedly succeeded without a signing identity"
             exit 1
           fi
-          if ! printf '%s\\n' "$output" | grep -Fq "Personal-use APK signing is not configured."; then
+          if ! printf '%s\n' "$output" | grep -Fq "Personal-use APK signing is not configured."; then
             echo "ERROR: release build failed for an unexpected reason"
             exit 1
           fi
