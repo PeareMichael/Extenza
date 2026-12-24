@@ -378,7 +378,7 @@ public final class PluginManagerActivity extends Activity {
                     return;
                 }
                 PluginPackageStore.InstalledPlugin installed =
-                        packageStore.installTrusted(archive, signatureVerifier);
+                        packageStore.installPersonalUse(archive, signatureVerifier);
                 archive.delete();
                 runOnUiThread(() -> {
                     dialog.dismiss();
@@ -758,7 +758,7 @@ public final class PluginManagerActivity extends Activity {
     private void installVerified(File archive, PluginPackageValidator.Result validated) {
         try {
             PluginPackageStore.InstalledPlugin installed =
-                    installationCoordinator.installTrusted(archive);
+                    installationCoordinator.installAccepted(archive);
             archive.delete();
             runOnUiThread(() -> {
                 showStatus("Installed " + installed.getName() + " · still disabled", false);
