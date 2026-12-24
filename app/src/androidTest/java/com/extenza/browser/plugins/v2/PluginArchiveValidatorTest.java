@@ -1,6 +1,10 @@
 package com.extenza.browser.plugins.v2;
 
-import android.test.AndroidTestCase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -12,11 +16,16 @@ import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-public final class PluginArchiveValidatorTest extends AndroidTestCase {
+@RunWith(AndroidJUnit4.class)
+public final class PluginArchiveValidatorTest {
+    private static android.content.Context tartargetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    }
+    @Test
     public void testValidArchiveIsValidatedButNotTrustedOrInstallable() throws Exception {
         File archive = buildArchive(false, false);
         PluginArchiveValidator.ValidatedArchive result = new PluginArchiveValidator()
-                .validateAndExtract(archive, new File(getContext().getCacheDir(), "v2-plugin-stage"),
+                .validateAndExtract(archive, new File(targetContext().getCacheDir(), "v2-plugin-stage"),
                         1, 35);
         try {
             assertEquals("com.example.sample", result.getManifest().getId());
@@ -29,11 +38,12 @@ public final class PluginArchiveValidatorTest extends AndroidTestCase {
         }
     }
 
+    @Test
     public void testTamperedFileRejected() throws Exception {
         File archive = buildArchive(true, false);
         try {
             new PluginArchiveValidator().validateAndExtract(archive,
-                    new File(getContext().getCacheDir(), "v2-plugin-stage"), 1, 35);
+                    new File(targetContext().getCacheDir(), "v2-plugin-stage"), 1, 35);
             fail("Tampered package content must be rejected.");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("integrity"));
@@ -42,11 +52,12 @@ public final class PluginArchiveValidatorTest extends AndroidTestCase {
         }
     }
 
+    @Test
     public void testTraversalPathRejected() throws Exception {
         File archive = buildArchive(false, true);
         try {
             new PluginArchiveValidator().validateAndExtract(archive,
-                    new File(getContext().getCacheDir(), "v2-plugin-stage"), 1, 35);
+                    new File(targetContext().getCacheDir(), "v2-plugin-stage"), 1, 35);
             fail("Path traversal must be rejected.");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("unsafe path")
@@ -81,7 +92,7 @@ public final class PluginArchiveValidatorTest extends AndroidTestCase {
         integrity.put("files", files);
         byte[] signature = new byte[64];
 
-        File archive = new File(getContext().getCacheDir(), "plugin-test-" + System.nanoTime() + ".extplugin");
+        File archive = new File(targetContext().getCacheDir(), "plugin-test-" + System.nanoTime() + ".extplugin");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(archive))) {
             if (traversal) add(zip, "../outside.txt", new byte[] {1});
             add(zip, "plugin.json", manifestBytes);
