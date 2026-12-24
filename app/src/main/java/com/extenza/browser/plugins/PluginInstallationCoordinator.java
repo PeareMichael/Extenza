@@ -50,7 +50,7 @@ public final class PluginInstallationCoordinator {
             validated = validator.validate(input);
         }
         if (!validated.hasSignature()) {
-            throw new IOException("Unsigned packages cannot be trusted or installed");
+            return new Admission(validated, AdmissionStatus.PERSONAL_USE_UNSIGNED);
         }
         PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
         if (verification.isVerified()) {
@@ -70,6 +70,7 @@ public final class PluginInstallationCoordinator {
 
     public enum AdmissionStatus {
         TRUSTED,
+        PERSONAL_USE_UNSIGNED,
         UNKNOWN_PUBLISHER
     }
 
