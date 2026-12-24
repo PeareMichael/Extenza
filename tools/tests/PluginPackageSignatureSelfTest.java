@@ -86,6 +86,10 @@ public final class PluginPackageSignatureSelfTest {
                     "unsigned personal-use package survives registry recovery");
             equal(0, unsignedRecovery.getIssues().size(),
                     "unsigned personal-use recovery has no issues");
+            equal(true, unsignedRecovery.getInstalled().get(0).isPackageAccepted(),
+                    "unsigned package remains accepted for personal use after recovery");
+            equal(false, unsignedRecovery.getInstalled().get(0).isPublisherVerified(),
+                    "unsigned package is never labelled publisher-verified after recovery");
             equal(false, unsignedRecovery.getInstalled().get(0).getValidatedPackage().hasSignature(),
                     "recovered personal-use package remains unsigned");
 
