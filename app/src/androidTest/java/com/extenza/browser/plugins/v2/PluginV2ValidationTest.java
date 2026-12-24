@@ -1,0 +1,106 @@
+package com.extenza.browser.plugins.v2;
+
+import android.test.AndroidTestCase;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class PluginV2ValidationTest extends AndroidTestCase {
+    public void testRepositoryLinkAccepted() {
+        PluginSourceLink link = PluginSourceLink.parse("https://github.com/acme/sample-plugin");
+        assertEquals(PluginSourceLink.Kind.REPOSITORY, link.getKind());
+        assertEquals("acme", link.getOwner());
+        assertEquals("sample-plugin", link.getRepository());
+    }
+
+    public void testReleaseTagLinkAccepted() {
+        PluginSourceLink link = PluginSourceLink.parse(
+                "https://github.com/acme/sample-plugin/releases/tag/v1.2.3");
+        assertEquals(PluginSourceLink.Kind.RELEASE, link.getKind());
+        assertEquals("v1.2.3", link.getTag());
+    }
+
+    public void testDirectPluginAssetAccepted() {
+        PluginSourceLink link = PluginSourceLink.parse(
+                "https://github.com/acme/sample-plugin/releases/download/v1.2.3/sample.extplugin");
+        assertEquals(PluginSourceLink.Kind.RELEASE_ASSET, link.getKind());
+    }
+
+    public void testNonGithubAndHttpLinksRejected() {
+        assertRejected("http://github.com/acme/sample-plugin");
+        assertRejected("https://example.com/acme/sample-plugin");
+        assertRejected("https://github.com.evil.example/acme/sample-plugin");
+        assertRejected("https://user@github.com/acme/sample-plugin");
+    }
+
+    public void testUnsupportedAssetRejected() {
+        assertRejected("https://github.com/acme/sample-plugin/releases/download/v1.2.3/sample.apk");
+    }
+
+    public void testRedirectAllowlist() {
+        assertTrue(PluginSourceLink.isAllowedAssetRedirect(
+                "https://release-assets.githubusercontent.com/file"));
+        assertTrue(PluginSourceLink.isAllowedAssetRedirect(
+                "https://github.com/acme/sample/releases/download/v1.0.0/sample.extplugin"));
+        assertFalse(PluginSourceLink.isAllowedAssetRedirect("https://example.com/file"));
+        assertFalse(PluginSourceLink.isAllowedAssetRedirect("http://objects.githubusercontent.com/file"));
+    }
+
+    public void testValidManifestAccepted() throws Exception {
+        PluginManifestValidator.Manifest manifest = new PluginManifestValidator().validate(
+                validManifest().toString(), 1, 35);
+        assertEquals("com.example.sample", manifest.getId());
+        assertEquals("1.2.3", manifest.getVersion());
+        assertEquals(1, manifest.getCapabilities().size());
+    }
+
+    public void testUnknownCapabilityRejected() throws Exception {
+        JSONObject manifest = validManifest();
+        JSONArray capabilities = new JSONArray();
+        capabilities.put("android.device.admin");
+        manifest.put("requestedCapabilities", capabilities);
+        try {
+            new PluginManifestValidator().validate(manifest.toString(), 1, 35);
+            fail("Unknown capability must be rejected.");
+        } catch (PluginManifestValidator.IOExceptionLike expected) {
+            assertTrue(expected.getMessage().contains("Unsupported capability"));
+        }
+    }
+
+    public void testIncompatibleApiRejected() throws Exception {
+        try {
+            new PluginManifestValidator().validate(validManifest().toString(), 2, 35);
+            fail("Incompatible API must be rejected.");
+        } catch (PluginManifestValidator.IOExceptionLike expected) {
+            assertTrue(expected.getMessage().contains("incompatible"));
+        }
+    }
+
+    private JSONObject validManifest() throws Exception {
+        JSONObject manifest = new JSONObject();
+        manifest.put("formatVersion", 1);
+        manifest.put("pluginId", "com.example.sample");
+        manifest.put("name", "Sample Plugin");
+        manifest.put("version", "1.2.3");
+        manifest.put("publisherId", "example-publisher");
+        manifest.put("publisherDisplayName", "Example Publisher");
+        manifest.put("minExtenzaApi", 1);
+        manifest.put("maxExtenzaApi", 1);
+        manifest.put("minAndroidSdk", 26);
+        manifest.put("settingsSchemaVersion", 1);
+        manifest.put("entryPoint", "runtime/main.js");
+        manifest.put("description", "Test plugin.");
+        JSONArray capabilities = new JSONArray();
+        capabilities.put("storage.plugin.read");
+        manifest.put("requestedCapabilities", capabilities);
+        return manifest;
+    }
+
+    private void assertRejected(String url) {
+        try {
+            PluginSourceLink.parse(url);
+            fail("Expected URL to be rejected: " + url);
+        } catch (IllegalArgumentException expected) {
+            // Expected.
+        }
+    }
+}
