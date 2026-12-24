@@ -1,10 +1,30 @@
 # EXTENZA — Continuation Checkpoint
 
-**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52 on main.
-**Latest CI:** run 51447946369 (#128) passed dependency-free tests, Android debug APK assembly, lint, and artifact upload. This includes the dedicated native panel contract tests.
-**Debug artifact:** ext​enza-debug-apk, ID 17711782103, ZIP size 2,446,500 bytes, archive SHA-256 a807f7d10217fb9d6284f52ffaa22ffb3b98c6b295d460455044b451378dddbb.
-**Extracted APK:** 2,483,360 bytes; SHA-256 72d599c38341349c53bdb6e072046dd94fd6bac22bb033509dbae3f145013c1a. It is an installable debug candidate for device acceptance, not a production-signed release.
-**Current priority:** complete end-to-end sample plugin validation and target-device acceptance before declaring the final plugin-ready handoff.
+**Active branch:** `extenza-v2-foundation` (the historical `main` branch remains untouched).
+**Latest verified source checkpoint:** `3a8d2727d52d618b4265de9b039d24f3ef3f87af`.
+**Latest CI validation:** run `51657405279` is building the AndroidX instrumentation-test migration and plugin-execution hard gate. It has not completed yet.
+**Previous failure:** run `51656916569` failed during Android instrumentation-test compilation because tests extended the unavailable legacy `android.test.AndroidTestCase`. The tests and runner were migrated to AndroidX JUnit4; the current CI run is the validation attempt.
+**Signing:** No APK signing has been performed or authorised by this continuation.
+
+## Current branch state
+
+- Browser core: native Android shell, HTTP(S) navigation/search, essential navigation controls, TLS certificate failures blocked, renderer recovery, and HTTP(S) downloads. Browser updater and full browser acceptance remain outstanding.
+- V2 plugin acquisition: GitHub repository/release/direct asset resolution, bounded private download, SHA-256 comparison, manifest compatibility validation, bounded ZIP extraction, and per-file integrity validation are implemented as source.
+- V2 publisher trust: Ed25519 verification using Bouncy Castle, explicit-approval publisher-key model, app-private trust storage, fingerprint checks, revocation, and explicit key replacement are implemented as source.
+- AndroidX JUnit4 instrumentation tests now cover link/manifest validation, archive integrity/traversal, Ed25519 signatures, and publisher trust persistence/revocation/key replacement. They are not yet confirmed passing.
+- The existing `PluginManagerActivity` is still based on the earlier `manifest.json`/P-256 ECDSA package format. Its GitHub download path currently hands the new V2 `.extplugin` archive to that older validator, which expects a different package schema. This integration mismatch is a known blocker; the V2 package manager/store/trust UI must be connected before GitHub installs can work end-to-end.
+- A fail-closed hard gate now prevents plugin execution in the current manager until V2 package-format integration, trust/permission handling, runtime isolation, compatibility and acceptance tests are complete. Existing runtime code is not evidence of accepted V2 runtime security.
+- V2 plugins remain non-installable; no claim is made that the complete plugin platform is finished.
+- No final APK has been built, signed or device-verified.
+
+## Next exact work
+
+1. Confirm run `51657405279` completes. Fix any remaining compilation, test, build or lint failures and rerun until green.
+2. Resolve the package-format mismatch by connecting the manager to the V2 `plugin.json`/Ed25519 validator and trust flow. Build a V2 installed-package store and disabled-only install lifecycle; do not reuse the old ECDSA validator for V2 archives.
+3. Add user-facing publisher fingerprint review, permission review, installed inventory, update/rollback, enable/disable and removal with data-retention consent. Keep execution disabled until the runtime and adversarial tests pass.
+4. Implement the browser GitHub Releases updater: versionCode comparison, release notes, APK download, SHA-256 verification, package/signature continuity checks and Android installer handoff with user confirmation.
+5. Run CI, compatibility tests and physical-device acceptance on the target Android device where available. Only then prepare the final production APK. Signing still requires a separate explicit approval for that exact operation.
+
 
 ## Current verified state
 - Native Android browser core includes search/address, HTTP(S) rendering, essential navigation, TLS certificate rejection, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
