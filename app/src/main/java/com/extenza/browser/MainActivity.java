@@ -1,6 +1,6 @@
 package com.extenza.browser;
 
-import com.extenza.browser.plugins.PluginManagerActivity;
+import com.extenza.browser.plugins.v2.PluginV2ManagerActivity;
 import com.extenza.browser.plugins.PluginNavigationState;
 
 import android.app.Activity;
@@ -135,8 +135,7 @@ public final class MainActivity extends Activity {
         addressParams.bottomMargin = dp(10);
         root.addView(addressRow, addressParams);
         pluginsButton.setOnClickListener(view -> {
-            Intent managerIntent = new Intent(MainActivity.this, PluginManagerActivity.class);
-            managerIntent.putExtra(PluginManagerActivity.EXTRA_CURRENT_URL, lastUrl);
+            Intent managerIntent = new Intent(MainActivity.this, PluginV2ManagerActivity.class);
             startActivity(managerIntent);
         });
 
