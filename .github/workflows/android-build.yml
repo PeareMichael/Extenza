@@ -2,7 +2,7 @@ name: Android release build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/github-link-plugin-install]
     paths:
       - '.github/workflows/**'
       - 'app/**'
