@@ -91,6 +91,14 @@ public final class PluginSession {
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
 
+    /**
+     * True only for a session built from a structurally revalidated unsigned
+     * package or a signed package whose publisher key remains trusted.
+     */
+    public boolean isExecutionAdmissionValid() {
+        return signedPackage == null || isPublisherVerified();
+    }
+
     /** Rechecks the live trust pin so revocation stops subsequent host calls. */
     public boolean isPublisherVerified() {
         return publisherVerified && signedPackage != null && signatureVerifier != null
