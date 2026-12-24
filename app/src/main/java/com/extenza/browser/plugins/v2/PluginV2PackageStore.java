@@ -189,21 +189,44 @@ public final class PluginV2PackageStore {
         } catch (JSONException exception) {
             throw new IOException("Install record is malformed.", exception);
         }
-        if (record.getInt("formatVersion") != 1
-                || !id.equals(record.getString("pluginId"))
-                || !versionDirectory.getName().equals(record.getString("version"))
-                || !sha256(archive).equals(record.getString("archiveSha256"))
-                || archive.length() != record.getLong("archiveBytes")) {
-            throw new IOException("Install record identity or archive digest mismatch.");
+        final String recordPublisher;
+        final String recordFingerprint;
+        final String recordArchiveHash;
+        try {
+            if (record.length() != 8 || record.getInt("formatVersion") != 1
+                    || !id.equals(record.getString("pluginId"))
+                    || !versionDirectory.getName().equals(record.getString("version"))
+                    || archive.length() != record.getLong("archiveBytes")) {
+                throw new IOException("Install record identity or archive size mismatch.");
+            }
+            recordPublisher = record.getString("publisherId");
+            recordFingerprint = record.getString("publisherFingerprint");
+            recordArchiveHash = record.getString("archiveSha256");
+        } catch (JSONException exception) {
+            throw new IOException("Install record fields are invalid.", exception);
+        }
+        File[] storedFiles = versionDirectory.listFiles();
+        if (storedFiles == null || storedFiles.length != 2) {
+            throw new IOException("Unexpected files in installed V2 package directory.");
+        }
+        for (File stored : storedFiles) {
+            if (Files.isSymbolicLink(stored.toPath()) || !stored.isFile()
+                    || !(RECORD_NAME.equals(stored.getName()) || ARCHIVE_NAME.equals(stored.getName()))) {
+                throw new IOException("Unexpected or unsafe installed V2 package file.");
+            }
+        }
+        if (!sha256(archive).equals(recordArchiveHash)) {
+            throw new IOException("Install record archive digest mismatch.");
         }
         PluginArchiveValidator.ValidatedArchive validated =
                 archiveValidator.validateAndExtract(archive, validationRoot, 1, Build.VERSION.SDK_INT);
         try {
             PluginManifestValidator.Manifest manifest = validated.getManifest();
-            String publisherId = record.getString("publisherId");
-            String fingerprint = record.getString("publisherFingerprint");
+            String publisherId = recordPublisher;
+            String fingerprint = recordFingerprint;
             if (!id.equals(manifest.getId()) || !versionDirectory.getName().equals(manifest.getVersion())
-                    || !publisherId.equals(manifest.getPublisherId())) {
+                    || !publisherId.equals(manifest.getPublisherId())
+                    || !fingerprint.matches("[0-9a-f]{64}")) {
                 throw new IOException("Stored package identity does not match its manifest.");
             }
             TrustedPublisherKey trusted = PluginPublisherTrustStore.findTrustedPublisher(appContext, publisherId);
@@ -211,7 +234,7 @@ public final class PluginV2PackageStore {
                     && signatureVerifier.verify(validated, trusted).isVerified();
             String status = verified ? "Publisher signature verified; installed disabled."
                     : "Publisher trust is missing, changed or revoked; package quarantined.";
-            return new InstalledPackage(manifest, fingerprint, record.getString("archiveSha256"),
+            return new InstalledPackage(manifest, fingerprint, recordArchiveHash,
                     versionDirectory, verified, status);
         } finally {
             validated.discard();
