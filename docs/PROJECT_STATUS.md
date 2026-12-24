@@ -12,8 +12,9 @@
 - [x] Existing approved product decisions and signing/security boundaries retained.
 - [x] Admin Diagnostics v0.1.0 release ZIP asset existence verified.
 - [x] Main-branch CI run 51447946369 verified as passing dependency-free tests, Android debug assembly, lint and artifact upload on commit 1f7ca34ab9e5dac792d3babe07663da890231d52.
-- [ ] Review/reconcile the two open draft installer pull requests and select the smallest safe install path.
-- [ ] Correct CI so it does not publish debug APK artifacts, in accordance with approved product decision 23.
+- [x] Audited both draft installer pull requests: PR #1 provides GitHub release ZIP installation and a CI no-APK policy; PR #2 adds explicit unsigned personal-use admission and direct repository/branch installation. PR #2 CI run 51482698545 passed tests, release compilation and lint. Both remain unmerged.
+- [ ] Perform focused code review and integrate the safe installer candidate on a dedicated development branch.
+- [ ] Adopt the PR #1/PR #2 CI policy (tests, release compilation and lint only); reject workflows that upload debug or unsigned APK artifacts. The current main workflow and test branch workflow are non-compliant.
 - [ ] Make the diagnostics interface accessible from the browser experience; current handler uses an Android AlertDialog and current browser launches Plugin Manager as a separate Activity.
 - [ ] Complete target-device browser and plugin end-to-end acceptance.
 - [ ] Complete personal APK signing/handoff using the retained user-controlled signing identity, only after explicit approval.
