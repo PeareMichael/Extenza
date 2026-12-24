@@ -446,10 +446,13 @@ public final class PluginPackageRegistry {
         public boolean isEnabled() { return enabled; }
         public String getPublisherFingerprint() { return publisherFingerprint; }
         public String getArchiveSha256() { return archiveSha256; }
-        public boolean isPublisherVerified() { return verified; }
+        public boolean isPublisherVerified() {
+            return verified && validatedPackage != null && validatedPackage.hasSignature();
+        }
+        public boolean isPackageAccepted() { return verified; }
         public PluginPackageValidator.Result getValidatedPackage() {
             if (!verified || validatedPackage == null) {
-                throw new IllegalStateException("Package has no currently verified publisher signature");
+                throw new IllegalStateException("Package has not passed current admission checks");
             }
             return validatedPackage;
         }
