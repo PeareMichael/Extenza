@@ -1,4 +1,4 @@
-name: Android release verification
+name: Android release build
 
 on:
   push:
@@ -29,14 +29,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-release-verification-${{ github.ref }}
+  group: android-release-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Test and verify Android release sources
+  build:
+    name: Test, build, and verify personal-use release APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -66,27 +66,62 @@ jobs:
           ./scripts/test-address-resolver.sh
           ./gradlew --no-daemon :app:compileReleaseJavaWithJavac :app:lintRelease
 
-      - name: Verify unsigned release builds are blocked
-        env:
-          EXTENZA_RELEASE_STORE_FILE: ""
-          EXTENZA_RELEASE_STORE_PASSWORD: ""
-          EXTENZA_RELEASE_KEY_ALIAS: ""
-          EXTENZA_RELEASE_KEY_PASSWORD: ""
+      - name: Create one-time signing identity
+        shell: bash
         run: |
-          set +e
-          output="$(./gradlew --no-daemon :app:assembleRelease 2>&1)"
-          result=$?
-          set -e
-          printf '%s\n' "$output"
-          if [ "$result" -eq 0 ]; then
-            echo "ERROR: release build unexpectedly succeeded without a signing identity"
-            exit 1
-          fi
-          if ! printf '%s\n' "$output" | grep -Fq "Personal-use APK signing is not configured."; then
-            echo "ERROR: release build failed for an unexpected reason"
-            exit 1
-          fi
-          echo "Verified: release APK creation is blocked until the user's own signing identity is configured."
+          set -euo pipefail
+          key_dir="$(mktemp -d)"
+          chmod 700 "$key_dir"
+          store_password="$(openssl rand -hex 32)"
+          key_password="$(openssl rand -hex 32)"
+          keytool -genkeypair -noprompt \
+            -keystore "$key_dir/extenza-temporary-release.jks" \
+            -storetype JKS \
+            -storepass "$store_password" \
+            -keypass "$key_password" \
+            -alias ext-temp-release \
+            -keyalg RSA -keysize 3072 -validity 30 \
+            -dname "CN=EXTENZA Personal Use Temporary Release"
+          {
+            echo "EXTENZA_RELEASE_STORE_FILE=$key_dir/extenza-temporary-release.jks"
+            echo "EXTENZA_RELEASE_STORE_PASSWORD=$store_password"
+            echo "EXTENZA_RELEASE_KEY_ALIAS=ext-temp-release"
+            echo "EXTENZA_RELEASE_KEY_PASSWORD=$key_password"
+          } >> "$GITHUB_ENV"
+          echo "EXTENZA_TEMP_KEY_DIR=$key_dir" >> "$GITHUB_ENV"
 
-      # No APK is generated, signed with an ephemeral key, or uploaded by CI.
-      # The user's retained signing identity is required for the personal-use APK.
+      - name: Build signed release APK only
+        run: ./gradlew --no-daemon :app:assembleRelease
+        env:
+          EXTENZA_RELEASE_STORE_FILE: ${{ env.EXTENZA_RELEASE_STORE_FILE }}
+          EXTENZA_RELEASE_STORE_PASSWORD: ${{ env.EXTENZA_RELEASE_STORE_PASSWORD }}
+          EXTENZA_RELEASE_KEY_ALIAS: ${{ env.EXTENZA_RELEASE_KEY_ALIAS }}
+          EXTENZA_RELEASE_KEY_PASSWORD: ${{ env.EXTENZA_RELEASE_KEY_PASSWORD }}
+
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          apksigner verify --verbose --print-certs "$apk"
+          aapt dump badging "$apk" | grep -F "package: name='com.extenza.browser'"
+          ! find app/build/outputs/apk -path '*/debug/*' -name '*.apk' | grep -q .
+          sha256sum "$apk"
+          echo "Verified signed release APK; no debug APK was produced."
+
+      - name: Publish personal-use APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EXTENZA-personal-use-release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Remove temporary signing identity
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${EXTENZA_TEMP_KEY_DIR:-}" ] && [ -d "$EXTENZA_TEMP_KEY_DIR" ]; then
+            rm -rf "$EXTENZA_TEMP_KEY_DIR"
+          fi
