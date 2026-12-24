@@ -41,6 +41,21 @@ Keep the plugin interface deliberately small and retain the existing direct-link
 - A GitHub link is a download location, not proof that a plugin is trustworthy. Never bypass verification because a link points to GitHub.
 - Keep plugin updates separate from EXTENZA browser APK updates. Plugin updates must not require a browser release.
 
+### A3. Plugin management conveniences
+
+Keep these controls simple and make them part of the clean V2 plugin platform:
+
+- **Installed plugins:** show each installed plugin's name, version, source, and current status.
+- **Update all:** offer one action to update all compatible installed plugins; show progress and report any failures individually.
+- **Remove plugin:** uninstall a selected plugin with confirmation. Explain whether its local settings/data will also be removed; do not silently erase user data.
+- **Retry failed downloads:** allow retry and clean up incomplete temporary files safely.
+- **Compatibility checks:** block installation or updates when the plugin targets an incompatible EXTENZA/API version, Android version, architecture, or package format.
+- **Settings backup/restore:** preserve plugin settings across compatible updates. Make backup/restore explicit and never restore executable code or trust credentials as settings.
+- **Publisher trust warnings:** clearly distinguish verified/trusted publishers from unknown or invalid publishers. Unknown publisher status must never be presented as verified.
+- **Shared validation pipeline:** catalogue installs, direct GitHub-link downloads, and updates must all use the same package validation, signature/integrity, compatibility, capability and permission checks.
+- **Failure safety:** failed updates must leave the previous working plugin version intact where technically possible; stage and validate before replacing it, and provide a recovery path.
+- **Least privilege:** plugins receive only explicitly granted capabilities; revoke access when a plugin is disabled or removed.
+
 ### B. Browser security and reliability
 - Review cleartext HTTP policy without accidentally breaking the documented HTTP/HTTPS browser contract.
 - Keep TLS certificate failures fail-closed.
