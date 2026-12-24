@@ -228,7 +228,10 @@ public final class PluginManagerActivity extends Activity {
         for (PluginPackageRegistry.InstalledPackage item : result.getInstalled()) {
             LinearLayout panel = panel();
             String trust = item.isPublisherVerified()
-                    ? "Publisher signature verified" : "Unverified · quarantined";
+                    ? (item.getValidatedPackage() != null && item.getValidatedPackage().hasSignature()
+                        ? "Publisher signature verified"
+                        : "Unsigned · accepted for personal use")
+                    : "Unverified · quarantined";
             TextView details = text(item.getName() + "  " + item.getVersion()
                     + "\n" + item.getPublisherName() + " · " + item.getPublisherId()
                     + "\n" + trust + " · " + (item.isEnabled() ? "Enabled" : "Disabled"),
@@ -317,7 +320,7 @@ public final class PluginManagerActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Create a signed plugin")
+                .setTitle("Create a plugin")
                 .setView(scroll)
                 .setPositiveButton("Build & install", null)
                 .setNeutralButton("Build & export", null)
@@ -356,13 +359,11 @@ public final class PluginManagerActivity extends Activity {
         String pluginSource = source.getText().toString();
         Button action = dialog.getButton(export ? AlertDialog.BUTTON_NEUTRAL : AlertDialog.BUTTON_POSITIVE);
         action.setEnabled(false);
-        showStatus("Building and signing plugin in Android Keystore…", false);
+        showStatus("Building unsigned personal-use plugin…", false);
         IO.execute(() -> {
             File archive = null;
             try {
-                PluginPackageBuilder builder = new PluginPackageBuilder(validator,
-                        capabilityRegistry, new AndroidKeystorePluginPublisherSigner(),
-                        publisherTrust, signatureVerifier);
+                PluginPackageBuilder builder = new PluginPackageBuilder(validator, capabilityRegistry);
                 PluginPackageBuilder.BuildResult built = builder.build(pluginId,
                         pluginName, pluginVersion, pluginDescription, pluginSource,
                         capabilities, getCacheDir());
@@ -409,7 +410,7 @@ public final class PluginManagerActivity extends Activity {
         intent.putExtra(Intent.EXTRA_TITLE, safeId + "-" + safeVersion + ".zip");
         try {
             startActivityForResult(intent, REQUEST_EXPORT_PACKAGE);
-            showStatus("Choose where to save the signed plugin ZIP.", false);
+            showStatus("Choose where to save the plugin ZIP.", false);
         } catch (android.content.ActivityNotFoundException exception) {
             pendingExportArchive = null;
             archive.delete();
@@ -421,7 +422,7 @@ public final class PluginManagerActivity extends Activity {
         File archive = pendingExportArchive;
         pendingExportArchive = null;
         if (archive == null) {
-            showStatus("The signed plugin export is no longer available. Build it again.", true);
+            showStatus("The plugin export is no longer available. Build it again.", true);
             return;
         }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
@@ -440,7 +441,7 @@ public final class PluginManagerActivity extends Activity {
                 while ((count = input.read(buffer)) != -1) {
                     total += count;
                     if (total > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
-                        throw new IOException("Signed plugin package exceeds the export size limit");
+                        throw new IOException("Plugin package exceeds the export size limit");
                     }
                     output.write(buffer, 0, count);
                 }
@@ -448,7 +449,7 @@ public final class PluginManagerActivity extends Activity {
                 if (output instanceof FileOutputStream) ((FileOutputStream) output).getFD().sync();
                 archive.delete();
                 runOnUiThread(() -> showStatus(
-                        "Signed plugin ZIP exported. Add it as a GitHub Release asset to install by link.",
+                        "Unsigned plugin ZIP exported. Add it as a GitHub Release asset to install by link.",
                         false));
             } catch (Exception exception) {
                 archive.delete();
@@ -509,7 +510,7 @@ public final class PluginManagerActivity extends Activity {
         if (requestCode != REQUEST_PACKAGE || resultCode != RESULT_OK
                 || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        showStatus("Validating signed package…", false);
+        showStatus("Validating plugin package…", false);
         IO.execute(() -> inspectPackage(uri));
     }
 
@@ -610,6 +611,10 @@ public final class PluginManagerActivity extends Activity {
             if (admission.getStatus()
                     == PluginInstallationCoordinator.AdmissionStatus.TRUSTED) {
                 installVerified(archive, validated);
+            } else if (admission.getStatus()
+                    == PluginInstallationCoordinator.AdmissionStatus.PERSONAL_USE_UNSIGNED) {
+                File pendingArchive = archive;
+                runOnUiThread(() -> showPersonalUseInstallReview(pendingArchive, validated));
             } else {
                 File pendingArchive = archive;
                 runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
@@ -646,6 +651,43 @@ public final class PluginManagerActivity extends Activity {
             throw new IOException("Selected package is empty");
         }
         return target;
+    }
+
+    private void showPersonalUseInstallReview(File archive,
+                                               PluginPackageValidator.Result validated) {
+        LinearLayout review = new LinearLayout(this);
+        review.setOrientation(LinearLayout.VERTICAL);
+        review.setPadding(dp(8), dp(4), dp(8), dp(4));
+        review.addView(text("Package: " + validated.getName() + " " + validated.getVersion(),
+                14, Color.WHITE));
+        review.addView(text("Plugin ID: " + validated.getPluginId(), 12, MUTED));
+        review.addView(text("Publisher: " + validated.getPublisherName()
+                + " (" + validated.getPublisherId() + ")", 13, Color.LTGRAY));
+        review.addView(text("Package signature: not present", 12, WARNING));
+        review.addView(text("This personal-use install accepts unsigned plugin code. Only install code from a source you control or have reviewed. The package structure and file hashes are checked, but the publisher is not cryptographically authenticated.",
+                13, WARNING));
+        review.addView(text("Requested capabilities", 13, ACCENT));
+        for (PluginPackageValidator.CapabilityRequest request : validated.getCapabilities()) {
+            PluginCapabilityRegistry.Definition definition = capabilityRegistry.find(request.getId());
+            String purpose = definition == null ? "Unrecognised capability" : definition.getPurpose();
+            String risk = definition == null ? "UNKNOWN RISK" : definition.getRisk().name();
+            review.addView(text(request.getId() + " v" + request.getVersion()
+                    + " · " + risk + "\\n" + purpose
+                    + "\\nRequested reason: " + request.getReason(), 12, Color.WHITE));
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(review);
+        new AlertDialog.Builder(this)
+                .setTitle("Install unsigned personal-use plugin?")
+                .setView(scroll)
+                .setPositiveButton("Install plugin", (dialog, which) ->
+                        IO.execute(() -> installVerified(archive, validated)))
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    archive.delete();
+                    showStatus("Unsigned plugin was not installed.", false);
+                })
+                .setOnCancelListener(dialog -> archive.delete())
+                .show();
     }
 
     private void showPublisherFingerprintReview(File archive,
@@ -729,7 +771,7 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void showPermissions(PluginPackageValidator.Result validated) {
-        if (validated == null || !signatureVerifier.verify(validated).isVerified()) {
+        if (validated == null || !signatureVerifier.verify(validated).isAcceptedForPersonalUse()) {
             showStatus("Publisher trust is not current; permissions cannot be changed", true);
             return;
         }
@@ -781,7 +823,7 @@ public final class PluginManagerActivity extends Activity {
     private void savePermissions(PluginPackageValidator.Result validated,
             List<PluginPackageValidator.CapabilityRequest> requests, boolean[] checked) {
         try {
-            if (!signatureVerifier.verify(validated).isVerified()) {
+            if (!signatureVerifier.verify(validated).isAcceptedForPersonalUse()) {
                 throw new IOException("Publisher trust changed; permission update blocked");
             }
             long now = System.currentTimeMillis();
@@ -834,7 +876,7 @@ public final class PluginManagerActivity extends Activity {
 
     private void startPlugin(PluginPackageRegistry.InstalledPackage item) {
         if (!item.isPublisherVerified()) {
-            showStatus("A currently trusted publisher signature is required", true);
+            showStatus("Plugin package is not accepted for personal use", true);
             return;
         }
         final PluginPackageValidator.Result validated = item.getValidatedPackage();
@@ -872,7 +914,7 @@ public final class PluginManagerActivity extends Activity {
                 String source = readSignedEntry(item);
                 PluginSession session = new PluginSession(validated, signatureVerifier, true);
                 if (!session.matchesSignedEntry(source)) {
-                    throw new SecurityException("Installed entry does not match signed package");
+                    throw new SecurityException("Installed entry does not match the validated package");
                 }
                 if (!PENDING_STARTS.contains(key)) return;
                 lifecycleStore.setEnabled(item.getId(), item.getVersion(),
@@ -913,7 +955,7 @@ public final class PluginManagerActivity extends Activity {
                                         item.getId(), item.getVersion(),
                                         item.getPublisherFingerprint(), item.getArchiveSha256());
                                 if (!stillPending || state == null || !state.isEnabled()
-                                        || !signatureVerifier.verify(validated).isVerified()) {
+                                        || !signatureVerifier.verify(validated).isAcceptedForPersonalUse()) {
                                     runtime.close();
                                     return;
                                 }
