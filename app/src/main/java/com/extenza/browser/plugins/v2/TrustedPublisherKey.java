@@ -39,6 +39,15 @@ public final class TrustedPublisherKey {
         return new TrustedPublisherKey(publisherId, rawEd25519PublicKey);
     }
 
+    static TrustedPublisherKey restorePreviouslyApproved(String publisherId, byte[] rawKey,
+            String expectedFingerprint) {
+        TrustedPublisherKey restored = acceptAfterExplicitUserApproval(publisherId, rawKey);
+        if (expectedFingerprint == null || !restored.fingerprint.equalsIgnoreCase(expectedFingerprint)) {
+            throw new IllegalArgumentException("Stored publisher fingerprint does not match its key.");
+        }
+        return restored;
+    }
+
     public String getPublisherId() { return publisherId; }
     public byte[] getRawPublicKey() { return rawPublicKey.clone(); }
     public String getFingerprint() { return fingerprint; }
