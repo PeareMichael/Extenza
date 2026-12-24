@@ -27,6 +27,8 @@ public final class PluginPackageStore {
     private static final Object LOCK = new Object();
     private static final AtomicLong IDS = new AtomicLong();
     private static final int BUFFER = 8192;
+    private static final String SIGNED_ARCHIVE = ".extenza-signed-package";
+    private static final String UNSIGNED_ARCHIVE = ".extenza-unsigned-package";
     private final File root;
     private final PluginPackageValidator validator;
 
@@ -91,10 +93,9 @@ public final class PluginPackageStore {
                 if (!staging.mkdir()) throw new IOException("Could not create staging directory");
 
                 extractVerified(archive, staging, result);
-                if (requireTrustedSignature) {
-                    copyBounded(archive, new File(staging, ".extenza-signed-package"),
-                            PluginPackageValidator.MAX_ARCHIVE_BYTES);
-                }
+                copyBounded(archive, new File(staging,
+                        requireTrustedSignature ? SIGNED_ARCHIVE : UNSIGNED_ARCHIVE),
+                        PluginPackageValidator.MAX_ARCHIVE_BYTES);
                 writeRecord(staging, result, requireTrustedSignature);
 
                 File destination = new File(pluginRoot, result.getVersion());
@@ -209,7 +210,7 @@ public final class PluginPackageStore {
 
     private void writeRecord(File staging, PluginPackageValidator.Result result,
                               boolean publisherVerified) throws IOException {
-        StringBuilder record = new StringBuilder(publisherVerified ? "format=3\n" : "format=2\n")
+        StringBuilder record = new StringBuilder(publisherVerified ? "format=3\n" : "format=4\n")
                 .append("id=").append(result.getPluginId()).append('\n')
                 .append("version=").append(result.getVersion()).append('\n')
                 .append("publisherId=").append(result.getPublisherId()).append('\n')
@@ -220,12 +221,14 @@ public final class PluginPackageStore {
                 .append("fileCount=").append(result.getFiles().size()).append('\n')
                 .append("publisherVerified=").append(publisherVerified).append('\n')
                 .append("enabled=false\n");
-        if (publisherVerified) {
-            File signedArchive = new File(staging, ".extenza-signed-package");
-            record.append("archiveBytes=").append(signedArchive.length()).append('\n')
-                    .append("archiveSha256=").append(sha256File(signedArchive)).append('\n')
-                    .append("publisherFingerprint=").append(result.getPublisherKeyFingerprint()).append('\n');
-        }
+        File sourceArchive = new File(staging,
+                publisherVerified ? SIGNED_ARCHIVE : UNSIGNED_ARCHIVE);
+        record.append("archiveBytes=").append(sourceArchive.length()).append('\n')
+                .append("archiveSha256=").append(sha256File(sourceArchive)).append('\n')
+                .append("publisherFingerprint=").append(publisherVerified
+                        ? result.getPublisherKeyFingerprint()
+                        : "0000000000000000000000000000000000000000000000000000000000000000")
+                .append('\n');
         int index = 0;
         for (PluginPackageValidator.FileRecord item : result.getFiles()) {
             record.append("file.").append(index++).append('=')
