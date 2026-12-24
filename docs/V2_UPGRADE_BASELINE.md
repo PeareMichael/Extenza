@@ -28,6 +28,19 @@
 - Provide manual check and a non-intrusive automatic check; do not interrupt browsing.
 - Never embed credentials or signing secrets in the app or repository.
 
+### A2. Simple GitHub plugin controls
+
+Keep the plugin interface deliberately small and retain the existing direct-link download workflow as a required capability in the rebuilt V2 plugin system.
+
+- **Check for plugin updates:** one control checks the configured GitHub plugin registry for updates to installed plugins.
+- **Direct plugin download:** provide a link field/action that accepts a GitHub repository, release, or direct package URL, so a user can retrieve a plugin without first browsing a catalogue.
+- **Install plugin:** show the retrieved package and its verification result, then let the user explicitly approve installation.
+- Show concise download progress and clear success/failure messages; do not add complicated update settings or silent installation.
+- Support both registry-discovered packages and user-supplied GitHub links through the same validation and installation pipeline.
+- Accept only supported package formats and HTTPS download URLs; validate package structure, integrity, publisher/signature policy, compatibility, and declared capabilities before installation.
+- A GitHub link is a download location, not proof that a plugin is trustworthy. Never bypass verification because a link points to GitHub.
+- Keep plugin updates separate from EXTENZA browser APK updates. Plugin updates must not require a browser release.
+
 ### B. Browser security and reliability
 - Review cleartext HTTP policy without accidentally breaking the documented HTTP/HTTPS browser contract.
 - Keep TLS certificate failures fail-closed.
