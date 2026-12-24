@@ -1,5 +1,7 @@
 package com.extenza.browser.plugins.v2;
 
+import com.extenza.browser.plugins.StrictJsonParser;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,6 +52,12 @@ public final class PluginManifestValidator {
             throws IOExceptionLike {
         if (json == null || json.length() > 64 * 1024) {
             throw new IOExceptionLike("Manifest is missing or exceeds 64 KiB.");
+        }
+        try {
+            // Reject duplicate keys, ambiguous escapes and excessive nesting before org.json reads fields.
+            StrictJsonParser.parse(json);
+        } catch (StrictJsonParser.ParseException exception) {
+            throw new IOExceptionLike("Manifest JSON is invalid or ambiguous.", exception);
         }
         try {
             JSONObject object = new JSONObject(json);
