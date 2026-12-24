@@ -74,6 +74,8 @@ jobs:
           chmod 700 "$key_dir"
           store_password="$(openssl rand -hex 32)"
           key_password="$(openssl rand -hex 32)"
+          echo "::add-mask::$store_password"
+          echo "::add-mask::$key_password"
           keytool -genkeypair -noprompt \
             -keystore "$key_dir/extenza-temporary-release.jks" \
             -storetype JKS \
@@ -99,8 +101,8 @@ jobs:
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
           test -s "$apk"
-          apksigner verify --verbose --print-certs "$apk"
-          aapt dump badging "$apk" | grep -F "package: name='com.extenza.browser'"
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.extenza.browser'"
           ! find app/build/outputs/apk -path '*/debug/*' -name '*.apk' | grep -q .
           sha256sum "$apk"
           echo "Verified signed release APK; no debug APK was produced."
