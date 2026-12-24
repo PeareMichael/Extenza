@@ -22,7 +22,7 @@ public final class PluginPackageSignatureVerifier {
 
     public Result verify(PluginPackageValidator.Result plugin) {
         if (plugin == null) return new Result(Status.INVALID_PACKAGE);
-        if (!plugin.hasSignature()) return new Result(Status.UNSIGNED);
+        if (!plugin.hasSignature()) return new Result(Status.PERSONAL_USE_UNSIGNED);
         final byte[] embedded;
         final PublicKey embeddedKey;
         try {
@@ -103,7 +103,7 @@ public final class PluginPackageSignatureVerifier {
     }
 
     public enum Status {
-        VERIFIED, UNSIGNED, UNKNOWN_KEY, REVOKED_KEY, INACTIVE_KEY,
+        VERIFIED, UNSIGNED, PERSONAL_USE_UNSIGNED, UNKNOWN_KEY, REVOKED_KEY, INACTIVE_KEY,
         INVALID_SIGNATURE, INVALID_PUBLIC_KEY, KEY_IDENTITY_MISMATCH, KEY_FINGERPRINT_MISMATCH,
         UNSUPPORTED_KEY_CURVE, TRUST_STORE_UNAVAILABLE, CRYPTO_UNAVAILABLE, INVALID_PACKAGE
     }
@@ -112,5 +112,9 @@ public final class PluginPackageSignatureVerifier {
         Result(Status status) { this.status = status; }
         public Status getStatus() { return status; }
         public boolean isVerified() { return status == Status.VERIFIED; }
+        /** Accepted for personal-use installation only; not a cryptographic publisher verification. */
+        public boolean isAcceptedForPersonalUse() {
+            return status == Status.VERIFIED || status == Status.PERSONAL_USE_UNSIGNED;
+        }
     }
 }
