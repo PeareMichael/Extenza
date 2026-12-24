@@ -53,6 +53,12 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        create("personalUnsigned") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            signingConfig = null
+            matchingFallbacks += listOf("release")
+        }
     }
 }
 
