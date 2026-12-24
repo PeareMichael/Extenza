@@ -92,11 +92,6 @@ jobs:
 
       - name: Build signed release APK only
         run: ./gradlew --no-daemon :app:assembleRelease
-        env:
-          EXTENZA_RELEASE_STORE_FILE: ${{ env.EXTENZA_RELEASE_STORE_FILE }}
-          EXTENZA_RELEASE_STORE_PASSWORD: ${{ env.EXTENZA_RELEASE_STORE_PASSWORD }}
-          EXTENZA_RELEASE_KEY_ALIAS: ${{ env.EXTENZA_RELEASE_KEY_ALIAS }}
-          EXTENZA_RELEASE_KEY_PASSWORD: ${{ env.EXTENZA_RELEASE_KEY_PASSWORD }}
 
       - name: Verify APK package and signature
         shell: bash
