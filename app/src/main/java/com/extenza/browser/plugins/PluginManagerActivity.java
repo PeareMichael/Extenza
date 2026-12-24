@@ -237,7 +237,7 @@ public final class PluginManagerActivity extends Activity {
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             Button permissions = smallButton("Permissions");
-            permissions.setEnabled(item.isPublisherVerified());
+            permissions.setEnabled(item.isPublisherVerified() || item.isUnsigned());
             permissions.setOnClickListener(view -> {
                 try { showPermissions(item.getValidatedPackage()); }
                 catch (RuntimeException exception) {
@@ -246,7 +246,7 @@ public final class PluginManagerActivity extends Activity {
             });
             Button run = smallButton(isRuntimeActive(item) ? "Stop"
                     : (item.isEnabled() ? "Start" : "Enable & run"));
-            run.setEnabled(item.isPublisherVerified());
+            run.setEnabled(item.isPublisherVerified() || item.isUnsigned());
             run.setOnClickListener(view -> {
                 if (isRuntimeActive(item)) stopPlugin(item);
                 else startPlugin(item);
@@ -800,8 +800,9 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void showPermissions(PluginPackageValidator.Result validated) {
-        if (validated == null || !signatureVerifier.verify(validated).isVerified()) {
-            showStatus("Publisher trust is not current; permissions cannot be changed", true);
+        if (validated == null || (validated.hasSignature()
+                && !signatureVerifier.verify(validated).isVerified())) {
+            showStatus("Package admission is not valid; permissions cannot be changed", true);
             return;
         }
         List<PluginPackageValidator.CapabilityRequest> requests = validated.getCapabilities();
@@ -852,7 +853,8 @@ public final class PluginManagerActivity extends Activity {
     private void savePermissions(PluginPackageValidator.Result validated,
             List<PluginPackageValidator.CapabilityRequest> requests, boolean[] checked) {
         try {
-            if (!signatureVerifier.verify(validated).isVerified()) {
+            if (validated.hasSignature()
+                    && !signatureVerifier.verify(validated).isVerified()) {
                 throw new IOException("Publisher trust changed; permission update blocked");
             }
             long now = System.currentTimeMillis();
@@ -904,8 +906,8 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void startPlugin(PluginPackageRegistry.InstalledPackage item) {
-        if (!item.isPublisherVerified()) {
-            showStatus("A currently trusted publisher signature is required", true);
+        if (!item.isPublisherVerified() && !item.isUnsigned()) {
+            showStatus("Package admission is not valid; plugin cannot start", true);
             return;
         }
         final PluginPackageValidator.Result validated = item.getValidatedPackage();
@@ -941,7 +943,9 @@ public final class PluginManagerActivity extends Activity {
             try {
                 if (!PENDING_STARTS.contains(key)) return;
                 String source = readSignedEntry(item);
-                PluginSession session = new PluginSession(validated, signatureVerifier, true);
+                PluginSession session = item.isPublisherVerified()
+                        ? new PluginSession(validated, signatureVerifier, true)
+                        : new PluginSession(validated, true, true);
                 if (!session.matchesSignedEntry(source)) {
                     throw new SecurityException("Installed entry does not match signed package");
                 }
@@ -984,7 +988,8 @@ public final class PluginManagerActivity extends Activity {
                                         item.getId(), item.getVersion(),
                                         item.getPublisherFingerprint(), item.getArchiveSha256());
                                 if (!stillPending || state == null || !state.isEnabled()
-                                        || !signatureVerifier.verify(validated).isVerified()) {
+                                        || (validated.hasSignature()
+                                                && !signatureVerifier.verify(validated).isVerified())) {
                                     runtime.close();
                                     return;
                                 }
@@ -1016,23 +1021,23 @@ public final class PluginManagerActivity extends Activity {
         Path entry = base.resolve(item.getEntryPath()).normalize();
         if (!entry.startsWith(base) || Files.isSymbolicLink(entry)
                 || !Files.isRegularFile(entry)) {
-            throw new IOException("Signed plugin entry path is unsafe");
+            throw new IOException("Plugin entry path is unsafe");
         }
         Path realBase = base.toRealPath();
         Path realEntry = entry.toRealPath();
         if (!realEntry.startsWith(realBase)) {
-            throw new IOException("Signed plugin entry resolved outside its package");
+            throw new IOException("Plugin entry resolved outside its package");
         }
         Path cursor = realBase;
         for (Path segment : realBase.relativize(realEntry)) {
             cursor = cursor.resolve(segment);
             if (Files.isSymbolicLink(cursor)) {
-                throw new IOException("Signed plugin entry contains a symbolic link");
+                throw new IOException("Plugin entry contains a symbolic link");
             }
         }
         long size = Files.size(realEntry);
         if (size < 1 || size > 512L * 1024L) {
-            throw new IOException("Signed plugin entry exceeds runtime limit");
+            throw new IOException("Plugin entry exceeds runtime limit");
         }
         byte[] bytes = Files.readAllBytes(realEntry);
         try {
@@ -1041,7 +1046,7 @@ public final class PluginManagerActivity extends Activity {
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(bytes)).toString();
         } catch (CharacterCodingException exception) {
-            throw new IOException("Signed plugin entry is not valid UTF-8", exception);
+            throw new IOException("Plugin entry is not valid UTF-8", exception);
         }
     }
 
