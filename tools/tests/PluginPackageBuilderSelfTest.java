@@ -32,12 +32,11 @@ public final class PluginPackageBuilderSelfTest {
     private static void buildsUnsignedPersonalUsePackage() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-");
         try {
-            KeyPair pair = keyPair();
             MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageValidator validator = new PluginPackageValidator();
             PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(trust);
             PluginPackageBuilder builder = new PluginPackageBuilder(validator,
-                    new PluginCapabilityRegistry(), new TestSigner(pair), trust, verifier);
+                    new PluginCapabilityRegistry());
             List<PluginPackageBuilder.CapabilitySpec> capabilities = new ArrayList<>();
             capabilities.add(new PluginPackageBuilder.CapabilitySpec(
                     "browser.navigation.read", 1, "Read the current page origin."));
@@ -78,11 +77,8 @@ public final class PluginPackageBuilderSelfTest {
     private static void rejectsUnknownAndDuplicateCapabilities() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-invalid-");
         try {
-            KeyPair pair = keyPair();
-            MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageBuilder builder = new PluginPackageBuilder(
-                    new PluginPackageValidator(), new PluginCapabilityRegistry(),
-                    new TestSigner(pair), trust, new PluginPackageSignatureVerifier(trust));
+                    new PluginPackageValidator(), new PluginCapabilityRegistry());
             List<PluginPackageBuilder.CapabilitySpec> unknown = new ArrayList<>();
             unknown.add(new PluginPackageBuilder.CapabilitySpec(
                     "device.camera.capture", 1, "This capability is not available."));
