@@ -410,6 +410,15 @@ public final class PluginV2ManagerActivity extends Activity {
                     12, MUTED));
             panel.addView(text(item.getStatus(), 12,
                     item.isPublisherVerified() ? ACCENT : WARNING));
+            panel.addView(text(item.isSelectedForRollback()
+                    ? "Selected version · remains disabled"
+                    : "Installed version · remains disabled", 11, item.isSelectedForRollback() ? ACCENT : MUTED));
+            if (item.isPublisherVerified() && !item.isSelectedForRollback()) {
+                Button rollback = smallButton("Select as rollback version");
+                rollback.setOnClickListener(view -> confirmRollback(manifest.getId(), manifest.getVersion()));
+                panel.addView(rollback, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
+            }
             panel.addView(text("Requested: " + (manifest.getCapabilities().isEmpty()
                     ? "No capabilities" : android.text.TextUtils.join(", ", manifest.getCapabilities())),
                     11, MUTED));
@@ -450,6 +459,27 @@ public final class PluginV2ManagerActivity extends Activity {
                                 : "No active trusted key was found for this publisher.", !revoked);
                         refresh();
                     });
+                }))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmRollback(String pluginId, String version) {
+        new AlertDialog.Builder(this)
+                .setTitle("Select rollback version?")
+                .setMessage("Select " + pluginId + " " + version
+                        + " as the preferred installed package version? This changes only the stored version pin. It does not enable or execute the plugin.")
+                .setPositiveButton("Select version", (dialog, which) -> IO.execute(() -> {
+                    try {
+                        store.selectVersion(pluginId, version);
+                        runOnUiThread(() -> {
+                            showStatus("Rollback version selected; plugin remains disabled.", false);
+                            refresh();
+                        });
+                    } catch (Exception exception) {
+                        runOnUiThread(() -> showStatus("Rollback selection blocked: "
+                                + safeMessage(exception), true));
+                    }
                 }))
                 .setNegativeButton("Cancel", null)
                 .show();
