@@ -78,6 +78,26 @@ public final class PluginV2ValidationTest {
     }
 
     @Test
+    public void semanticVersionsUseNumericAndPrereleasePrecedence() {
+        assertTrue(PluginVersion.parse("1.10.0").compareTo(PluginVersion.parse("1.9.9")) > 0);
+        assertTrue(PluginVersion.parse("2.0.0").compareTo(PluginVersion.parse("1.99.99")) > 0);
+        assertTrue(PluginVersion.parse("1.0.0").compareTo(PluginVersion.parse("1.0.0-rc.9")) > 0);
+        assertTrue(PluginVersion.parse("1.0.0-rc.10").compareTo(
+                PluginVersion.parse("1.0.0-rc.2")) > 0);
+        assertEquals(0, PluginVersion.parse("1.2.3+build.1").compareTo(
+                PluginVersion.parse("1.2.3+build.99")));
+    }
+
+    @Test
+    public void semanticVersionsRejectAmbiguousForms() {
+        assertFalse(PluginVersion.isValid("01.2.3"));
+        assertFalse(PluginVersion.isValid("1.2"));
+        assertFalse(PluginVersion.isValid("1.2.3-01"));
+        assertFalse(PluginVersion.isValid("1.2.3-"));
+        assertFalse(PluginVersion.isValid("1.2.3+"));
+    }
+
+    @Test
     public void testUnknownCapabilityRejected() throws Exception {
         JSONObject manifest = validManifest();
         JSONArray capabilities = new JSONArray();
