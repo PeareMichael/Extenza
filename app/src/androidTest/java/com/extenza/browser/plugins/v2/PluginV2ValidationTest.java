@@ -1,7 +1,6 @@
 package com.extenza.browser.plugins.v2;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -10,9 +9,6 @@ import org.json.JSONObject;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginV2ValidationTest {
-    private static android.content.Context targetContext() {
-        return InstrumentationRegistry.getInstrumentation().getTargetContext();
-    }
     @Test
     public void testRepositoryLinkAccepted() {
         PluginSourceLink link = PluginSourceLink.parse("https://github.com/acme/sample-plugin");
