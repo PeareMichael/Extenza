@@ -52,12 +52,16 @@ public final class GitHubBrowserUpdateRelease {
         String name = required(release, "name", 160);
         String body = release.optString("body", "");
         Matcher versionCodeMatcher = VERSION_CODE.matcher(body);
-        if (!versionCodeMatcher.find() || versionCodeMatcher.find()) {
+        if (!versionCodeMatcher.find()) {
+            throw new IllegalArgumentException("Release notes must contain exactly one versionCode: N line.");
+        }
+        String versionCodeText = versionCodeMatcher.group(1);
+        if (versionCodeMatcher.find()) {
             throw new IllegalArgumentException("Release notes must contain exactly one versionCode: N line.");
         }
         long versionCode;
         try {
-            versionCode = Long.parseLong(versionCodeMatcher.group(1));
+            versionCode = Long.parseLong(versionCodeText);
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException("Release versionCode is invalid.", exception);
         }
