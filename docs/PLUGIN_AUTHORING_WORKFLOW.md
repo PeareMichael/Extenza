@@ -10,8 +10,8 @@ This is the intended workflow:
 2. **Build the source repository.** Keep each plugin in its own GitHub repository with its manifest, source, tests, README, and release notes. Do not put plugin-specific features into the EXTENZA browser core.
 3. **Validate against the host contract.** Check the manifest and package inventory, API compatibility, lifecycle callbacks, requested capabilities, permission rationale, and security constraints against the current EXTENZA host API. Add tests for plugin behaviour where practical.
 4. **Create an unsigned personal-use package.** Use EXTENZA's in-app Plugin Creator. Build & install and Build & export create a ZIP without generating or using a publisher signing key. The package manifest still inventories every payload file with its exact size and SHA-256 hash.
-5. **Publish through GitHub.** Attach the plugin ZIP as an asset on a public GitHub Release in that plugin's repository. GitHub source-code ZIP archives are not yet installable EXTENZA packages; the link installer selects a release ZIP asset.
-6. **Install in EXTENZA.** Paste the public repository, release, or direct release-asset link into Plugins → Install from GitHub link. Confirm the unsigned personal-use install, then review every requested capability before enabling the plugin. No publisher key or fingerprint is required for unsigned packages.
+5. **Keep the source on GitHub.** A public repository with a root `manifest.json` and matching inventoried payload files can be installed directly. A branch-specific URL selects that branch. A release ZIP asset is optional, not required for unsigned personal-use installation.
+6. **Install in EXTENZA.** Paste the public repository or branch URL into Plugins → Install from GitHub link. EXTENZA fetches the manifest and listed files, checks their declared sizes and SHA-256 hashes, and assembles the package locally. Confirm the unsigned personal-use install, then review every requested capability before enabling the plugin.
 
 ## Security and ownership rules
 
