@@ -71,6 +71,7 @@ public final class PluginManagerActivity extends Activity {
     private PluginPackageSignatureVerifier signatureVerifier;
     private PluginPackageStore packageStore;
     private PluginPackageRegistry packageRegistry;
+    private PluginInstallationCoordinator installationCoordinator;
     private PluginCapabilityRegistry capabilityRegistry;
     private FilePluginGrantStore grantStore;
     private PluginNamespaceStore namespaceStore;
@@ -153,6 +154,8 @@ public final class PluginManagerActivity extends Activity {
                 new AndroidKeystorePluginLifecycleIntegrity());
         packageRegistry = new PluginPackageRegistry(packageRoot, validator, signatureVerifier,
                 lifecycleStore);
+        installationCoordinator = new PluginInstallationCoordinator(
+                validator, signatureVerifier, packageStore);
     }
 
     private void buildUi() {
@@ -554,21 +557,15 @@ public final class PluginManagerActivity extends Activity {
 
     private void inspectPackageFile(File archive) {
         try {
-            final PluginPackageValidator.Result validated;
-            try (InputStream input = new java.io.FileInputStream(archive)) {
-                validated = validator.validate(input);
-            }
-            if (!validated.hasSignature()) {
-                throw new IOException("Unsigned packages cannot be trusted or executed");
-            }
-            PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
-            if (verification.isVerified()) {
+            PluginInstallationCoordinator.Admission admission =
+                    installationCoordinator.inspect(archive);
+            PluginPackageValidator.Result validated = admission.getValidatedPackage();
+            if (admission.getStatus()
+                    == PluginInstallationCoordinator.AdmissionStatus.TRUSTED) {
                 installVerified(archive, validated);
-            } else if (verification.getStatus() == PluginPackageSignatureVerifier.Status.UNKNOWN_KEY) {
+            } else {
                 File pendingArchive = archive;
                 runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
-            } else {
-                throw new IOException("Publisher signature rejected: " + verification.getStatus());
             }
         } catch (Exception exception) {
             archive.delete();
@@ -670,8 +667,8 @@ public final class PluginManagerActivity extends Activity {
 
     private void installVerified(File archive, PluginPackageValidator.Result validated) {
         try {
-            PluginPackageStore.InstalledPlugin installed = packageStore.installTrusted(
-                    archive, signatureVerifier);
+            PluginPackageStore.InstalledPlugin installed =
+                    installationCoordinator.installTrusted(archive);
             archive.delete();
             runOnUiThread(() -> {
                 showStatus("Installed " + installed.getName() + " · still disabled", false);
