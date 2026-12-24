@@ -372,3 +372,43 @@ The first practical build sequence is:
 7. Only then expand developer tooling and advanced plugin capabilities.
 
 This sequence preserves the approved vision while reducing the risk of building a large feature set on an unproven foundation.
+
+## 17. Replaceable plugin installation architecture
+
+### 17.1 Architectural rule
+
+Keep the **Plugin Framework** independent from the **Plugin Installation System**. Connect them through a small, stable, versioned interface. Plugins and the framework must not depend on a particular download provider or installation UI. A future installer can be added, replaced, or removed without changing plugin packages or the framework's security model.
+
+### 17.2 Planned installation sources
+
+Plan for these interchangeable sources/adapters:
+
+- **Local ZIP import:** user-selected package files.
+- **GitHub releases:** release assets and supported direct package links.
+- **Catalogue/marketplace:** a future browsable source and distribution catalogue.
+- **Other distribution providers:** compatible hosting, cloud-storage, or repository services added later through adapters.
+
+The list describes planned extensibility, not a requirement to implement every source now. Keep manual installation and explicit user control as the initial operating model. Do not introduce automatic updates or silent installation as part of this decision.
+
+### 17.3 Security ownership and handoff
+
+Installation-source adapters are responsible only for obtaining a candidate package and handing it to the framework through the agreed interface. The framework remains the sole authority for package admission and installation, including archive/path/size checks, manifest and compatibility validation, integrity and signature verification, publisher trust review, permission consent, safe staging/registration, and disabled-by-default installation. No source adapter may grant trust, permissions, or bypass framework checks.
+
+### 17.4 Practical implementation sequence
+
+1. Define the minimal package handoff/admission contract before implementation details become coupled.
+2. Implement the framework-owned admission path and core package/security rules.
+3. Adapt and reuse the existing local ZIP and GitHub release flows as thin source adapters; avoid rewriting working functionality unnecessarily.
+4. Verify that packages from both sources reach the same admission path and receive identical security checks.
+5. Add a marketplace/catalogue and other providers only when justified, using the same interface.
+
+This sequence is simpler and safer than building a complete standalone installer before the framework admission API exists. The interface can be specified first, but the installer should remain a thin adapter around the framework rather than duplicating framework responsibilities.
+
+### 17.5 Acceptance criteria
+
+- The framework can admit a package without knowing which source supplied it.
+- Local ZIP and GitHub sources use the same validation, signature, trust, and permission gates.
+- Adding or replacing a source adapter requires no plugin package-format change and no weakening of framework security.
+- Failed, interrupted, malformed, incompatible, or untrusted packages are rejected safely and leave existing installed plugins intact.
+- Marketplace and additional providers remain future optional capabilities, with no paid service or public release implied.
+
