@@ -1217,7 +1217,12 @@ public final class PluginManagerActivity extends Activity {
             showStatus("The plugin requested a panel, but its report is unavailable.", true);
             return;
         }
-        showStatus("Diagnostics panel displayed: " + panel.getTitle(), false);
+        showStatus("Diagnostics report ready · returning it to EXTENZA", false);
+        Intent result = new Intent();
+        result.putExtra("com.extenza.browser.plugins.PANEL_PLUGIN_ID", panel.getPluginId());
+        result.putExtra("com.extenza.browser.plugins.PANEL_TITLE", panel.getTitle());
+        result.putExtra("com.extenza.browser.plugins.PANEL_MESSAGE", panel.getMessage());
+        setResult(RESULT_OK, result);
         new AlertDialog.Builder(this)
                 .setTitle(panel.getTitle())
                 .setMessage(panel.getMessage())
