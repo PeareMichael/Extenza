@@ -19,6 +19,7 @@ import java.util.Map;
 public final class PluginPublisherTrustStore {
     private static final String PREFS = "extenza_plugin_publisher_trust_v1";
     private static final String PREFIX = "publisher.";
+    private static final String REVOKED_PREFIX = "revoked.";
 
     private PluginPublisherTrustStore() { }
 
@@ -31,6 +32,9 @@ public final class PluginPublisherTrustStore {
         if (context == null || key == null) throw new IllegalArgumentException("Context and key required.");
         SharedPreferences preferences = preferences(context);
         String storageKey = storageKey(key.getPublisherId());
+        if (preferences.getString(revokedStorageKey(key.getPublisherId()), null) != null) {
+            return false;
+        }
         String existing = preferences.getString(storageKey, null);
         if (existing != null) {
             TrustedPublisherKey prior = decode(key.getPublisherId(), existing);
@@ -46,21 +50,44 @@ public final class PluginPublisherTrustStore {
         if (context == null || replacement == null) {
             throw new IllegalArgumentException("Context and replacement key required.");
         }
-        return preferences(context).edit()
+        SharedPreferences preferences = preferences(context);
+        return preferences.edit()
                 .putString(storageKey(replacement.getPublisherId()), encode(replacement))
+                .remove(revokedStorageKey(replacement.getPublisherId()))
                 .commit();
     }
 
     public static synchronized TrustedPublisherKey findTrustedPublisher(
             Context context, String publisherId) {
         if (context == null || publisherId == null || publisherId.trim().isEmpty()) return null;
-        String encoded = preferences(context).getString(storageKey(publisherId), null);
+        SharedPreferences preferences = preferences(context);
+        if (preferences.getString(revokedStorageKey(publisherId), null) != null) return null;
+        String encoded = preferences.getString(storageKey(publisherId), null);
         return encoded == null ? null : decode(publisherId, encoded);
     }
 
     public static synchronized boolean revokePublisher(Context context, String publisherId) {
         if (context == null || publisherId == null || publisherId.trim().isEmpty()) return false;
-        return preferences(context).edit().remove(storageKey(publisherId)).commit();
+        SharedPreferences preferences = preferences(context);
+        String storageKey = storageKey(publisherId);
+        String active = preferences.getString(storageKey, null);
+        if (active == null) return false;
+        TrustedPublisherKey trusted = decode(publisherId, active);
+        String tombstone = publisherId + "\\n" + trusted.getFingerprint() + "\\n"
+                + System.currentTimeMillis();
+        return preferences.edit().remove(storageKey)
+                .putString(revokedStorageKey(publisherId), tombstone).commit();
+    }
+
+    /** True only when this exact publisher key has an explicit revocation tombstone. */
+    public static synchronized boolean isPublisherKeyRevoked(
+            Context context, String publisherId, String fingerprint) {
+        if (context == null || publisherId == null || fingerprint == null) return false;
+        String tombstone = preferences(context).getString(revokedStorageKey(publisherId), null);
+        if (tombstone == null) return false;
+        String[] fields = tombstone.split("\\n", -1);
+        return fields.length == 3 && publisherId.equals(fields[0])
+                && fingerprint.equals(fields[1]);
     }
 
     public static synchronized List<TrustedPublisherKey> listTrustedPublishers(Context context) {
@@ -97,6 +124,10 @@ public final class PluginPublisherTrustStore {
         } catch (RuntimeException exception) {
             throw new IllegalStateException("Stored publisher trust record is invalid.", exception);
         }
+    }
+
+    private static String revokedStorageKey(String publisherId) {
+        return REVOKED_PREFIX + storageKey(publisherId).substring(PREFIX.length());
     }
 
     private static String storageKey(String publisherId) {
