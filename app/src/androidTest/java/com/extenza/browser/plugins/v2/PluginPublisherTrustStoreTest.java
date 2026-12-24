@@ -36,7 +36,7 @@ public final class PluginPublisherTrustStoreTest {
     }
 
     @Test
-    public void testKeyReplacementRequiresSeparateRetrustPath() throws Exception {
+    public void testDifferentKeyCannotReplaceAnActivePublisherPin() throws Exception {
         String publisherId = "rotation-test-" + System.nanoTime();
         Ed25519PrivateKeyParameters first = new Ed25519PrivateKeyParameters(new SecureRandom());
         Ed25519PrivateKeyParameters second = new Ed25519PrivateKeyParameters(new SecureRandom());
@@ -47,8 +47,8 @@ public final class PluginPublisherTrustStoreTest {
         try {
             assertTrue(PluginPublisherTrustStore.trustAfterExplicitApproval(targetContext(), original));
             assertFalse(PluginPublisherTrustStore.trustAfterExplicitApproval(targetContext(), replacement));
-            assertTrue(PluginPublisherTrustStore.replaceAfterExplicitReTrust(targetContext(), replacement));
-            assertEquals(replacement.getFingerprint(),
+            assertFalse(PluginPublisherTrustStore.replaceAfterExplicitReTrust(targetContext(), replacement));
+            assertEquals(original.getFingerprint(),
                     PluginPublisherTrustStore.findTrustedPublisher(targetContext(), publisherId).getFingerprint());
         } finally {
             PluginPublisherTrustStore.revokePublisher(targetContext(), publisherId);
