@@ -244,7 +244,7 @@ public final class PluginJavaScriptRuntime {
 
         void onMessage(Message message) {
             if (closed.get()) return;
-            if (!pluginSession.isPublisherVerified()) {
+            if (!pluginSession.isExecutionAdmissionValid()) {
                 close();
                 return;
             }
