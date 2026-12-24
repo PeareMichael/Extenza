@@ -2,7 +2,7 @@ name: Android source validation
 
 on:
   push:
-    branches: [main, feature/github-link-plugin-install, feature/personal-unsigned-plugin-install]
+    branches: [main, feature/github-link-plugin-install, feature/personal-unsigned-plugin-install, phase1/m1-plugin-integration-ui]
     paths:
       - '.github/workflows/**'
       - 'app/**'
