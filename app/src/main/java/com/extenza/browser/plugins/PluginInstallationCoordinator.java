@@ -63,9 +63,9 @@ public final class PluginInstallationCoordinator {
     }
 
     /** Final admission gate. Installation remains disabled and non-executable. */
-    public PluginPackageStore.InstalledPlugin installTrusted(File candidate) throws IOException,
+    public PluginPackageStore.InstalledPlugin installAccepted(File candidate) throws IOException,
             PluginPackageValidator.ValidationException {
-        return packageStore.installTrusted(candidate, signatureVerifier);
+        return packageStore.installPersonalUse(candidate, signatureVerifier);
     }
 
     public enum AdmissionStatus {
