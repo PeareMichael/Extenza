@@ -115,9 +115,7 @@ public final class PluginDownloadService {
                 if (connection != null) connection.disconnect();
             }
         } finally {
-            if (!complete && output.exists() && !output.delete()) {
-    
-            }
+            if (!complete && output.exists()) output.delete();
         }
     }
 
