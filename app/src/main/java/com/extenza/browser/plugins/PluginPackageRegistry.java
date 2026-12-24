@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
 public final class PluginPackageRegistry {
     private static final Object LOCK = new Object();
     private static final String SIGNED_ARCHIVE = ".extenza-signed-package";
+    private static final String UNSIGNED_ARCHIVE = ".extenza-unsigned-package";
+    private static final String UNSIGNED_FINGERPRINT = "0000000000000000000000000000000000000000000000000000000000000000";
     private static final Pattern ID = Pattern.compile("^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+$");
     private static final Pattern VERSION = Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
     private static final Pattern HASH = Pattern.compile("^[0-9a-f]{64}$");
@@ -37,9 +39,8 @@ public final class PluginPackageRegistry {
     public PluginPackageRegistry(File privateRoot, PluginPackageValidator validator,
                                  PluginPackageSignatureVerifier signatureVerifier,
                                  PluginLifecycleStore lifecycleStore) throws IOException {
-        if ((validator == null) != (signatureVerifier == null)
-                || (lifecycleStore != null && (validator == null || signatureVerifier == null))) {
-            throw new IllegalArgumentException("Validator and signature verifier must be supplied together");
+        if (lifecycleStore != null && validator == null) {
+            throw new IllegalArgumentException("Validator is required for lifecycle recovery");
         }
         if (privateRoot == null || Files.isSymbolicLink(privateRoot.toPath())) {
             throw new IOException("Unsafe plugin root");
@@ -139,7 +140,8 @@ public final class PluginPackageRegistry {
 
         String format = required(record, "format");
         boolean signedInstall = "3".equals(format);
-        if ((!signedInstall && !"2".equals(format))
+        boolean unsignedRecoverable = "4".equals(format);
+        if ((!signedInstall && !unsignedRecoverable && !"2".equals(format))
                 || !id.equals(record.get("id"))
                 || !version.equals(record.get("version"))
                 || !"false".equals(record.get("enabled"))
@@ -173,7 +175,7 @@ public final class PluginPackageRegistry {
             }
             sum += size;
         }
-        int expectedRecordFields = signedInstall ? 14 + count : 11 + count;
+        int expectedRecordFields = signedInstall || unsignedRecoverable ? 14 + count : 11 + count;
         if (record.size() != expectedRecordFields || sum != expanded
                 || !expected.containsKey(entry)) {
             throw new IOException("Inventory totals/fields mismatch");
@@ -208,6 +210,9 @@ public final class PluginPackageRegistry {
             }
         });
         if (!actual.equals(expected.keySet())) throw new IOException("Unexpected package files");
+        if (unsignedRecoverable && validator == null) {
+            throw new IOException("Unsigned package validator is unavailable");
+        }
 
         boolean publisherVerified = false;
         boolean enabled = false;
@@ -215,12 +220,18 @@ public final class PluginPackageRegistry {
         String archiveHash = "";
         String publisherFingerprint = "";
         Path signedArchive = directory.resolve(SIGNED_ARCHIVE);
+        Path unsignedArchive = directory.resolve(UNSIGNED_ARCHIVE);
         if (!signedInstall && Files.exists(signedArchive, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Unsigned install contains a signed source archive");
         }
-        if (signedInstall) {
-            if (Files.isSymbolicLink(signedArchive) || !Files.isRegularFile(signedArchive)) {
-                throw new IOException("Signed source archive is missing or unsafe");
+        if (signedInstall || unsignedRecoverable) {
+            Path sourceArchive = signedInstall ? signedArchive : unsignedArchive;
+            if (Files.exists(signedInstall ? unsignedArchive : signedArchive,
+                    LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Package contains conflicting source archive types");
+            }
+            if (Files.isSymbolicLink(sourceArchive) || !Files.isRegularFile(sourceArchive)) {
+                throw new IOException("Stored source archive is missing or unsafe");
             }
             long archiveBytes = number(required(record, "archiveBytes"));
             archiveHash = required(record, "archiveSha256");
@@ -265,7 +276,7 @@ public final class PluginPackageRegistry {
                 if (signedPayloadBytes != expanded) {
                     throw new IOException("Signed archive payload size differs from install record");
                 }
-                if (attestPublisher) {
+                if (signedInstall && attestPublisher) {
                     if (signatureVerifier == null) {
                         throw new IOException("Publisher trust services are unavailable for signed package recovery");
                     }
@@ -276,10 +287,10 @@ public final class PluginPackageRegistry {
                                 + verification.getStatus().name());
                     }
                     publisherVerified = true;
-                    recoveredPackage = signedPackage;
                 }
+                recoveredPackage = signedPackage;
             }
-            if (lifecycleStore != null) {
+            if (lifecycleStore != null && (signedInstall || unsignedRecoverable)) {
                 PluginLifecycleStore.LifecycleRecord lifecycle = lifecycleStore.find(
                         id, version, publisherFingerprint, archiveHash);
                 enabled = lifecycle != null && lifecycle.isEnabled();
@@ -448,10 +459,18 @@ public final class PluginPackageRegistry {
         public String getArchiveSha256() { return archiveSha256; }
         public boolean isPublisherVerified() { return verified; }
         public PluginPackageValidator.Result getValidatedPackage() {
-            if (!verified || validatedPackage == null) {
-                throw new IllegalStateException("Package has no currently verified publisher signature");
+            if (validatedPackage == null) {
+                throw new IllegalStateException("Package metadata has not been revalidated");
             }
-            return validatedPackage;
+            if (verified) return validatedPackage;
+            if (publisherFingerprint.isEmpty() || UNSIGNED_FINGERPRINT.equals(publisherFingerprint)) {
+                return validatedPackage;
+            }
+            throw new IllegalStateException("Package publisher signature is not currently verified");
+        }
+        public boolean isUnsigned() {
+            return !verified && UNSIGNED_FINGERPRINT.equals(publisherFingerprint)
+                    && validatedPackage != null;
         }
     }
 
