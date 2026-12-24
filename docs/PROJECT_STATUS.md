@@ -1,30 +1,33 @@
 # EXTENZA — Project Status
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains preserved).
-**Latest source checkpoint:** `3a8d2727d52d618b4265de9b039d24f3ef3f87af`.
-**Current focus:** Complete and validate the V2 browser and secure plugin platform; no signing.
-**CI:** Run `51657405279` passed the source test script, Android instrumentation test-source compilation, debug assembly and lint. Run `51656916569` previously failed because the old `android.test.AndroidTestCase` test API was unavailable at compilation; migration to AndroidX JUnit4 fixed the compilation failure. Instrumentation tests were compiled, not executed on a device.
-**Overall status:** Browser core and substantial earlier plugin foundations exist, but EXTENZA V2 is not complete. The V2 GitHub acquisition, archive validation, Ed25519 signature verifier and publisher trust-store source are present. V2 manager/store integration and browser updater are not complete. Plugin execution is hard-disabled pending security/compatibility acceptance. No final APK has been signed or device-verified.
+**Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14`.
+**Latest architecture/status documentation commit:** `a48c574674363543abb8486f4a67175315738fbf`.
+**Current focus:** Validate the integrated V2 plugin manager, then complete update lifecycle and the browser APK updater. No signing.
+**CI:** Run `51657786383` passed the source test script, Android instrumentation test-source compilation, debug assembly and lint for the disabled-only package-store batch. Latest run `51658674010` is pending for the integrated V2 manager, trust/revocation UI and strict JSON/archive hardening. Instrumentation tests are compiled, not executed on a device.
+**Overall status:** The browser core is present. The Plugins entry point now opens the V2 manager, which validates GitHub/local packages, performs Ed25519 publisher fingerprint review, installs trusted packages disabled, revalidates stored archives, quarantines revoked/changed trust, and supports removal. Plugin execution remains disabled. Plugin updates/rollback, settings, permission grant lifecycle, runtime acceptance, registry trust, and browser APK updater remain incomplete. No final APK has been signed or device-verified.
 **Continuation:** See [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
 ## Verified V2 progress
 
-- [x] GitHub source-link classification and official release asset resolution.
+- [x] GitHub repository/release/direct-asset link classification and official release resolution.
 - [x] Bounded private download and GitHub SHA-256 comparison.
-- [x] V2 archive bounds, path checks, manifest compatibility and file-integrity validation.
-- [x] Ed25519 verifier and local publisher-key trust storage source.
-- [x] AndroidX JUnit4 instrumentation-test migration committed.
-- [x] Plugin execution hard gate enforced in the current manager.
-- [x] CI run `51657405279` passed source tests, Android test-source compilation, debug assembly and lint. Instrumentation test execution on an emulator/device remains pending.
-- [ ] V2 package manager/store integration; current manager still routes V2 downloads to the older ECDSA package validator.
-- [ ] Publisher fingerprint/trust UI, capability review UI, install/update/rollback lifecycle and safe data retention.
-- [ ] Runtime isolation and adversarial tests; execution remains disabled.
-- [ ] Browser GitHub Releases updater and APK installer handoff.
-- [ ] Physical-device compatibility and acceptance.
-- [ ] Final production APK. Signing requires separate explicit approval.
+- [x] Strict V2 manifest/archive validation, duplicate-key rejection, path traversal and case-collision checks, compatibility checks and per-file integrity validation.
+- [x] Ed25519 publisher signature verification using Bouncy Castle.
+- [x] App-private publisher trust with fingerprint review, revocation tombstones and explicit re-trust of the exact revoked key; different-key replacement remains blocked pending signed rotation.
+- [x] Disabled-only V2 package store with atomic installation, scan-time revalidation, quarantine and removal.
+- [x] V2 manager UI connected to the browser Plugins entry point for GitHub/local import, publisher trust review, explicit install confirmation, inventory, revocation and removal.
+- [x] Plugin execution hard-disabled pending runtime isolation and compatibility acceptance.
+- [x] CI run `51657786383` passed source tests, Android test-source compilation, debug assembly and lint for the package-store batch.
+- [ ] Latest CI run `51658674010` passes integrated V2 manager and strict metadata/archive hardening.
+- [ ] Instrumentation tests executed on an emulator/device; target handset compatibility and Android Keystore acceptance.
+- [ ] Registry index and authenticated publisher binding/key rotation.
+- [ ] Update, update-all, enable/disable state, rollback, settings backup/restore and permission grant lifecycle.
+- [ ] V2 runtime adapter, adversarial isolation tests and physical-device verification; execution remains disabled.
+- [ ] Browser GitHub Releases APK updater with versionCode comparison, SHA-256 verification and Android installer handoff.
+- [ ] Full browser device acceptance and final production APK. Signing requires separate explicit approval.
 
-Historical status and implementation notes below are retained for context; the branch-specific state and continuation checkpoint above are authoritative for this V2 work.
-
+Historical status and implementation notes below are retained for context; the branch-specific state above is authoritative.
 
 ## Verified progress
 
