@@ -3,7 +3,7 @@
 **Active branch:** `extenza-v2-foundation` (historical `main` remains preserved).
 **Latest source checkpoint:** `3a8d2727d52d618b4265de9b039d24f3ef3f87af`.
 **Current focus:** Complete and validate the V2 browser and secure plugin platform; no signing.
-**CI:** Run `51657405279` is currently validating the AndroidX JUnit4 instrumentation-test migration and plugin execution hard gate. Run `51656916569` previously failed because the old `android.test.AndroidTestCase` test API was unavailable at compilation. The test runner and four test classes have been migrated; the new run is pending.
+**CI:** Run `51657405279` passed the source test script, Android instrumentation test-source compilation, debug assembly and lint. Run `51656916569` previously failed because the old `android.test.AndroidTestCase` test API was unavailable at compilation; migration to AndroidX JUnit4 fixed the compilation failure. Instrumentation tests were compiled, not executed on a device.
 **Overall status:** Browser core and substantial earlier plugin foundations exist, but EXTENZA V2 is not complete. The V2 GitHub acquisition, archive validation, Ed25519 signature verifier and publisher trust-store source are present. V2 manager/store integration and browser updater are not complete. Plugin execution is hard-disabled pending security/compatibility acceptance. No final APK has been signed or device-verified.
 **Continuation:** See [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
@@ -15,7 +15,7 @@
 - [x] Ed25519 verifier and local publisher-key trust storage source.
 - [x] AndroidX JUnit4 instrumentation-test migration committed.
 - [x] Plugin execution hard gate enforced in the current manager.
-- [ ] Current CI run passes source tests, Android test-source compilation, debug assembly and lint.
+- [x] CI run `51657405279` passed source tests, Android test-source compilation, debug assembly and lint. Instrumentation test execution on an emulator/device remains pending.
 - [ ] V2 package manager/store integration; current manager still routes V2 downloads to the older ECDSA package validator.
 - [ ] Publisher fingerprint/trust UI, capability review UI, install/update/rollback lifecycle and safe data retention.
 - [ ] Runtime isolation and adversarial tests; execution remains disabled.
