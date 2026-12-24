@@ -4,17 +4,15 @@
 **Current phase:** Phase 1 — First usable personal-use APK  
 **Current milestone:** M1 — Working EXTENZA APK with basic Admin Diagnostics  
 **Integration branch:** `phase1/m1-plugin-integration-ui`  
-**Latest code commit at checkpoint:** `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`  
+**Latest source commit:** `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`  
+**Latest project-record commit:** `ff808cb92da46a00020058849a4a522cb802d7c1`  
 **Installer base:** PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`
 
 ## Resume point
 
-1. Confirm Actions run 51507408493 for commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570 passes the complete dependency-free suite, release Java compilation and release lint.
-2. If CI reports a defect, fix it on this branch and rerun the same workflow.
-3. Verify the browser-owned panel displays the validated Admin Diagnostics report after returning from Plugins to the browser screen.
-4. Verify the unsigned install remains explicitly accepted for personal use and is never labelled publisher-verified; signed third-party packages must still pass signature verification and trust review.
-5. Perform target-device acceptance on the Samsung Galaxy A14 / Android 15.
-6. Stop before signing: APK signing requires the retained user-controlled identity and a fresh explicit approval.
+1. CI run 51507408493 passed at source commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570: dependency-free tests, release Java compilation, release lint and no-APK-output check all succeeded.
+2. Source-level panel and trust regression tests pass; real browser rendering, install and runtime behaviour still require target-device acceptance.
+3. Obtain the separate explicit approval needed to build/sign the personal-use APK using the retained user-controlled signing identity; do not substitute a temporary key.
 
 ## Current verified implementation
 
