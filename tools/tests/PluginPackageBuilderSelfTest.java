@@ -95,11 +95,8 @@ public final class PluginPackageBuilderSelfTest {
     private static void rejectsOversizedSource() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-size-");
         try {
-            KeyPair pair = keyPair();
-            MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageBuilder builder = new PluginPackageBuilder(
-                    new PluginPackageValidator(), new PluginCapabilityRegistry(),
-                    new TestSigner(pair), trust, new PluginPackageSignatureVerifier(trust));
+                    new PluginPackageValidator(), new PluginCapabilityRegistry());
             String oversized = repeat('x', 512 * 1024 + 1);
             expectIo(() -> builder.build("com.example.large", "Large", "1.0.0",
                     "Oversized source", oversized, new ArrayList<>(), directory.toFile()),
