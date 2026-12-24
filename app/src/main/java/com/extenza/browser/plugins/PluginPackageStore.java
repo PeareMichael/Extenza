@@ -47,7 +47,7 @@ public final class PluginPackageStore {
 
     public InstalledPlugin install(File source) throws IOException,
             PluginPackageValidator.ValidationException {
-        return installInternal(source, null, false);
+        return installInternal(source, null, false, false)
     }
 
     /**
