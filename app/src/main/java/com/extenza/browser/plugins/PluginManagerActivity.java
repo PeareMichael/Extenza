@@ -124,6 +124,14 @@ public final class PluginManagerActivity extends Activity {
         intro.setPadding(0, dp(6), 0, dp(10));
         root.addView(intro);
 
+        EditText githubLink = editor("GitHub plugin repository, release, or .extplugin link", "", false);
+        root.addView(githubLink);
+        Button githubDownload = button("Download from GitHub link");
+        root.addView(githubDownload, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        githubDownload.setOnClickListener(view ->
+                downloadFromGitHubLink(githubLink.getText().toString()));
+
         LinearLayout importActions = new LinearLayout(this);
         importActions.setOrientation(LinearLayout.HORIZONTAL);
         Button importButton = button("Import plugin");
@@ -372,9 +380,45 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void inspectPackage(Uri uri) {
-        File archive = null;
         try {
-            archive = copyToPrivateCache(uri);
+            inspectArchive(copyToPrivateCache(uri));
+        } catch (Exception exception) {
+            runOnUiThread(() -> showStatus("Import blocked: " + safeMessage(exception), true));
+        }
+    }
+
+    private void downloadFromGitHubLink(String rawLink) {
+        if (rawLink == null || rawLink.trim().isEmpty()) {
+            showStatus("Enter a GitHub plugin link first.", true);
+            return;
+        }
+        showStatus("Resolving GitHub release…", false);
+        IO.execute(() -> {
+            try {
+                PluginAcquisitionService.DownloadedPackage downloaded =
+                        new PluginAcquisitionService().downloadFromGitHubLink(rawLink.trim(),
+                                new File(getCacheDir(), "plugin-downloads"),
+                                (received, total) -> runOnUiThread(() -> {
+                                    String progress = total > 0
+                                            ? (received * 100 / total) + "%"
+                                            : received / 1024 + " KiB";
+                                    showStatus("Downloading plugin… " + progress, false);
+                                }));
+                File archive = downloaded.getFile();
+                runOnUiThread(() -> showStatus(
+                        "Download integrity verified. Checking publisher and package…", false));
+                inspectArchive(archive);
+            } catch (Exception exception) {
+                runOnUiThread(() -> showStatus(
+                        "GitHub download blocked: " + safeMessage(exception), true));
+            }
+        });
+    }
+
+    /** Owns the temporary archive; it is deleted or transferred to the trust-review flow. */
+    private void inspectArchive(File archive) {
+        boolean retainedForReview = false;
+        try {
             final PluginPackageValidator.Result validated;
             try (InputStream input = new java.io.FileInputStream(archive)) {
                 validated = validator.validate(input);
@@ -387,15 +431,15 @@ public final class PluginManagerActivity extends Activity {
                 installVerified(archive, validated);
             } else if (verification.getStatus() == PluginPackageSignatureVerifier.Status.UNKNOWN_KEY) {
                 File pendingArchive = archive;
+                retainedForReview = true;
                 runOnUiThread(() -> showPublisherFingerprintReview(pendingArchive, validated));
-                archive = null;
             } else {
                 throw new IOException("Publisher signature rejected: " + verification.getStatus());
             }
         } catch (Exception exception) {
-            File failed = archive;
-            if (failed != null) failed.delete();
-            runOnUiThread(() -> showStatus("Import blocked: " + safeMessage(exception), true));
+            runOnUiThread(() -> showStatus("Package blocked: " + safeMessage(exception), true));
+        } finally {
+            if (!retainedForReview && archive != null && archive.exists()) archive.delete();
         }
     }
 
