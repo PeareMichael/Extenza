@@ -57,11 +57,19 @@ public final class PluginPackageStore {
     public InstalledPlugin installTrusted(File source, PluginPackageSignatureVerifier verifier)
             throws IOException, PluginPackageValidator.ValidationException {
         if (verifier == null) throw new IllegalArgumentException("Signature verifier is required");
-        return installInternal(source, verifier, true);
+        return installInternal(source, verifier, true, false);
+    }
+
+    /** Installs an unsigned package under the explicit personal-use confirmation flow. */
+    public InstalledPlugin installPersonalUse(File source, PluginPackageSignatureVerifier verifier)
+            throws IOException, PluginPackageValidator.ValidationException {
+        if (verifier == null) throw new IllegalArgumentException("Package verifier is required");
+        return installInternal(source, verifier, true, true);
     }
 
     private InstalledPlugin installInternal(File source, PluginPackageSignatureVerifier verifier,
-                                             boolean requireTrustedSignature) throws IOException,
+                                             boolean requireTrustedSignature,
+                                             boolean allowUnsignedPersonalUse) throws IOException,
             PluginPackageValidator.ValidationException {
         if (source == null || !source.isFile() || Files.isSymbolicLink(source.toPath())) {
             throw new IOException("A regular package archive is required");
@@ -77,7 +85,9 @@ public final class PluginPackageStore {
                 }
                 if (requireTrustedSignature) {
                     PluginPackageSignatureVerifier.Result signature = verifier.verify(result);
-                    if (!signature.isAcceptedForPersonalUse()) {
+                    boolean accepted = allowUnsignedPersonalUse
+                            ? signature.isAcceptedForPersonalUse() : signature.isVerified();
+                    if (!accepted) {
                         throw new IOException("Package acceptance failed: "
                                 + signature.getStatus().name());
                     }
