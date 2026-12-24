@@ -29,6 +29,7 @@ public final class PluginPermissionBrokerSelfTest {
         failsClosedWhenGrantStorageIsUnavailable();
         revocationBlocksTheNextOperation();
         requiresExplicitTrustBeforeSessionCreation();
+        unsignedExplicitAdmissionRemainsExecutionEligible();
         System.out.println("PluginPermissionBroker: " + assertions + " assertions passed");
     }
 
@@ -162,6 +163,15 @@ public final class PluginPermissionBrokerSelfTest {
         } catch (IllegalArgumentException expected) {
             // Expected: unverified packages cannot create a runnable session by default.
         }
+    }
+
+
+    private static void unsignedExplicitAdmissionRemainsExecutionEligible() {
+        PluginSession session = activeSession();
+        equal(true, session.isExecutionAdmissionValid(),
+                "explicitly admitted unsigned session remains eligible for capability handling");
+        equal(true, session.isActive(),
+                "explicitly admitted unsigned session is active");
     }
 
     private static PluginSession activeSession() {
