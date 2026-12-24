@@ -1,9 +1,9 @@
 # EXTENZA — Project Status
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains preserved).
-**Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14` (latest branch head also contains documentation-only checkpoint commits).
+**Latest application source checkpoint:** `eaf5ec659de4804801a2e5236cb34687b3751a8f`.
 **Current focus:** Implement the plugin update lifecycle and browser APK updater, then complete security and device acceptance. No signing.
-**CI:** Run `51658674010`, attempt 2, passed on source commit `40c9c13c90140432991730ccfdae8570cffc6a14`: source tests, Android instrumentation test-source compilation, debug assembly and lint. Attempt 1 was interrupted by Maven Central HTTP 429; attempt 2 completed successfully. Instrumentation tests are compiled, not executed on an emulator or physical device.
+**CI:** Run `51658674010`, attempt 2, passed on source commit `40c9c13c90140432991730ccfdae8570cffc6a14`: source tests, Android instrumentation test-source compilation, debug assembly and lint. A new strict Semantic Versioning parser/comparator and manifest validation tests are committed at `eaf5ec659de4804801a2e5236cb34687b3751a8f`; CI run `51660433614` is pending for that change. Instrumentation tests are compiled, not executed on an emulator or physical device.
 **Overall status:** The browser core is present. The Plugins entry point now opens the V2 manager, which validates GitHub/local packages, performs Ed25519 publisher fingerprint review, installs trusted packages disabled, revalidates stored archives, quarantines revoked/changed trust, and supports removal. Plugin execution remains disabled. Plugin updates/rollback, settings, permission grant lifecycle, runtime acceptance, registry trust, and browser APK updater remain incomplete. No final APK has been signed or device-verified.
 **Continuation:** See [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
 
@@ -21,6 +21,7 @@
 - [x] CI run `51658674010`, attempt 2, passed integrated V2 manager and strict metadata/archive hardening (source tests, Android test-source compilation, debug assembly and lint).
 - [ ] Instrumentation tests executed on an emulator/device; target handset compatibility and Android Keystore acceptance.
 - [ ] Registry index and authenticated publisher binding/key rotation.
+- [x] Strict Semantic Versioning 2.0 parsing and numeric/prerelease precedence comparator added for plugin version checks; CI validation pending.
 - [ ] Update, update-all, enable/disable state, rollback, settings backup/restore and permission grant lifecycle.
 - [ ] V2 runtime adapter, adversarial isolation tests and physical-device verification; execution remains disabled.
 - [ ] Browser GitHub Releases APK updater with versionCode comparison, SHA-256 verification, package/signature continuity checks and Android installer handoff.
