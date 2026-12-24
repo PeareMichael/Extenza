@@ -1,11 +1,30 @@
 # EXTENZA — Project Status
 
-**Last updated:** 2026-12-23
-**Branch:** main
-**Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52
-**Current focus:** Complete the plugin-ready Android browser handoff, then run the final device acceptance and release build.
-**Overall status:** The native browser and isolated plugin foundations are implemented. The browser and Plugins manager have a consistent premium dark/cyan visual refinement. A constrained, host-rendered native information-panel capability (`ui.panel.show`) is now implemented with explicit per-plugin permission, plain-text bounds, attribution to the calling plugin, and rate limiting. The separate Admin Diagnostics starter now demonstrates this API; it remains an unsigned source skeleton until built and signed by EXTENZA. CI run 51447946369 (#128) passed the expanded dependency-free test suite, Android debug assembly, lint, and artifact upload, including the dedicated native panel contract tests. No final plugin-ready APK has been accepted or handed off.
-**Continuation:** Use /continue; see [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
+**Active branch:** `extenza-v2-foundation` (historical `main` remains preserved).
+**Latest source checkpoint:** `3a8d2727d52d618b4265de9b039d24f3ef3f87af`.
+**Current focus:** Complete and validate the V2 browser and secure plugin platform; no signing.
+**CI:** Run `51657405279` is currently validating the AndroidX JUnit4 instrumentation-test migration and plugin execution hard gate. Run `51656916569` previously failed because the old `android.test.AndroidTestCase` test API was unavailable at compilation. The test runner and four test classes have been migrated; the new run is pending.
+**Overall status:** Browser core and substantial earlier plugin foundations exist, but EXTENZA V2 is not complete. The V2 GitHub acquisition, archive validation, Ed25519 signature verifier and publisher trust-store source are present. V2 manager/store integration and browser updater are not complete. Plugin execution is hard-disabled pending security/compatibility acceptance. No final APK has been signed or device-verified.
+**Continuation:** See [CONTINUATION_CHECKPOINT.md](CONTINUATION_CHECKPOINT.md).
+
+## Verified V2 progress
+
+- [x] GitHub source-link classification and official release asset resolution.
+- [x] Bounded private download and GitHub SHA-256 comparison.
+- [x] V2 archive bounds, path checks, manifest compatibility and file-integrity validation.
+- [x] Ed25519 verifier and local publisher-key trust storage source.
+- [x] AndroidX JUnit4 instrumentation-test migration committed.
+- [x] Plugin execution hard gate enforced in the current manager.
+- [ ] Current CI run passes source tests, Android test-source compilation, debug assembly and lint.
+- [ ] V2 package manager/store integration; current manager still routes V2 downloads to the older ECDSA package validator.
+- [ ] Publisher fingerprint/trust UI, capability review UI, install/update/rollback lifecycle and safe data retention.
+- [ ] Runtime isolation and adversarial tests; execution remains disabled.
+- [ ] Browser GitHub Releases updater and APK installer handoff.
+- [ ] Physical-device compatibility and acceptance.
+- [ ] Final production APK. Signing requires separate explicit approval.
+
+Historical status and implementation notes below are retained for context; the branch-specific state and continuation checkpoint above are authoritative for this V2 work.
+
 
 ## Verified progress
 
