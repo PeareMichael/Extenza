@@ -345,6 +345,7 @@ public final class PluginV2ManagerActivity extends Activity {
                             archive, manifest, candidate.getFingerprint()));
                 }))
                 .setNegativeButton("Cancel", (dialog, which) -> archive.delete())
+                .setOnCancelListener(dialog -> archive.delete())
                 .show();
     }
 
@@ -380,6 +381,7 @@ public final class PluginV2ManagerActivity extends Activity {
                     }
                 }))
                 .setNegativeButton("Cancel", (dialog, which) -> archive.delete())
+                .setOnCancelListener(dialog -> archive.delete())
                 .show();
     }
 
