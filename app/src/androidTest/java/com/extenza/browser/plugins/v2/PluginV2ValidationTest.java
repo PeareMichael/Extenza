@@ -107,7 +107,7 @@ public final class PluginV2ValidationTest {
         manifest.put("pluginId", "com.example.sample");
         manifest.put("name", "Sample Plugin");
         manifest.put("version", "1.2.3");
-        manifest.put("publisherId", "example-publisher");
+        manifest.put("publisherId", "com.example.publisher");
         manifest.put("publisherDisplayName", "Example Publisher");
         manifest.put("minExtenzaApi", 1);
         manifest.put("maxExtenzaApi", 1);
