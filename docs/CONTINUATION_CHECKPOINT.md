@@ -3,31 +3,35 @@
 **Roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
 **Current phase:** Phase 1 — First usable personal-use APK  
 **Current milestone:** M1 — Working EXTENZA APK with basic Admin Diagnostics  
-**Roadmap branch:** `roadmap/five-phase-first-apk`  
-**Audited stable baseline:** `main` at `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
+**Integration branch:** `phase1/m1-plugin-integration-ui`  
+**Latest code commit at checkpoint:** `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`  
+**Installer base:** PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`
 
-## Exact resume point
+## Resume point
 
-1. Focus-review the stacked draft PRs: PR #1 head `4840ff58731e177ebf6545f6ab11225878b9830e` adds GitHub release ZIP installation and compliant source-only CI; PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b` adds explicit unsigned personal-use admission and direct repository/branch source installation. Neither is merged. PR #2 CI run `51482698545` passed dependency-free tests, release compilation and lint.
-2. Use PR #2 as the leading installer candidate only after code review; retain the signed third-party trust path and make unsigned personal-use acceptance explicit.
-3. Keep CI to tests, release compilation and lint without APK artifacts. The main workflow uploads a debug APK; a separate test branch uploaded an unsigned APK. Both conflict with approved product decision 23.
-4. Implement a browser-accessible, host-owned diagnostics panel. Current `ui.panel.show` is an Android AlertDialog associated with the Plugin Manager Activity, not a persistent browser surface.
-5. Complete target-device browser and Admin Diagnostics acceptance.
-6. Prepare the personal APK only after acceptance; signing requires the retained user-controlled identity and explicit approval.
+1. Confirm Actions run 51507408493 for commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570 passes the complete dependency-free suite, release Java compilation and release lint.
+2. If CI reports a defect, fix it on this branch and rerun the same workflow.
+3. Verify the browser-owned panel displays the validated Admin Diagnostics report after returning from Plugins to the browser screen.
+4. Verify the unsigned install remains explicitly accepted for personal use and is never labelled publisher-verified; signed third-party packages must still pass signature verification and trust review.
+5. Perform target-device acceptance on the Samsung Galaxy A14 / Android 15.
+6. Stop before signing: APK signing requires the retained user-controlled identity and a fresh explicit approval.
 
-## Verified facts and boundaries
+## Current verified implementation
 
-- Main-branch source has native Android browser and plugin security/runtime foundations.
-- Main CI run 51447946369 passed tests, Android debug assembly, lint and debug artifact upload on commit 1f7ca34ab9e5dac792d3babe07663da890231d52. This is CI evidence only, not device acceptance.
-- Admin Diagnostics v0.1.0 has a published GitHub ZIP asset; package install/run on the target device remains unverified.
-- The main workflow currently uploads a debug APK, conflicting with approved product decision 23; change the workflow before treating future CI as compliant.
-- Do not sign, change signing arrangements, merge draft PRs, or publish releases without the required explicit approval.
+- PR #1 and PR #2 reviewed; both remain open draft PRs and neither is merged.
+- The integration branch descends from PR #2, which is stacked on PR #1.
+- MainActivity renders a host-owned native report card from PluginUiPanelState on resume; the user can dismiss it.
+- PluginHostCapabilityHandler publishes only content already validated by PluginUiPanelContract.
+- PluginManagerActivity indicates that the report is ready and directs the user back to the browser.
+- Uninstalling the reporting plugin clears its stored report.
+- CI run 51507167379 passed the first implementation version at commit 0753f2b73f4bff95d564acb6bd8eef88c791fcd5. The latest test assertions and cleanup commit require run 51507408493 verification.
 
-## Resume command
+## Not done
 
-Use `/continue` to resume from this exact checkpoint. Do not restart completed audit work or claim any unverified result.
+No device install/runtime test has been performed in this session. No APK was packaged, signed or delivered. No release published and no PR merged. Do not claim Milestone M1 complete until device acceptance and the approved personal APK handoff are done.
 
 ---
+
 
 # EXTENZA — Continuation Checkpoint
 
