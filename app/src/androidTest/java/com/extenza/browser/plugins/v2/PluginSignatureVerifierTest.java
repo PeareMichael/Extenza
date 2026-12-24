@@ -7,9 +7,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.Signature;
+import java.security.SecureRandom;
+import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
+import org.bouncycastle.crypto.signers.Ed25519Signer;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.TreeMap;
@@ -36,7 +36,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
     public void testWrongPublisherKeyIsRejected() throws Exception {
         SignedPackage signed = buildSignedPackage("sample-publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
-        KeyPair wrong = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Ed25519PrivateKeyParameters wrong = new Ed25519PrivateKeyParameters(new SecureRandom());
         try {
             TrustedPublisherKey trusted = TrustedPublisherKey.acceptAfterExplicitUserApproval(
                     "sample-publisher", rawPublicKey(wrong));
@@ -106,11 +106,12 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
             payload.write(hashes.get(name).getBytes(StandardCharsets.US_ASCII));
             payload.write('\n');
         }
-        KeyPair keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-        Signature signer = Signature.getInstance("Ed25519");
-        signer.initSign(keyPair.getPrivate());
-        signer.update(payload.toByteArray());
-        byte[] signature = signer.sign();
+        Ed25519PrivateKeyParameters privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
+        Ed25519Signer signer = new Ed25519Signer();
+        signer.init(true, privateKey);
+        byte[] payloadBytes = payload.toByteArray();
+        signer.update(payloadBytes, 0, payloadBytes.length);
+        byte[] signature = signer.generateSignature();
 
         File archive = new File(getContext().getCacheDir(),
                 "signed-plugin-" + System.nanoTime() + ".extplugin");
@@ -120,14 +121,11 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
             add(zip, "integrity.json", integrity.toString().getBytes(StandardCharsets.UTF_8));
             add(zip, "signature.ed25519", signature);
         }
-        return new SignedPackage(archive, keyPair);
+        return new SignedPackage(archive, privateKey);
     }
 
-    private static byte[] rawPublicKey(KeyPair pair) {
-        byte[] encoded = pair.getPublic().getEncoded();
-        byte[] raw = new byte[32];
-        System.arraycopy(encoded, encoded.length - raw.length, raw, 0, raw.length);
-        return raw;
+    private static byte[] rawPublicKey(Ed25519PrivateKeyParameters privateKey) {
+        return privateKey.generatePublicKey().getEncoded();
     }
 
     private static void add(ZipOutputStream zip, String name, byte[] bytes) throws Exception {
@@ -145,7 +143,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
 
     private static final class SignedPackage {
         final File file;
-        final KeyPair keyPair;
-        SignedPackage(File file, KeyPair keyPair) { this.file = file; this.keyPair = keyPair; }
+        final Ed25519PrivateKeyParameters keyPair;
+        SignedPackage(File file, Ed25519PrivateKeyParameters keyPair) { this.file = file; this.keyPair = keyPair; }
     }
 }
