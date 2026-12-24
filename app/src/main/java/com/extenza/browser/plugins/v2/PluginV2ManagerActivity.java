@@ -251,7 +251,7 @@ public final class PluginV2ManagerActivity extends Activity {
                 .setOnClickListener(view -> {
                     try {
                         byte[] rawKey = Base64.decode(keyInput.getText().toString().trim(), Base64.DEFAULT);
-                        TrustedPublisherKey candidate = TrustedPublisherKey.acceptAfterExplicitUserApproval(
+                        TrustedPublisherKey candidate = TrustedPublisherKey.candidateForFingerprintReview(
                                 manifest.getPublisherId(), rawKey);
                         dialog.dismiss();
                         showFingerprintConfirmation(archive, manifest, candidate);
@@ -276,9 +276,37 @@ public final class PluginV2ManagerActivity extends Activity {
                     boolean saved = PluginPublisherTrustStore.trustAfterExplicitApproval(
                             getApplicationContext(), candidate);
                     if (!saved) {
+                        boolean wasRevoked = PluginPublisherTrustStore.isPublisherKeyRevoked(
+                                getApplicationContext(), candidate.getPublisherId(), candidate.getFingerprint());
+                        if (wasRevoked) {
+                            runOnUiThread(() -> showExplicitRetrustConfirmation(archive, manifest, candidate));
+                        } else {
+                            archive.delete();
+                            runOnUiThread(() -> showStatus(
+                                    "A different key is already trusted for this publisher. Silent key replacement is blocked.", true));
+                        }
+                        return;
+                    }
+                    runOnUiThread(() -> showInstallConfirmation(
+                            archive, manifest, candidate.getFingerprint()));
+                }))
+                .setNegativeButton("Cancel", (dialog, which) -> archive.delete())
+                .show();
+    }
+
+    private void showExplicitRetrustConfirmation(File archive,
+            PluginManifestValidator.Manifest manifest, TrustedPublisherKey candidate) {
+        new AlertDialog.Builder(this)
+                .setTitle("Publisher key was revoked")
+                .setMessage("This exact fingerprint was previously revoked for "
+                        + manifest.getPublisherId()
+                        + ". Re-trusting it restores trust for packages signed by this key. Continue only if you have independently re-checked the publisher.")
+                .setPositiveButton("Explicitly re-trust key", (dialog, which) -> IO.execute(() -> {
+                    boolean restored = PluginPublisherTrustStore.replaceAfterExplicitReTrust(
+                            getApplicationContext(), candidate);
+                    if (!restored) {
                         archive.delete();
-                        runOnUiThread(() -> showStatus(
-                                "A different key is already trusted for this publisher. Silent key replacement is blocked.", true));
+                        runOnUiThread(() -> showStatus("Publisher re-trust could not be saved.", true));
                         return;
                     }
                     runOnUiThread(() -> showInstallConfirmation(
@@ -351,6 +379,12 @@ public final class PluginV2ManagerActivity extends Activity {
             panel.addView(text("Requested: " + (manifest.getCapabilities().isEmpty()
                     ? "No capabilities" : android.text.TextUtils.join(", ", manifest.getCapabilities())),
                     11, MUTED));
+            if (item.isPublisherVerified()) {
+                Button revoke = smallButton("Revoke publisher key");
+                revoke.setOnClickListener(view -> confirmPublisherRevocation(manifest.getPublisherId()));
+                panel.addView(revoke, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
+            }
             Button remove = smallButton("Remove package");
             remove.setOnClickListener(view -> confirmRemoval(manifest.getId(), manifest.getVersion()));
             panel.addView(remove, new LinearLayout.LayoutParams(
@@ -367,6 +401,24 @@ public final class PluginV2ManagerActivity extends Activity {
         }
         showStatus(result.getInstalled().size() + " package version(s) · "
                 + result.getIssues().size() + " issue(s) · execution disabled", false);
+    }
+
+    private void confirmPublisherRevocation(String publisherId) {
+        new AlertDialog.Builder(this)
+                .setTitle("Revoke publisher key?")
+                .setMessage("Revoke the currently trusted key for " + publisherId
+                        + "? Every installed package from this publisher will be quarantined. Re-trust requires a separate explicit recovery confirmation.")
+                .setPositiveButton("Revoke key", (dialog, which) -> IO.execute(() -> {
+                    boolean revoked = PluginPublisherTrustStore.revokePublisher(
+                            getApplicationContext(), publisherId);
+                    runOnUiThread(() -> {
+                        showStatus(revoked ? "Publisher key revoked; matching packages are quarantined."
+                                : "No active trusted key was found for this publisher.", !revoked);
+                        refresh();
+                    });
+                }))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void confirmRemoval(String pluginId, String version) {
