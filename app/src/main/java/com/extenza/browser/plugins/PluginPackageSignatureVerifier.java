@@ -12,7 +12,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.security.spec.ECParameterSpec;
 import java.security.spec.X509EncodedKeySpec;
 
-/** Fail-closed ECDSA P-256 package-signature verifier. */
+/** Verifies signed packages and labels unsigned packages for personal-use acceptance only. */
 public final class PluginPackageSignatureVerifier {
     private final PluginPublisherTrustStore trustStore;
     public PluginPackageSignatureVerifier(PluginPublisherTrustStore trustStore) {
