@@ -22,7 +22,7 @@ public final class PluginCapabilityDispatcher {
 
     public void handle(PluginSession session, String capabilityId,
                        Map<String, Object> payload, ResultCallback callback) {
-        if (session == null || !session.isActive() || !session.isPublisherVerified()
+        if (session == null || !session.isActive() || !session.isPackageAcceptedForPersonalUse()
                 || capabilityId == null || !session.declares(capabilityId, 1)
                 || payload == null || callback == null) {
             fail(callback, "invalid-session");
