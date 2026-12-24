@@ -104,6 +104,7 @@ public final class PluginV2PackageStoreTest {
             assertFalse(scan.getInstalled().get(0).isPublisherVerified());
             assertTrue(scan.getInstalled().get(0).getStatus().contains("quarantined"));
         } finally {
+            try { store.uninstall(pluginId, "1.0.0"); } catch (Exception ignored) { }
             archive.delete();
         }
     }
