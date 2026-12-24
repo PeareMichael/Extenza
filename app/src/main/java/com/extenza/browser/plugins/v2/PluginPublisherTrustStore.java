@@ -69,7 +69,9 @@ public final class PluginPublisherTrustStore {
         for (Map.Entry<String, ?> entry : preferences(context).getAll().entrySet()) {
             if (!entry.getKey().startsWith(PREFIX) || !(entry.getValue() instanceof String)) continue;
             String value = (String) entry.getValue();
-            String publisherId = value.substring(0, value.indexOf('\n'));
+            int separator = value.indexOf('\n');
+            if (separator <= 0) throw new IllegalStateException("Stored publisher trust record is malformed.");
+            String publisherId = value.substring(0, separator);
             result.add(decode(publisherId, value));
         }
         return Collections.unmodifiableList(result);
