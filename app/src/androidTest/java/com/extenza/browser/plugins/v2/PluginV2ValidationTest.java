@@ -1,10 +1,19 @@
 package com.extenza.browser.plugins.v2;
 
-import android.test.AndroidTestCase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public final class PluginV2ValidationTest extends AndroidTestCase {
+@RunWith(AndroidJUnit4.class)
+public final class PluginV2ValidationTest {
+    private static android.content.Context tartargetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    }
+    @Test
     public void testRepositoryLinkAccepted() {
         PluginSourceLink link = PluginSourceLink.parse("https://github.com/acme/sample-plugin");
         assertEquals(PluginSourceLink.Kind.REPOSITORY, link.getKind());
@@ -12,6 +21,7 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         assertEquals("sample-plugin", link.getRepository());
     }
 
+    @Test
     public void testReleaseTagLinkAccepted() {
         PluginSourceLink link = PluginSourceLink.parse(
                 "https://github.com/acme/sample-plugin/releases/tag/v1.2.3");
@@ -19,12 +29,14 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         assertEquals("v1.2.3", link.getTag());
     }
 
+    @Test
     public void testDirectPluginAssetAccepted() {
         PluginSourceLink link = PluginSourceLink.parse(
                 "https://github.com/acme/sample-plugin/releases/download/v1.2.3/sample.extplugin");
         assertEquals(PluginSourceLink.Kind.RELEASE_ASSET, link.getKind());
     }
 
+    @Test
     public void testNonGithubAndHttpLinksRejected() {
         assertRejected("http://github.com/acme/sample-plugin");
         assertRejected("https://example.com/acme/sample-plugin");
@@ -32,10 +44,12 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         assertRejected("https://user@github.com/acme/sample-plugin");
     }
 
+    @Test
     public void testUnsupportedAssetRejected() {
         assertRejected("https://github.com/acme/sample-plugin/releases/download/v1.2.3/sample.apk");
     }
 
+    @Test
     public void testRedirectAllowlist() {
         assertTrue(PluginSourceLink.isAllowedAssetRedirect(
                 "https://release-assets.githubusercontent.com/file"));
@@ -45,6 +59,7 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         assertFalse(PluginSourceLink.isAllowedAssetRedirect("http://objects.githubusercontent.com/file"));
     }
 
+    @Test
     public void testValidManifestAccepted() throws Exception {
         PluginManifestValidator.Manifest manifest = new PluginManifestValidator().validate(
                 validManifest().toString(), 1, 35);
@@ -53,6 +68,7 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         assertEquals(1, manifest.getCapabilities().size());
     }
 
+    @Test
     public void testUnknownCapabilityRejected() throws Exception {
         JSONObject manifest = validManifest();
         JSONArray capabilities = new JSONArray();
@@ -66,6 +82,7 @@ public final class PluginV2ValidationTest extends AndroidTestCase {
         }
     }
 
+    @Test
     public void testIncompatibleApiRejected() throws Exception {
         try {
             new PluginManifestValidator().validate(validManifest().toString(), 2, 35);
