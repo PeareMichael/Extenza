@@ -147,15 +147,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/personalUnsigned -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          APK=$(find app/build/outputs/apk/personalUnsigned -maxdepth 1 -type f -name '*.apk' -print -quit)
           test -n "$APK"
           test -s "$APK"
-          if unzip -Z1 "$APK" | grep -E '^META-INF/.*\.(RSA|DSA|EC|SF)$'; then
+          if unzip -Z1 "$APK" | grep -E 'META-INF/.*[.](RSA|DSA|EC|SF)$' >/dev/null; then
             echo "Unexpected signing metadata found in unsigned personal APK." >&2
             exit 1
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.extenza.browser'"
+          APK_SIZE_BYTES=$(wc -c < "$APK")
+          APK_SHA256=$(sha256sum "$APK" | awk '{print $1}')
           echo "PERSONAL_UNSIGNED_APK_BUILD=PASS"
-          echo "APK_SIZE_BYTES=$(wc -c < "$APK")"
-          echo "APK_SHA256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK_SIZE_BYTES=$APK_SIZE_BYTES"
+          echo "APK_SHA256=$APK_SHA256"
           echo "APK retained only in runner workspace; no artifact is uploaded."
