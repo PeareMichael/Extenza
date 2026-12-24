@@ -22,8 +22,8 @@ import java.util.zip.ZipOutputStream;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginSignatureVerifierTest {
-    private static android.content.Context tartargetContext() {
-        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    private static android.content.Context targetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
     @Test
     public void testTrustedPublisherSignaturePasses() throws Exception {
