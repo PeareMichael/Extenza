@@ -71,7 +71,7 @@ public final class BrowserUpdateService {
         JSONObject metadata;
         try { metadata = new JSONObject(new String(metadataBytes, java.nio.charset.StandardCharsets.UTF_8)); }
         catch (org.json.JSONException exception) { throw new IOException("Updater metadata is malformed.", exception); }
-        if (metadata.length() != 5 || metadata.optInt("formatVersion", -1) != 1) {
+        if (metadata.length() != 6 || metadata.optInt("formatVersion", -1) != 1) {
             throw new IOException("Unsupported updater metadata schema.");
         }
         String packageName = metadata.optString("applicationId", "");
