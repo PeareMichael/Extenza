@@ -90,8 +90,9 @@ public final class PluginJavaScriptRuntime {
             result.completeExceptionally(new IllegalArgumentException("Runtime inputs are required"));
             return result;
         }
-        if (!pluginSession.isPublisherVerified()) {
-            result.completeExceptionally(new SecurityException("A currently trusted publisher signature is required"));
+        if (!pluginSession.isExecutionAdmissionValid()) {
+            result.completeExceptionally(new SecurityException(
+                    "Plugin package admission is no longer valid"));
             return result;
         }
         if (!pluginSession.isActive()) {
@@ -100,7 +101,7 @@ public final class PluginJavaScriptRuntime {
         }
         if (!matchesSignedEntry(pluginSession, pluginSource)) {
             result.completeExceptionally(new SecurityException(
-                    "Runtime source does not match the signed package entry point"));
+                    "Runtime source does not match the validated package entry point"));
             return result;
         }
         if (pluginSource.isEmpty()
@@ -147,7 +148,7 @@ public final class PluginJavaScriptRuntime {
 
                 isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(10, TimeUnit.SECONDS);
                 isolate.evaluateJavaScriptAsync(pluginSource).get(10, TimeUnit.SECONDS);
-                // Lifecycle callbacks are host-dispatched only after signed entry evaluation.
+                // Lifecycle callbacks run only after the validated package entry is evaluated.
                 isolate.evaluateJavaScriptAsync(START_LIFECYCLE).get(10, TimeUnit.SECONDS);
 
                 runtime.startExpiry();
