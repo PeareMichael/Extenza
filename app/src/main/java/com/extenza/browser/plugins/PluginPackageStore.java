@@ -329,7 +329,10 @@ public final class PluginPackageStore {
         public long getExpandedBytes() { return result.getExpandedBytes(); }
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return false; }
-        public boolean isPublisherVerified() { return publisherVerified; }
+        public boolean isPublisherVerified() {
+            return publisherVerified && result.hasSignature();
+        }
+        public boolean isPackageAccepted() { return publisherVerified; }
         public PluginPackageValidator.Result getValidatedPackage() { return result; }
     }
 }
