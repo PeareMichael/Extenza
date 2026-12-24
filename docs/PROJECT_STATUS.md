@@ -2,7 +2,6 @@
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains preserved).
 **Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14`.
-**Latest architecture/status documentation commit:** `a48c574674363543abb8486f4a67175315738fbf`.
 **Current focus:** Validate the integrated V2 plugin manager, then complete update lifecycle and the browser APK updater. No signing.
 **CI:** Run `51657786383` passed the source test script, Android instrumentation test-source compilation, debug assembly and lint for the disabled-only package-store batch. Latest run `51658674010` is pending for the integrated V2 manager, trust/revocation UI and strict JSON/archive hardening. Instrumentation tests are compiled, not executed on a device.
 **Overall status:** The browser core is present. The Plugins entry point now opens the V2 manager, which validates GitHub/local packages, performs Ed25519 publisher fingerprint review, installs trusted packages disabled, revalidates stored archives, quarantines revoked/changed trust, and supports removal. Plugin execution remains disabled. Plugin updates/rollback, settings, permission grant lifecycle, runtime acceptance, registry trust, and browser APK updater remain incomplete. No final APK has been signed or device-verified.
@@ -29,7 +28,7 @@
 
 Historical status and implementation notes below are retained for context; the branch-specific state above is authoritative.
 
-## Verified progress
+## Historical progress from the prior-generation implementation (reference only)
 
 ### Android browser core
 - [x] Native Android browser core: search/address, HTTP(S) rendering, essential navigation, TLS rejection, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
