@@ -13,6 +13,9 @@
             android:name=".plugins.PluginManagerActivity"
             android:exported="false" />
         <activity
+            android:name=".plugins.v2.PluginV2ManagerActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
