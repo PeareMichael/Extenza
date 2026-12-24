@@ -246,14 +246,14 @@ public final class PluginPackageRegistry {
             }
             if (validator == null) {
                 if (attestPublisher || lifecycleStore != null) {
-                    throw new IOException("Package validator is required for signed package recovery");
+                    throw new IOException("Package validator is required for source package recovery");
                 }
             } else {
                 final PluginPackageValidator.Result signedPackage;
-                try (InputStream input = new FileInputStream(signedArchive.toFile())) {
+                try (InputStream input = new FileInputStream(sourceArchive.toFile())) {
                     signedPackage = validator.validate(input);
                 } catch (PluginPackageValidator.ValidationException exception) {
-                    throw new IOException("Stored signed package is invalid", exception);
+                    throw new IOException("Stored source package is invalid", exception);
                 }
                 if (!id.equals(signedPackage.getPluginId())
                         || !version.equals(signedPackage.getVersion())
