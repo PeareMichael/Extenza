@@ -2,13 +2,13 @@ package com.extenza.browser.plugins.v2;
 
 import android.test.AndroidTestCase;
 
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
+import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
 
 public final class PluginPublisherTrustStoreTest extends AndroidTestCase {
     public void testTrustPersistsAndCanBeRevoked() throws Exception {
         String publisherId = "trust-test-" + System.nanoTime();
-        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Ed25519PrivateKeyParameters pair = new Ed25519PrivateKeyParameters(new SecureRandom());
         TrustedPublisherKey approved = TrustedPublisherKey.acceptAfterExplicitUserApproval(
                 publisherId, rawPublicKey(pair));
         assertTrue(PluginPublisherTrustStore.trustAfterExplicitApproval(getContext(), approved));
@@ -23,8 +23,8 @@ public final class PluginPublisherTrustStoreTest extends AndroidTestCase {
 
     public void testKeyReplacementRequiresSeparateRetrustPath() throws Exception {
         String publisherId = "rotation-test-" + System.nanoTime();
-        KeyPair first = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-        KeyPair second = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Ed25519PrivateKeyParameters first = new Ed25519PrivateKeyParameters(new SecureRandom());
+        Ed25519PrivateKeyParameters second = new Ed25519PrivateKeyParameters(new SecureRandom());
         TrustedPublisherKey original = TrustedPublisherKey.acceptAfterExplicitUserApproval(
                 publisherId, rawPublicKey(first));
         TrustedPublisherKey replacement = TrustedPublisherKey.acceptAfterExplicitUserApproval(
@@ -40,10 +40,7 @@ public final class PluginPublisherTrustStoreTest extends AndroidTestCase {
         }
     }
 
-    private static byte[] rawPublicKey(KeyPair pair) {
-        byte[] encoded = pair.getPublic().getEncoded();
-        byte[] raw = new byte[32];
-        System.arraycopy(encoded, encoded.length - raw.length, raw, 0, raw.length);
-        return raw;
+    private static byte[] rawPublicKey(Ed25519PrivateKeyParameters pair) {
+        return pair.generatePublicKey().getEncoded();
     }
 }
