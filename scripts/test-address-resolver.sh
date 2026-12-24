@@ -17,6 +17,7 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/StrictJsonParser.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageValidator.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageStore.java" \
+  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginInstallationCoordinator.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageRegistry.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPublisherTrustStore.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageSignatureVerifier.java" \
