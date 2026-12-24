@@ -590,7 +590,36 @@ public final class PluginPackageValidator {
             return manifest.signature == null ? null : manifest.signature.algorithm;
         }
         public String getPublisherKeyFingerprint() {
-            return manifest.signature == null ? null : manifest.signature.keyFingerprint;
+            if (manifest.signature != null) return manifest.signature.keyFingerprint;
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                updateIdentity(digest, "EXTENZA-PERSONAL-USE-UNSIGNED-V1");
+                updateIdentity(digest, manifest.id);
+                updateIdentity(digest, manifest.version);
+                updateIdentity(digest, manifest.publisherId);
+                updateIdentity(digest, manifest.entryPath);
+                for (FileRecord file : manifest.files) {
+                    updateIdentity(digest, file.path);
+                    updateIdentity(digest, Long.toString(file.size));
+                    updateIdentity(digest, file.sha256);
+                }
+                StringBuilder out = new StringBuilder(64);
+                for (byte value : digest.digest()) {
+                    out.append(Character.forDigit((value >>> 4) & 15, 16));
+                    out.append(Character.forDigit(value & 15, 16));
+                }
+                return out.toString();
+            } catch (NoSuchAlgorithmException impossible) {
+                throw new IllegalStateException("SHA-256 is unavailable", impossible);
+            }
+        }
+        private void updateIdentity(MessageDigest digest, String value) {
+            byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+            digest.update((byte) (bytes.length >>> 24));
+            digest.update((byte) (bytes.length >>> 16));
+            digest.update((byte) (bytes.length >>> 8));
+            digest.update((byte) bytes.length);
+            digest.update(bytes);
         }
         public byte[] getSignatureBytes() {
             return manifest.signature == null ? null : manifest.signature.value.clone();
