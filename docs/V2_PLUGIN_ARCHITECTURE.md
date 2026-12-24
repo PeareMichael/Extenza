@@ -123,10 +123,10 @@ Direct-link support accepts GitHub repository URLs, GitHub release URLs, and dir
 - [ ] Registry client and strict schema parser (not started).
 - [x] Direct GitHub source-link classifier with HTTPS/path validation and a release-asset redirect host allowlist (GitHub API resolution/download still pending).
 - [x] Bounded private-staging downloader with progress callbacks, redirect allowlist, retry-ready failure handling, cleanup and SHA-256 comparison (caller must supply authenticated metadata).
-- [ ] Package archive parser and publisher-signature verifier (manifest metadata validator and downloaded-file SHA-256 comparison are implemented; archive/signature verification remains pending).
+- [ ] Publisher-signature verifier (bounded archive extraction, manifest validation, package file-hash validation and signature-payload construction are implemented; cryptographic publisher verification remains pending).
 - [ ] Installed-plugin inventory and settings storage.
 - [ ] Compatibility and permissions review UI.
-- [ ] Automated tests for source-link and manifest validation (test source added; execution pending).\n- [ ] Archive traversal, tampering and ambiguous-asset tests.
+- [ ] Automated tests for source-link, manifest, archive traversal and tampered file contents (test sources added; execution pending).\n- [ ] End-to-end tests for ambiguous release assets and download redirect failures.
 
 ### Phase 2 — Install/update lifecycle
 - [ ] Explicit install, update, update-all, disable, enable and remove.
@@ -157,6 +157,7 @@ This document specifies the design only. No V2 plugin runtime, registry, downloa
 - Added `plugins/v2/PluginSourceLink.java`: classifies HTTPS GitHub repository, release-tag and `.extplugin` release-asset links; rejects other hosts/schemes and defines an exact release-asset redirect host allowlist.
 - Added `plugins/v2/GitHubPluginReleaseResolver.java`: retrieves official GitHub release metadata, rejects draft/prerelease releases by default, requires exactly one matching `.extplugin` asset, and requires GitHub's SHA-256 asset digest.
 - Added `plugins/v2/PluginDownloadService.java`: downloads the resolved asset over HTTPS, applies a strict redirect allowlist and 50 MiB limit, reports progress, removes incomplete files, and compares the completed file against the supplied SHA-256 digest.\n- Added `plugins/v2/PluginAcquisitionService.java`: coordinates link parsing, official release resolution, download and final size/digest checks; it explicitly marks returned files as not installable until package and publisher verification are complete.
-- Added `plugins/v2/PluginManifestValidator.java`: validates manifest schema, compatibility ranges, fixed entry point and initial capability allowlist. This is metadata validation only.
-- Added Android instrumentation test source for accepted/rejected links, redirect policy, valid manifest, unknown capabilities and incompatible API. Tests have not yet been executed. No GitHub Actions push workflow run was returned for the implementation commit, so build/test status remains unverified.
-- Digest verification is not publisher authentication. Detached signature verification, archive validation, install UI and plugin runtime are not implemented. V2 plugin execution remains disabled and nothing is wired into the browser UI yet.
+- Added `plugins/v2/PluginManifestValidator.java`: validates manifest schema, compatibility ranges, fixed entry point and initial capability allowlist.
+- Added `plugins/v2/PluginArchiveValidator.java`: bounded ZIP extraction, path-traversal/duplicate/unsupported-file checks, UTF-8 metadata validation, manifest compatibility validation, per-file SHA-256 verification, and canonical signature-payload construction. It deliberately reports packages as untrusted and non-installable until publisher signature verification exists.
+- Added Android instrumentation test sources for accepted/rejected links, redirect policy, manifest validation, unknown capabilities, incompatible API, archive traversal, tampered file contents and the untrusted/non-installable status. Tests have not yet been executed. No GitHub Actions push workflow run was returned for the implementation commits, so build/test status remains unverified.
+- Digest verification is not publisher authentication. Cryptographic detached-signature verification, install UI, installed-plugin database, registry catalogue UI and plugin runtime are not implemented. V2 plugin execution remains disabled and nothing is wired into the browser UI yet.
