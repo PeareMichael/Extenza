@@ -76,7 +76,9 @@ public final class PluginArchiveValidator {
                     if (++entryCount > MAX_ENTRIES) throw new IOException("Plugin archive has too many entries.");
                     String name = entry.getName();
                     validateEntryName(name);
-                    if (!seen.add(name)) throw new IOException("Plugin archive contains duplicate paths.");
+                    if (!seen.add(name.toLowerCase(Locale.ROOT))) {
+                        throw new IOException("Plugin archive contains duplicate or case-colliding paths.");
+                    }
                     if (entry.isDirectory()) {
                         File directory = safeTarget(extraction, name);
                         if (!directory.exists() && !directory.mkdirs()) {
@@ -144,14 +146,19 @@ public final class PluginArchiveValidator {
     private static void validateEntryName(String name) throws IOException {
         if (name == null || name.isEmpty() || name.length() > 240
                 || name.startsWith("/") || name.startsWith("\\")
-                || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
-                || name.indexOf(0) >= 0) {
+                || name.indexOf('\\\\') >= 0 || name.indexOf(':') >= 0
+                || name.indexOf(0) >= 0 || !name.matches("[A-Za-z0-9._/-]+")) {
             throw new IOException("Plugin archive contains an unsafe path.");
         }
-        String[] segments = name.split("/");
-        for (String segment : segments) {
-            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) {
-                if (segment.isEmpty() && name.endsWith("/") && segment.equals(segments[segments.length - 1])) continue;
+        String[] segments = name.split("/", -1);
+        if (segments.length > 8) throw new IOException("Plugin archive path is too deep.");
+        for (int index = 0; index < segments.length; index++) {
+            String segment = segments[index];
+            if (segment.isEmpty()) {
+                if (index == segments.length - 1 && name.endsWith("/")) continue;
+                throw new IOException("Plugin archive contains an empty path segment.");
+            }
+            if (".".equals(segment) || "..".equals(segment)) {
                 throw new IOException("Plugin archive contains path traversal.");
             }
         }
