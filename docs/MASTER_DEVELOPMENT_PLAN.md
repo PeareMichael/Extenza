@@ -260,49 +260,37 @@ These are later roadmap capabilities, not prerequisites for the first independen
 
 ## 12. Development roadmap and stage gates
 
-### Phase 0 — Specification and architecture freeze
-- Finalise browser-core boundaries and plugin-first scope.
-- Specify package manifest, capability model, permission broker, runtime adapter contract, and threat model.
-- Define API versioning, lifecycle, compatibility, and test strategy.
-- Record unresolved decisions explicitly.
-- **Exit gate:** Reviewed specifications, architecture diagrams, threat model, and measurable acceptance criteria exist.
+The detailed, task-level execution sequence is maintained in [docs/EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md). That roadmap reorganises delivery into five measurable phases without changing approved product direction or the architecture defined in this document.
 
-### Phase 1 — Independent Android browser foundation
-- Create the Android project and minimal application shell.
-- Implement search/address input, navigation, rendering, loading/error states, and essential security.
-- Establish the rendering adapter boundary.
-- Verify the browser works with no plugins installed.
-- **Exit gate:** Browser core passes its standalone functional and security checks.
+### Phase 1 — First usable personal-use APK
+- Deliver a working Android browser APK for the owner's personal use.
+- Verify minimum independent browsing and essential navigation on the target device.
+- Integrate the agreed installer path, explicit package trust/acceptance and permission review.
+- Install, enable and run the basic Admin Diagnostics plugin in the isolated runtime.
+- Display its real diagnostic report through a host-owned interface accessible from the browser experience.
+- Complete end-to-end device acceptance and the approved user-controlled APK signing/handoff.
+- **Exit gate:** the owner installs and uses the personal APK; browsing works; Admin Diagnostics installs, runs, displays truthful results, stops/restarts and uninstalls cleanly.
 
-### Phase 2 — Universal plugin engine foundation
-- Implement manifest parsing and package validation.
-- Implement plugin registry, lifecycle, dependency checks, and isolated storage.
-- Implement the first JavaScript/TypeScript runtime adapter.
-- Implement capability registry and permission broker.
-- Add enable/disable, uninstall, diagnostics, and recovery.
-- **Exit gate:** A sample plugin can be installed, permissioned, run, disabled, updated, and removed without compromising browser operation.
+### Phase 2 — Complete and harden the core browser
+- Finish the agreed minimal browser behaviour, security, error/offline handling, downloads, accessibility and device stability.
+- Preserve the independently usable browser when plugins are absent or fail.
+- **Exit gate:** standalone browser acceptance passes on the supported Android baseline.
 
-### Phase 3 — Browser/plugin integration
-- Connect plugins through narrow, versioned browser APIs.
-- Add permission-checked UI contributions and plugin messaging.
-- Verify plugin crashes and incompatibilities do not take down core browsing.
-- **Exit gate:** Independent browser and plugin engine operate together with isolation and recovery demonstrated.
+### Phase 3 — Complete plugin foundation and reusable template
+- Reconcile and complete the installer/package contract, permissions, runtime, lifecycle, UI integration, recovery and plugin management.
+- Finish the reusable developer template, tests and documentation.
+- Validate the contract with Admin Diagnostics and a second independent sample plugin.
+- **Exit gate:** both samples can be built, validated, installed, permissioned, run, stopped, recovered and removed without affecting browsing.
 
-### Phase 4 — Plugin developer foundation
-- Publish API and package documentation.
-- Add templates, sample plugins, validation tools, and local developer workflow.
-- Add automated compatibility and security checks.
-- **Exit gate:** An external developer can build, validate, install, and debug a plugin using documented tools.
+### Phase 4 — Developer experience and controlled distribution
+- Add developer tooling, validation/test workflow, documentation, import/export, controlled release/update checks and later catalogue/discovery controls.
+- **Exit gate:** an independent developer can follow the documented workflow end to end without bypassing trust or permission controls.
 
-### Phase 5 — Advanced runtimes and composition
-- Evaluate and add further runtime adapters only when their security and maintenance costs are justified.
-- Expand messaging, events, queues, and workflow composition.
-- **Exit gate:** Each added runtime/capability has a documented threat model and passes its own acceptance suite.
+### Phase 5 — Advanced plugin ecosystem
+- Consider visual Plugin Studio, advanced security analysis, controlled inter-plugin composition, additional runtimes, optional AI/cloud capabilities and mature marketplace operations.
+- **Exit gate:** each advanced capability has its own security, privacy, compatibility, resource and operational acceptance evidence.
 
-### Phase 6 — Creation, cloud, and distribution ecosystem
-- Consider visual Plugin Studio, AI-assisted creation, cloud/hybrid capabilities, catalogue/marketplace, and publisher systems.
-- Keep each capability optional and independently deployable.
-- **Exit gate:** Privacy, security, operational, moderation, support, and cost controls are demonstrated before public availability.
+Phases are sequential delivery gates, not a requirement to redo already implemented work. Existing implementation must be revalidated against the current phase acceptance criteria. Phase 1 is the immediate priority; Phase 5 is not a prerequisite for a useful personal browser.
 
 ## 13. Testing and acceptance criteria
 
