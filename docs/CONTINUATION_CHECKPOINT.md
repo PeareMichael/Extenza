@@ -2,7 +2,6 @@
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains untouched).
 **Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14`.
-**Latest documentation checkpoint:** `a48c574674363543abb8486f4a67175315738fbf`.
 **Latest CI:** run `51657786383` passed source tests, Android test-source compilation, debug assembly and lint for the V2 package-store batch. Run `51658674010` is pending for the integrated V2 manager and strict metadata/archive hardening.
 **Instrumentation tests:** AndroidX JUnit4 test sources compile successfully in CI; they have not been executed on an emulator or physical device.
 **Signing:** No APK signing has been performed or authorised.
@@ -27,7 +26,7 @@
 5. Implement the browser GitHub Releases APK updater: numeric versionCode comparison, release notes, APK download, SHA-256 verification, package/signature continuity checks and Android installer handoff with user confirmation.
 6. Run CI, emulator tests and target-device acceptance where available. Only then prepare the final production APK. Signing still requires separate explicit approval for that exact operation.
 
-## Current verified state
+## Historical prior-generation notes — superseded by the V2 state above
 - Native Android browser core includes search/address, HTTP(S) rendering, essential navigation, TLS certificate rejection, safe WebView defaults, renderer recovery, and HTTP(S) downloads.
 - BrowserEngine keeps the browser shell separate from the WebView adapter.
 - The main screen and Plugins manager use the approved premium dark/cyan refinement; physical-device visual acceptance remains pending.
