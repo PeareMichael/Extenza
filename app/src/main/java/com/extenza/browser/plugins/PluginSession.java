@@ -70,8 +70,8 @@ public final class PluginSession {
             throw new IllegalArgumentException("Validated package and signature verifier are required");
         }
         PluginPackageSignatureVerifier.Result verification = verifier.verify(validatedPackage);
-        if (!verification.isVerified()) {
-            throw new IllegalArgumentException("Trusted publisher signature required: "
+        if (!verification.isAcceptedForPersonalUse()) {
+            throw new IllegalArgumentException("Package is not accepted for personal use: "
                     + verification.getStatus().name());
         }
         signedPackage = validatedPackage;
@@ -93,8 +93,8 @@ public final class PluginSession {
 
     /** Rechecks the live trust pin so revocation stops subsequent host calls. */
     public boolean isPublisherVerified() {
-        return publisherVerified && signedPackage != null && signatureVerifier != null
-                && signatureVerifier.verify(signedPackage).isVerified();
+        return signedPackage != null && signatureVerifier != null
+                && signatureVerifier.verify(signedPackage).isAcceptedForPersonalUse();
     }
 
     public String getEntryPath() { return entryPath; }
