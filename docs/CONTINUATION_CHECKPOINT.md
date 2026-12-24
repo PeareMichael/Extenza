@@ -8,12 +8,12 @@
 
 ## Exact resume point
 
-1. Review draft PR #1 (GitHub link installer) and draft PR #2 (unsigned personal-use admission) against stable `main`; neither is merged.
-2. Choose one minimal supported install route and ensure all admission paths share validation and permission enforcement.
-3. Correct CI's debug APK artifact upload to comply with the approved no-debug-handoff rule.
-4. Implement a browser-accessible, host-owned diagnostics panel. The current `ui.panel.show` handler is an Android AlertDialog associated with the Plugin Manager Activity, not a persistent browser surface.
+1. Focus-review the stacked draft PRs: PR #1 head `4840ff58731e177ebf6545f6ab11225878b9830e` adds GitHub release ZIP installation and compliant source-only CI; PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b` adds explicit unsigned personal-use admission and direct repository/branch source installation. Neither is merged. PR #2 CI run `51482698545` passed dependency-free tests, release compilation and lint.
+2. Use PR #2 as the leading installer candidate only after code review; retain the signed third-party trust path and make unsigned personal-use acceptance explicit.
+3. Keep CI to tests, release compilation and lint without APK artifacts. The main workflow uploads a debug APK; a separate test branch uploaded an unsigned APK. Both conflict with approved product decision 23.
+4. Implement a browser-accessible, host-owned diagnostics panel. Current `ui.panel.show` is an Android AlertDialog associated with the Plugin Manager Activity, not a persistent browser surface.
 5. Complete target-device browser and Admin Diagnostics acceptance.
-6. Prepare the personal APK only after all acceptance checks; signing requires the retained user-controlled identity and explicit approval.
+6. Prepare the personal APK only after acceptance; signing requires the retained user-controlled identity and explicit approval.
 
 ## Verified facts and boundaries
 
