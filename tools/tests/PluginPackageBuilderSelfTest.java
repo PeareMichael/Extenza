@@ -23,13 +23,13 @@ public final class PluginPackageBuilderSelfTest {
     private static int assertions;
 
     public static void main(String[] args) throws Exception {
-        buildsAndVerifiesSignedPackage();
+        buildsUnsignedPersonalUsePackage();
         rejectsUnknownAndDuplicateCapabilities();
         rejectsOversizedSource();
         System.out.println("PluginPackageBuilder: " + assertions + " assertions passed");
     }
 
-    private static void buildsAndVerifiesSignedPackage() throws Exception {
+    private static void buildsUnsignedPersonalUsePackage() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-");
         try {
             KeyPair pair = keyPair();
@@ -47,28 +47,30 @@ public final class PluginPackageBuilderSelfTest {
                     + "'browser.navigation.read', 1, {}); await extenza.request("
                     + "'ui.toast.show', 1, {message: 'Hello from EXTENZA'}); })();";
             PluginPackageBuilder.BuildResult built = builder.build("com.example.hello",
-                    "Hello Plugin", "1.0.0", "A signed test plugin.", source,
+                    "Hello Plugin", "1.0.0", "A personal-use test plugin.", source,
                     capabilities, directory.toFile());
             File archive = built.getArchive();
             equal(true, archive.isFile() && archive.length() > 0, "builder creates archive");
             equal("com.example.hello", built.getValidatedPackage().getPluginId(),
                     "validated plugin ID");
-            equal(PluginPackageSignatureVerifier.Status.VERIFIED,
+            equal(PluginPackageSignatureVerifier.Status.PERSONAL_USE_UNSIGNED,
                     verifier.verify(built.getValidatedPackage()).getStatus(),
-                    "signature verifies against local publisher pin");
+                    "builder creates an unsigned package for personal use");
+            equal(true, verifier.verify(built.getValidatedPackage()).isAcceptedForPersonalUse(),
+                    "unsigned package is accepted only by personal-use policy");
+            equal(false, built.getValidatedPackage().hasSignature(),
+                    "builder does not add publisher signature");
             equal(built.getPublisherFingerprint(),
                     built.getValidatedPackage().getPublisherKeyFingerprint(),
                     "builder result fingerprint matches manifest");
-            PluginPublisherTrustStore.TrustedPublisherKey pin = trust.find(
-                    PluginPackageBuilder.LOCAL_PUBLISHER_ID, built.getPublisherFingerprint());
-            equal(PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE,
-                    pin.getState(), "local publisher enrolled as active");
+            equal(null, trust.find(PluginPackageBuilder.LOCAL_PUBLISHER_ID,
+                    built.getPublisherFingerprint()), "builder does not create or enroll a signing key");
 
             Map<String, String> entries = readZip(archive);
             equal(true, entries.containsKey("manifest.json"), "manifest is packaged");
             equal(source, entries.get("plugin/main.js"), "exact source is packaged");
-            equal(true, entries.get("manifest.json").contains("SHA256withECDSA"),
-                    "signature algorithm is declared");
+            equal(false, entries.get("manifest.json").contains("\"signature\""),
+                    "manifest contains no signature block");
             archive.delete();
         } finally { deleteTree(directory); }
     }
