@@ -794,9 +794,12 @@ public final class PluginManagerActivity extends Activity {
                             validated.getVersion(), request.getId(), request.getVersion());
                     checked[index] = existing != null
                             && existing.getDecision() == PluginGrant.Decision.GRANTED;
+                    String panelRequirement = "ui.panel.show".equals(request.getId())
+                            ? "\nREQUIRED TO DISPLAY THE ADMIN DIAGNOSTICS PANEL" : "";
                     labels[index] = request.getId() + " v" + request.getVersion()
                             + "\n" + definition.getPurpose()
                             + " · " + definition.getRisk().name()
+                            + panelRequirement
                             + "\nPublisher reason: " + request.getReason();
                 }
                 runOnUiThread(() -> showPermissionChoices(validated, requests, labels, checked));
@@ -839,7 +842,21 @@ public final class PluginManagerActivity extends Activity {
                         now, 0, PluginPermissionBroker.CURRENT_GRANT_POLICY_VERSION);
                 grantStore.save(grant);
             }
-            runOnUiThread(() -> showStatus("Permission decisions saved. Plugin remains disabled.", false));
+            boolean panelRequested = false;
+            boolean panelGranted = false;
+            for (int index = 0; index < requests.size(); index++) {
+                if ("ui.panel.show".equals(requests.get(index).getId())) {
+                    panelRequested = true;
+                    panelGranted = checked[index];
+                    break;
+                }
+            }
+            final String permissionStatus = !panelRequested
+                    ? "Permission decisions saved. Plugin remains disabled."
+                    : (panelGranted
+                        ? "Panel permission granted. Tap Enable & run to display the diagnostics panel."
+                        : "Panel permission is OFF. Grant ui.panel.show in Permissions to display the diagnostics panel.");
+            runOnUiThread(() -> showStatus(permissionStatus, false));
         } catch (Exception exception) {
             runOnUiThread(() -> showStatus("Permission update failed: "
                     + safeMessage(exception), true));
@@ -1162,7 +1179,17 @@ public final class PluginManagerActivity extends Activity {
 
     /** Called after the host accepts a bounded plugin panel request. */
     public void onPluginPanelReady(String pluginId) {
-        showStatus("Report ready for " + pluginId + " · Back to browser to view it", false);
+        PluginUiPanelState.Panel panel = PluginUiPanelState.get();
+        if (panel == null || !pluginId.equals(panel.getPluginId())) {
+            showStatus("The plugin requested a panel, but its report is unavailable.", true);
+            return;
+        }
+        showStatus("Diagnostics panel displayed: " + panel.getTitle(), false);
+        new AlertDialog.Builder(this)
+                .setTitle(panel.getTitle())
+                .setMessage(panel.getMessage())
+                .setPositiveButton("Back to browser", (dialog, which) -> finish())
+                .show();
     }
 
     private void showStatus(String value, boolean error) {
