@@ -5,7 +5,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,10 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Enumeration;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
@@ -125,7 +121,7 @@ public final class PluginArchiveValidator {
 
             PluginManifestValidator.Manifest manifest;
             try {
-                manifest = manifestValidator.validate(new String(manifestBytes, StandardCharsets.UTF_8),
+                manifest = manifestValidator.validate(decodeUtf8(manifestBytes),
                         currentExtenzaApi, androidSdk);
             } catch (PluginManifestValidator.IOExceptionLike exception) {
                 throw new IOException("Plugin manifest validation failed: " + exception.getMessage(), exception);
@@ -147,7 +143,7 @@ public final class PluginArchiveValidator {
         if (name == null || name.isEmpty() || name.length() > 240
                 || name.startsWith("/") || name.startsWith("\\")
                 || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
-                || name.indexOf('\u0000') >= 0) {
+                || name.indexOf(0) >= 0) {
             throw new IOException("Plugin archive contains an unsafe path.");
         }
         String[] segments = name.split("/");
@@ -181,7 +177,7 @@ public final class PluginArchiveValidator {
 
     private static void verifyIntegrity(byte[] integrityBytes,
             TreeMap<String, byte[]> extractedHashes) throws IOException, JSONException {
-        JSONObject root = new JSONObject(new String(integrityBytes, StandardCharsets.UTF_8));
+        JSONObject root = new JSONObject(decodeUtf8(integrityBytes));
         if (root.getInt("formatVersion") != 1) throw new IOException("Unsupported integrity format.");
         JSONObject declared = root.getJSONObject("files");
         Set<String> actualNames = new HashSet<>(extractedHashes.keySet());
@@ -218,6 +214,17 @@ public final class PluginArchiveValidator {
         return output.toByteArray();
     }
 
+    private static String decodeUtf8(byte[] bytes) throws IOException {
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException exception) {
+            throw new IOException("Plugin metadata is not valid UTF-8.", exception);
+        }
+    }
+
     private static byte[] readBounded(File file, int max) throws IOException {
         long length = file.length();
         if (length < 1 || length > max) throw new IOException("Plugin metadata file has invalid size.");
@@ -241,7 +248,7 @@ public final class PluginArchiveValidator {
         if (file == null || !file.exists()) return;
         File[] children = file.listFiles();
         if (children != null) for (File child : children) deleteRecursively(child);
-        if (!file.delete()) file.deleteOnExit();
+        file.delete();
     }
 
     public static final class ValidatedArchive {
