@@ -12,6 +12,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 
 /** Resolves public GitHub repository/release links to a signed EXTENZA plugin ZIP. */
@@ -52,20 +54,36 @@ final class GitHubReleasePackageDownloader {
         if (assets == null || assets.length() == 0) {
             throw new IOException("This GitHub release has no downloadable plugin assets");
         }
-        String assetUrl = null;
+        List<String> pluginArchives = new ArrayList<>();
+        List<String> zipArchives = new ArrayList<>();
         for (int i = 0; i < assets.length(); i++) {
             JSONObject asset = assets.optJSONObject(i);
             if (asset == null) continue;
             String name = asset.optString("name", "");
             String candidate = asset.optString("browser_download_url", "");
-            if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")
-                    && candidate.startsWith("https://github.com/")) {
-                assetUrl = candidate;
-                break;
+            if (!name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")
+                    || !candidate.startsWith("https://github.com/")) {
+                continue;
+            }
+            zipArchives.add(candidate);
+            if (name.toLowerCase(java.util.Locale.ROOT).contains("plugin")) {
+                pluginArchives.add(candidate);
             }
         }
-        if (assetUrl == null) {
+
+        // Prefer an explicitly named plugin package. Never silently select an
+        // arbitrary ZIP when a release contains multiple unrelated archives.
+        final String assetUrl;
+        if (pluginArchives.size() == 1) {
+            assetUrl = pluginArchives.get(0);
+        } else if (pluginArchives.size() > 1) {
+            throw new IOException("This release contains multiple plugin ZIP assets; keep one unambiguous plugin package");
+        } else if (zipArchives.size() == 1) {
+            assetUrl = zipArchives.get(0);
+        } else if (zipArchives.isEmpty()) {
             throw new IOException("No .zip plugin package found in this GitHub release");
+        } else {
+            throw new IOException("This release contains multiple ZIP assets; name the signed package with 'plugin' or keep only one ZIP");
         }
         return downloadAsset(assetUrl, cacheDirectory);
     }
