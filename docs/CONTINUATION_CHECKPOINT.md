@@ -2,7 +2,7 @@
 
 **Active branch:** `extenza-v2-foundation` (the historical `main` branch remains untouched).
 **Latest verified source checkpoint:** `3a8d2727d52d618b4265de9b039d24f3ef3f87af`.
-**Latest CI validation:** run `51657405279` is building the AndroidX instrumentation-test migration and plugin-execution hard gate. It has not completed yet.
+**Latest CI validation:** run `51657405279` passed the source test script, Android instrumentation test-source compilation, `:app:assembleDebug`, and `:app:lintDebug`.
 **Previous failure:** run `51656916569` failed during Android instrumentation-test compilation because tests extended the unavailable legacy `android.test.AndroidTestCase`. The tests and runner were migrated to AndroidX JUnit4; the current CI run is the validation attempt.
 **Signing:** No APK signing has been performed or authorised by this continuation.
 
@@ -11,7 +11,7 @@
 - Browser core: native Android shell, HTTP(S) navigation/search, essential navigation controls, TLS certificate failures blocked, renderer recovery, and HTTP(S) downloads. Browser updater and full browser acceptance remain outstanding.
 - V2 plugin acquisition: GitHub repository/release/direct asset resolution, bounded private download, SHA-256 comparison, manifest compatibility validation, bounded ZIP extraction, and per-file integrity validation are implemented as source.
 - V2 publisher trust: Ed25519 verification using Bouncy Castle, explicit-approval publisher-key model, app-private trust storage, fingerprint checks, revocation, and explicit key replacement are implemented as source.
-- AndroidX JUnit4 instrumentation tests now cover link/manifest validation, archive integrity/traversal, Ed25519 signatures, and publisher trust persistence/revocation/key replacement. They are not yet confirmed passing.
+- AndroidX JUnit4 instrumentation tests covering link/manifest validation, archive integrity/traversal, Ed25519 signatures, and publisher trust persistence/revocation/key replacement compile successfully. The workflow compiles these tests but does not execute them on an emulator/device.
 - The existing `PluginManagerActivity` is still based on the earlier `manifest.json`/P-256 ECDSA package format. Its GitHub download path currently hands the new V2 `.extplugin` archive to that older validator, which expects a different package schema. This integration mismatch is a known blocker; the V2 package manager/store/trust UI must be connected before GitHub installs can work end-to-end.
 - A fail-closed hard gate now prevents plugin execution in the current manager until V2 package-format integration, trust/permission handling, runtime isolation, compatibility and acceptance tests are complete. Existing runtime code is not evidence of accepted V2 runtime security.
 - V2 plugins remain non-installable; no claim is made that the complete plugin platform is finished.
