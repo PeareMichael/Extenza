@@ -271,8 +271,8 @@ public final class PluginPackageRegistry {
                     }
                     PluginPackageSignatureVerifier.Result verification =
                             signatureVerifier.verify(signedPackage);
-                    if (!verification.isVerified()) {
-                        throw new IOException("Publisher signature is not currently trusted: "
+                    if (!verification.isAcceptedForPersonalUse()) {
+                        throw new IOException("Package is not accepted for personal use: "
                                 + verification.getStatus().name());
                     }
                     publisherVerified = true;
