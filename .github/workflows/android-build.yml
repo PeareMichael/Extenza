@@ -131,9 +131,7 @@ jobs:
 
       - name: Execute exact archive through PluginPackageValidator
         run: |
-          java -cp "$RUNNER_TEMP/classes" com.extenza.browser.plugins.ValidateExternalPluginArchive \\
-            "$RUNNER_TEMP/Admin-Diagnostics-0.1.0-unsigned.extenza.zip" \\
-            "adab07e10ef7e35b49800c0f32b9988e2757d086cc57b702e14a1ecc203cbbe4"
+          java -cp "$RUNNER_TEMP/classes" com.extenza.browser.plugins.ValidateExternalPluginArchive "$RUNNER_TEMP/Admin-Diagnostics-0.1.0-unsigned.extenza.zip" "adab07e10ef7e35b49800c0f32b9988e2757d086cc57b702e14a1ecc203cbbe4"
 
       - name: Build complete non-debug personal unsigned APK
         run: ./gradlew --no-daemon :app:assemblePersonalUnsigned
