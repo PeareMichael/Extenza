@@ -50,7 +50,7 @@ public final class PluginHostCapabilityHandler
     public void handle(PluginSession session, String capabilityId,
                        Map<String, Object> payload,
                        PluginJavaScriptRuntime.CapabilityResultCallback callback) {
-        if (session == null || !session.isActive() || !session.isPublisherVerified()
+        if (session == null || !session.isActive() || !session.isExecutionAdmissionValid()
                 || callback == null) {
             if (callback != null) callback.onError("inactive-or-untrusted-session");
             return;
