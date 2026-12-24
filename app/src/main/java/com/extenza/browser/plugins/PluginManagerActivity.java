@@ -569,9 +569,9 @@ public final class PluginManagerActivity extends Activity {
                                     + "Name: " + validated.getName() + "\n"
                                     + "Version: " + validated.getVersion() + "\n"
                                     + "Publisher: " + validated.getPublisherName() + "\n"
-                                    + "Signature: " + (admission.getStatus()
+                                    + "Package status: " + (admission.getStatus()
                                             == PluginInstallationCoordinator.AdmissionStatus.TRUSTED
-                                            ? "trusted" : "valid; publisher trust needs your review")
+                                            ? "trusted" : "unsigned personal-use package or publisher key review required")
                                     + "\n\nTap Install to continue. The plugin will remain disabled.");
                             link.setEnabled(false);
                             go.setText("Install");
