@@ -140,7 +140,22 @@ jobs:
             "$RUNNER_TEMP/Admin-Diagnostics-0.1.0-unsigned.extenza.zip" \\
             "adab07e10ef7e35b49800c0f32b9988e2757d086cc57b702e14a1ecc203cbbe4"
 
-      - name: Confirm no APK signing or packaging was performed
+      - name: Build complete non-debug personal unsigned APK
+        run: ./gradlew --no-daemon :app:assemblePersonalUnsigned
+
+      - name: Verify APK identity and absence of signing
+        shell: bash
         run: |
-          test ! -d app/build/outputs/apk
-          echo "Source validation completed without creating signing keys, signing APKs, or publishing APK artifacts."
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/personalUnsigned -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          if unzip -Z1 "$APK" | grep -E '^META-INF/.*\\.(RSA|DSA|EC|SF); then
+            echo "Unexpected signing metadata found in unsigned personal APK." >&2
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.extenza.browser'"
+          echo "PERSONAL_UNSIGNED_APK_BUILD=PASS"
+          echo "APK_SIZE_BYTES=$(wc -c < "$APK")"
+          echo "APK_SHA256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK retained only in runner workspace; no artifact is uploaded."
