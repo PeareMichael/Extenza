@@ -262,8 +262,8 @@ Routine technical decisions are delegated within the approved scope. Stop for ex
 - Admin Diagnostics v0.1.0 release exists with `Admin-Diagnostics-plugin.zip` (3,394 bytes; GitHub release asset digest `sha256:b6710c1937bc6c6623c68ad445aad07081811a1bbeadc166a4ed3a51c3443f9c`). This confirms a release asset exists, not that the host installs or runs it.
 - The plugin source declares four baseline checks and requests only `ui.panel.show` v1.
 - The current host panel handler uses a native Android AlertDialog. It is not a persistent panel embedded in the browser screen. The browser currently launches the Plugin Manager as a separate Activity.
-- Two installer-related pull requests are open and draft. Their changes are not part of `main` and must be reconciled before they are treated as integrated.
-- The current main-branch CI workflow uploads a debug APK artifact, conflicting with approved product decision 23. This must be corrected before future CI runs are treated as compliant.
+- Two installer-related pull requests are open and draft, neither merged: PR #1 (`feature/github-link-plugin-install`, head `4840ff58731e177ebf6545f6ab11225878b9830e`) adds the GitHub release ZIP downloader, shared installation coordinator, lifecycle contract and CI change that removes APK packaging/artifact upload; PR #2 (`feature/personal-unsigned-plugin-install`, head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`) is based on PR #1 and adds an explicit unsigned personal-use admission path plus direct repository/branch source installation. PR #2 removes EXTENZA's local plugin-publisher signing implementation but retains verification for signed third-party packages; this is distinct from, and does not change, the user's APK signing identity. PR #2 CI run `51482698545` passed dependency-free tests, release Java compilation and release lint. These changes remain draft candidates, not integrated main-branch functionality.
+- The current main-branch CI workflow uploads a debug APK artifact, conflicting with approved product decision 23. PR #1/PR #2 change CI to tests, release compilation and lint without APK packaging. Separately, test branch `test/admin-diagnostics-exact-zip-validator` ran `51503375904` and uploaded an unsigned personal APK artifact; this also conflicts with the approved no-APK-artifact policy and the unsigned APK is not a usable personal deliverable. Do not hand over or rely on that artifact.
 - The current status/checkpoint records contain stale historical sections. This roadmap and the new top-level status/checkpoint entries supersede stale progress statements; retain historical logs for traceability.
 
 ### Initial status classification
@@ -274,8 +274,8 @@ Routine technical decisions are delegated within the approved scope. Stop for ex
 
 ## 7. Immediate next actions
 
-1. Review the open installer PRs and exact branch diffs; choose the smallest safe integration route.
-2. Correct the Phase 1 CI policy and establish release-source validation without APK artifacts.
-3. Fix the Admin Diagnostics UI access path so it is usable from the browser experience.
+1. Use PR #2's stacked branch as the leading installer candidate after focused code review; preserve the signed third-party path and explicit unsigned personal-use warning/acceptance.
+2. Keep the PR #1/PR #2 CI policy (tests, release compilation and lint only) and reject the test-branch workflow that uploads an unsigned APK artifact.
+3. Fix the Admin Diagnostics UI access path so it can be opened from the browser experience, not only from the Plugin Manager Activity.
 4. Complete the first end-to-end host/plugin validation on the target Android device.
-5. Resolve only the defects exposed by those tests, then prepare the personal APK handoff subject to explicit signing approval.
+5. Resolve only defects exposed by those tests, then prepare the personal APK handoff subject to explicit signing approval.
