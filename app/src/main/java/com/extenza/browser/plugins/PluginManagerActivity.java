@@ -228,7 +228,10 @@ public final class PluginManagerActivity extends Activity {
         for (PluginPackageRegistry.InstalledPackage item : result.getInstalled()) {
             LinearLayout panel = panel();
             String trust = item.isPublisherVerified()
-                    ? "Publisher signature verified" : "Unverified · quarantined";
+                    ? "Publisher signature verified"
+                    : item.isUnsigned()
+                            ? "Unsigned · publisher authenticity not verified"
+                            : "Unverified · quarantined";
             TextView details = text(item.getName() + "  " + item.getVersion()
                     + "\n" + item.getPublisherName() + " · " + item.getPublisherId()
                     + "\n" + trust + " · " + (item.isEnabled() ? "Enabled" : "Disabled"),
