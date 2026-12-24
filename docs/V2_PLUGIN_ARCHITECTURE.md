@@ -123,12 +123,12 @@ Direct-link support accepts GitHub repository URLs, GitHub release URLs, and dir
 - [ ] Registry client and strict schema parser (not started).
 - [x] Direct GitHub source-link classifier with HTTPS/path validation and a release-asset redirect host allowlist.
 - [x] Official GitHub release resolver requiring one unambiguous `.extplugin` asset and GitHub SHA-256 asset metadata.
-- [x] Bounded private-staging downloader and acquisition coordinator; download results remain non-installable pending package/publisher verification.
-- [x] Bounded private-staging downloader with progress callbacks, redirect allowlist, retry-ready failure handling, cleanup and SHA-256 comparison (caller must supply authenticated metadata).
+- [x] Bounded private-staging downloader and acquisition coordinator with progress callbacks, redirect allowlist, cleanup, size limits and SHA-256 comparison. Download integrity alone never establishes publisher trust.
 - [x] Ed25519 publisher-signature verification using Bouncy Castle, app-private publisher-key trust, explicit fingerprint review, revocation tombstones and explicit re-trust of the exact revoked key. Unknown publisher flow requires the user to supply the raw public key and compare its SHA-256 fingerprint with an independent publisher source. Authenticated registry key binding and signed key rotation remain pending.
 - [x] Disabled-only V2 package store and manager UI: atomic install, bounded archive/record storage, scan-time archive/signature revalidation, quarantine on trust loss/revocation, installed inventory, explicit package removal, and no runtime execution. Settings storage and migration remain pending.
 - [ ] Compatibility and permissions review UI.
-- [ ] Automated tests for source-link, manifest, archive traversal and tampered file contents (test sources added; execution pending).\n- [ ] End-to-end tests for ambiguous release assets and download redirect failures.
+- [x] AndroidX JUnit4 test sources cover link/manifest validation, duplicate JSON keys, archive traversal/case collisions/tampering, Ed25519 signatures, trust-store revocation/re-trust and package-store install/quarantine. Run \`51657786383\` passed source tests, Android test-source compilation, debug assembly and lint for the store batch; latest integrated-manager run \`51658674010\` is pending. Instrumentation tests are compiled, not executed on an emulator/device.
+- [ ] End-to-end tests for ambiguous release assets and download redirect failures.
 
 ### Phase 2 — Install/update lifecycle
 - [x] Explicit publisher trust review and install confirmation; V2 packages install disabled only.
