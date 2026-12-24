@@ -26,4 +26,7 @@ android {
 
 dependencies {
     implementation("androidx.javascriptengine:javascriptengine:1.1.1")
+    // Lightweight Ed25519 implementation keeps plugin signature verification
+    // available on the app's full minSdk range without global JCA provider changes.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 }
