@@ -8,7 +8,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
-        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -29,4 +29,7 @@ dependencies {
     // Lightweight Ed25519 implementation keeps plugin signature verification
     // available on the app's full minSdk range without global JCA provider changes.
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
