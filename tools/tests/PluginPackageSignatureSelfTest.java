@@ -48,8 +48,21 @@ public final class PluginPackageSignatureSelfTest {
         PluginPackageValidator.Result valid = validator.validate(
                 new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
                         signedManifest, PluginPackageValidatorSelfTest.payload())));
+        PluginPackageValidator.Result unsignedPackage = validator.validate(
+                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                        manifest, PluginPackageValidatorSelfTest.payload())));
         MemoryTrustStore store = new MemoryTrustStore();
         PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(store);
+        equal(PluginPackageSignatureVerifier.Status.PERSONAL_USE_UNSIGNED,
+                verifier.verify(unsignedPackage).getStatus(),
+                "unsigned package is identified as personal-use only");
+        equal(true, verifier.verify(unsignedPackage).isAcceptedForPersonalUse(),
+                "unsigned package passes personal-use acceptance");
+        equal(false, verifier.verify(unsignedPackage).isVerified(),
+                "unsigned package is not reported as cryptographically verified");
+        PluginSession unsignedSession = new PluginSession(unsignedPackage, verifier, true);
+        equal(true, unsignedSession.isPublisherVerified(),
+                "personal-use accepted package can create a permission-gated session");
         equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
                 verifier.verify(valid).getStatus(), "unknown key is not trusted");
         File temp = Files.createTempDirectory("extenza-trusted-install").toFile();
