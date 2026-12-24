@@ -28,6 +28,11 @@ public final class PluginPublisherTrustStoreTest {
         assertEquals(approved.getFingerprint(), restored.getFingerprint());
         assertTrue(PluginPublisherTrustStore.revokePublisher(targetContext(), publisherId));
         assertNull(PluginPublisherTrustStore.findTrustedPublisher(targetContext(), publisherId));
+        assertTrue(PluginPublisherTrustStore.isPublisherKeyRevoked(
+                targetContext(), publisherId, approved.getFingerprint()));
+        assertFalse(PluginPublisherTrustStore.trustAfterExplicitApproval(targetContext(), approved));
+        assertTrue(PluginPublisherTrustStore.replaceAfterExplicitReTrust(targetContext(), approved));
+        assertNotNull(PluginPublisherTrustStore.findTrustedPublisher(targetContext(), publisherId));
     }
 
     @Test
