@@ -34,14 +34,6 @@ public final class PluginPackageBuilder {
         this.capabilityRegistry = capabilityRegistry;
     }
 
-    /** Compatibility constructor; personal-use builds deliberately do not use signing services. */
-    public PluginPackageBuilder(PluginPackageValidator validator,
-            PluginCapabilityRegistry capabilityRegistry, PluginPublisherSigner signer,
-            PluginPublisherTrustStore trustStore,
-            PluginPackageSignatureVerifier signatureVerifier) {
-        this(validator, capabilityRegistry);
-    }
-
     public BuildResult build(String pluginId, String name, String version, String description,
             String source, List<CapabilitySpec> requestedCapabilities, File outputDirectory)
             throws IOException, PluginPackageValidator.ValidationException {
