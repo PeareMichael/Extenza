@@ -300,3 +300,11 @@ Routine technical decisions are delegated within the approved scope. Stop for ex
 - CI run `51507408493` was started for commit `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`; final result must be read back before acceptance.
 - No APK was packaged or signed, no release was published, no draft PR merged, and `main` remains unchanged.
 - Physical-device acceptance on the Samsung Galaxy A14 / Android 15 remains outstanding. Milestone M1 is not complete until that test and the separately approved personal-use APK handoff succeed.
+
+
+### Phase 1 source gate result
+- CI run `51507408493` completed successfully for source commit `34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570`.
+- Passed: 44 address resolver assertions; 19 HTTPS redirect-policy assertions; 8 lifecycle contract assertions; 26 package validator assertions; 15 package store assertions; 38 signature/trust assertions; 13 package builder assertions; 17 permission broker assertions; 12 panel contract assertions; panel state regression; grant/lifecycle/namespace/navigation/trust store tests; Android release Java compilation; Android release lint.
+- Final CI step confirmed no APK signing or packaging was performed and no APK output directory was produced.
+- Stable `main` remains unchanged at `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`. PR #1 and PR #2 remain open draft PRs; neither has been merged.
+- **Current gate:** source-level validation passes. Physical-device installation/runtime/UI acceptance remains blocked until a personal-use APK can be built and signed using the retained user-controlled signing identity, following separate explicit approval. No debug or unsigned APK handoff is permitted.
