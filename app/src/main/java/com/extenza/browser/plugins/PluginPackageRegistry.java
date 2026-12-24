@@ -205,7 +205,8 @@ public final class PluginPackageRegistry {
                 String relative = directory.relativize(path).toString()
                         .replace(File.separatorChar, '/');
                 if (!relative.equals(".extenza-install-record")
-                        && !relative.equals(SIGNED_ARCHIVE)) actual.add(relative);
+                        && !relative.equals(SIGNED_ARCHIVE)
+                        && !relative.equals(UNSIGNED_ARCHIVE)) actual.add(relative);
                 return FileVisitResult.CONTINUE;
             }
         });
