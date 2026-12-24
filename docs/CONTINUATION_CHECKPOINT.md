@@ -1,3 +1,34 @@
+# CURRENT CONTINUATION CHECKPOINT — 2026-12-24
+
+**Roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
+**Current phase:** Phase 1 — First usable personal-use APK  
+**Current milestone:** M1 — Working EXTENZA APK with basic Admin Diagnostics  
+**Roadmap branch:** `roadmap/five-phase-first-apk`  
+**Audited stable baseline:** `main` at `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
+
+## Exact resume point
+
+1. Review draft PR #1 (GitHub link installer) and draft PR #2 (unsigned personal-use admission) against stable `main`; neither is merged.
+2. Choose one minimal supported install route and ensure all admission paths share validation and permission enforcement.
+3. Correct CI's debug APK artifact upload to comply with the approved no-debug-handoff rule.
+4. Implement a browser-accessible, host-owned diagnostics panel. The current `ui.panel.show` handler is an Android AlertDialog associated with the Plugin Manager Activity, not a persistent browser surface.
+5. Complete target-device browser and Admin Diagnostics acceptance.
+6. Prepare the personal APK only after all acceptance checks; signing requires the retained user-controlled identity and explicit approval.
+
+## Verified facts and boundaries
+
+- Main-branch source has native Android browser and plugin security/runtime foundations.
+- Main CI run 51447946369 passed tests, Android debug assembly, lint and debug artifact upload on commit 1f7ca34ab9e5dac792d3babe07663da890231d52. This is CI evidence only, not device acceptance.
+- Admin Diagnostics v0.1.0 has a published GitHub ZIP asset; package install/run on the target device remains unverified.
+- The main workflow currently uploads a debug APK, conflicting with approved product decision 23; change the workflow before treating future CI as compliant.
+- Do not sign, change signing arrangements, merge draft PRs, or publish releases without the required explicit approval.
+
+## Resume command
+
+Use `/continue` to resume from this exact checkpoint. Do not restart completed audit work or claim any unverified result.
+
+---
+
 # EXTENZA — Continuation Checkpoint
 
 **Latest source commit:** 1f7ca34ab9e5dac792d3babe07663da890231d52 on main.
