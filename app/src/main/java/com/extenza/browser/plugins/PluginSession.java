@@ -37,9 +37,13 @@ public final class PluginSession {
         if (validatedPackage == null) {
             throw new IllegalArgumentException("validatedPackage is required");
         }
+        if (validatedPackage.hasSignature()) {
+            throw new IllegalArgumentException(
+                    "Signed packages must use the live publisher-verification constructor");
+        }
         if (validatedPackage.requiresExplicitUserTrust()
                 && !explicitUnverifiedPublisherTrust) {
-            throw new IllegalArgumentException("Explicit publisher trust is required");
+            throw new IllegalArgumentException("Explicit unsigned-package admission is required");
         }
         publisherVerified = false;
         signedPackage = null;
