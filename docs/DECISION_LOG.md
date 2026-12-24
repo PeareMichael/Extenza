@@ -55,3 +55,13 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Rationale:** The immediate objective is the actual Android browser. Building a separate web app first would introduce conversion and integration work without delivering the required Android browser sooner.
 - **Supersedes:** The earlier 2026-12-23 hybrid-interface/native-shell decision in this log. That earlier entry is retained as audit history but is no longer current or approved.
 - **Status:** Current approved implementation direction; implementation and validation pending.
+
+
+## 2026-12-24 — Establish five-phase EXTENZA completion roadmap
+
+- **Decision:** Organise remaining EXTENZA delivery into five measurable phases, with Phase 1/Milestone M1 delivering a working personal-use Android APK that can install, enable and run the basic Admin Diagnostics plugin and display real results inside the EXTENZA browser experience.
+- **Phases:** (1) first usable personal APK; (2) complete and harden core browser; (3) complete plugin foundation and reusable template; (4) developer experience and controlled distribution; (5) advanced plugin ecosystem.
+- **Rationale:** Prioritise a real usable deliverable, make progress measurable, reuse existing implementation, and defer advanced ecosystem work until the foundations are proven.
+- **Constraints preserved:** Android-first native browser; minimal independent core; explicit plugin trust and permission review; no debug APK handoff; retained user-controlled APK signing identity; explicit approval before signing, changing signing arrangements, or publishing.
+- **Authority:** Detailed tasks, dependencies, statuses and acceptance tests are in [docs/EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md). This changes delivery sequencing, not approved product scope.
+- **Status:** Saved and read back successfully on `roadmap/five-phase-first-apk`; verified commit is recorded in the continuation checkpoint.
