@@ -121,12 +121,12 @@ Direct-link support accepts GitHub repository URLs, GitHub release URLs, and dir
 
 ### Phase 1 — Safe management foundation (plugin execution disabled)
 - [ ] Registry client and strict schema parser.
-- [ ] Direct GitHub link resolver with URL/redirect allowlist.
+- [x] Direct GitHub source-link classifier with HTTPS/path validation and a release-asset redirect host allowlist (GitHub API resolution/download still pending).
 - [ ] Private downloader with progress, retry and cleanup.
-- [ ] Package parser, hash and signature verifier.
+- [ ] Package parser, hash and signature verifier (manifest metadata validator is implemented; archive/hash/signature verification remains pending).
 - [ ] Installed-plugin inventory and settings storage.
 - [ ] Compatibility and permissions review UI.
-- [ ] Automated tests for malformed metadata, archive traversal, tampering and ambiguous assets.
+- [ ] Automated tests for source-link and manifest validation (test source added; execution pending).\n- [ ] Archive traversal, tampering and ambiguous-asset tests.
 
 ### Phase 2 — Install/update lifecycle
 - [ ] Explicit install, update, update-all, disable, enable and remove.
@@ -150,3 +150,11 @@ Direct-link support accepts GitHub repository URLs, GitHub release URLs, and dir
 
 ## 14. Current status
 This document specifies the design only. No V2 plugin runtime, registry, downloader, verifier or manager implementation is claimed complete by this document. Implementation starts with Phase 1 while execution remains disabled.
+
+
+## 15. Implementation checkpoint
+
+- Added `plugins/v2/PluginSourceLink.java`: classifies HTTPS GitHub repository, release-tag and `.extplugin` release-asset links; rejects other hosts/schemes and defines an exact release-asset redirect host allowlist. It does not yet call GitHub's API or download files.
+- Added `plugins/v2/PluginManifestValidator.java`: validates the V1 manifest schema, compatibility ranges, entry point and initial capability allowlist. This is metadata validation only, not package signature/integrity verification.
+- Added Android instrumentation test source for accepted/rejected links, redirect policy, valid manifest, unknown capabilities and incompatible API. Tests have not yet been executed.
+- Plugin execution remains disabled for the new V2 package path; no new V2 runtime or install flow is wired into the app.
