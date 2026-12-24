@@ -237,12 +237,13 @@ public final class PluginPackageRegistry {
             long archiveBytes = number(required(record, "archiveBytes"));
             archiveHash = required(record, "archiveSha256");
             publisherFingerprint = required(record, "publisherFingerprint");
-            if (!HASH.matcher(publisherFingerprint).matches()
+            if (!(signedInstall ? HASH.matcher(publisherFingerprint).matches()
+                            : UNSIGNED_FINGERPRINT.equals(publisherFingerprint))
                     || archiveBytes < 1 || archiveBytes > PluginPackageValidator.MAX_ARCHIVE_BYTES
                     || !HASH.matcher(archiveHash).matches()
-                    || Files.size(signedArchive) != archiveBytes
-                    || !hash(signedArchive).equals(archiveHash)) {
-                throw new IOException("Signed source archive identity/integrity mismatch");
+                    || Files.size(sourceArchive) != archiveBytes
+                    || !hash(sourceArchive).equals(archiveHash)) {
+                throw new IOException("Stored source archive identity/integrity mismatch");
             }
             if (validator == null) {
                 if (attestPublisher || lifecycleStore != null) {
