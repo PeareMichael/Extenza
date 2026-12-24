@@ -68,6 +68,25 @@ public final class PluginPackageSignatureSelfTest {
         File temp = Files.createTempDirectory("extenza-trusted-install").toFile();
         PluginSession verifiedSession;
         try {
+            File unsignedArchive = new File(temp, "unsigned.extenza");
+            Files.write(unsignedArchive.toPath(), PluginPackageValidatorSelfTest.zip(
+                    manifest, PluginPackageValidatorSelfTest.payload()));
+            File unsignedRoot = new File(temp, "unsigned-personal-use");
+            PluginPackageStore unsignedStore = new PluginPackageStore(unsignedRoot, validator);
+            PluginPackageStore.InstalledPlugin unsignedInstalled =
+                    unsignedStore.installTrusted(unsignedArchive, verifier);
+            equal(true, unsignedInstalled.isPublisherVerified(),
+                    "unsigned package accepted under explicit personal-use mode");
+            PluginPackageRegistry unsignedRegistry =
+                    new PluginPackageRegistry(unsignedRoot, validator, verifier);
+            PluginPackageRegistry.ScanResult unsignedRecovery = unsignedRegistry.scan();
+            equal(1, unsignedRecovery.getInstalled().size(),
+                    "unsigned personal-use package survives registry recovery");
+            equal(0, unsignedRecovery.getIssues().size(),
+                    "unsigned personal-use recovery has no issues");
+            equal(false, unsignedRecovery.getInstalled().get(0).getValidatedPackage().hasSignature(),
+                    "recovered personal-use package remains unsigned");
+
             File archive = new File(temp, "signed.extenza");
             Files.write(archive.toPath(), PluginPackageValidatorSelfTest.zip(
                     signedManifest, PluginPackageValidatorSelfTest.payload()));
