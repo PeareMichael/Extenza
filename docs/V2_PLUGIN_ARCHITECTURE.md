@@ -120,10 +120,10 @@ Direct-link support accepts GitHub repository URLs, GitHub release URLs, and dir
 - [ ] Finalise initial capability allowlist, archive limits and rollback rules.
 
 ### Phase 1 — Safe management foundation (plugin execution disabled)
-- [ ] Registry client and strict schema parser.
+- [ ] Registry client and strict schema parser (not started).
 - [x] Direct GitHub source-link classifier with HTTPS/path validation and a release-asset redirect host allowlist (GitHub API resolution/download still pending).
-- [ ] Private downloader with progress, retry and cleanup.
-- [ ] Package parser, hash and signature verifier (manifest metadata validator is implemented; archive/hash/signature verification remains pending).
+- [x] Bounded private-staging downloader with progress callbacks, redirect allowlist, retry-ready failure handling, cleanup and SHA-256 comparison (caller must supply authenticated metadata).
+- [ ] Package archive parser and publisher-signature verifier (manifest metadata validator and downloaded-file SHA-256 comparison are implemented; archive/signature verification remains pending).
 - [ ] Installed-plugin inventory and settings storage.
 - [ ] Compatibility and permissions review UI.
 - [ ] Automated tests for source-link and manifest validation (test source added; execution pending).\n- [ ] Archive traversal, tampering and ambiguous-asset tests.
@@ -154,7 +154,9 @@ This document specifies the design only. No V2 plugin runtime, registry, downloa
 
 ## 15. Implementation checkpoint
 
-- Added `plugins/v2/PluginSourceLink.java`: classifies HTTPS GitHub repository, release-tag and `.extplugin` release-asset links; rejects other hosts/schemes and defines an exact release-asset redirect host allowlist. It does not yet call GitHub's API or download files.
-- Added `plugins/v2/PluginManifestValidator.java`: validates the V1 manifest schema, compatibility ranges, entry point and initial capability allowlist. This is metadata validation only, not package signature/integrity verification.
+- Added `plugins/v2/PluginSourceLink.java`: classifies HTTPS GitHub repository, release-tag and `.extplugin` release-asset links; rejects other hosts/schemes and defines an exact release-asset redirect host allowlist.
+- Added `plugins/v2/GitHubPluginReleaseResolver.java`: retrieves official GitHub release metadata, rejects draft/prerelease releases by default, requires exactly one matching `.extplugin` asset, and requires GitHub's SHA-256 asset digest.
+- Added `plugins/v2/PluginDownloadService.java`: downloads the resolved asset over HTTPS, applies a strict redirect allowlist and 50 MiB limit, reports progress, removes incomplete files, and compares the completed file against the supplied SHA-256 digest.
+- Added `plugins/v2/PluginManifestValidator.java`: validates manifest schema, compatibility ranges, fixed entry point and initial capability allowlist. This is metadata validation only.
 - Added Android instrumentation test source for accepted/rejected links, redirect policy, valid manifest, unknown capabilities and incompatible API. Tests have not yet been executed.
-- Plugin execution remains disabled for the new V2 package path; no new V2 runtime or install flow is wired into the app.
+- Digest verification is not publisher authentication. Detached signature verification, archive validation, install UI and plugin runtime are not implemented. V2 plugin execution remains disabled and nothing is wired into the browser UI yet.
