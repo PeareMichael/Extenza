@@ -1,31 +1,22 @@
 package com.extenza.browser.plugins.v2;
 
-import java.security.GeneralSecurityException;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.X509EncodedKeySpec;
+import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
+import org.bouncycastle.crypto.signers.Ed25519Signer;
 
 /**
- * Verifies the detached Ed25519 signature of an already hash-checked archive.
- * Trust is supplied separately; a key shipped inside a package is never used.
+ * Verifies detached Ed25519 signatures using Bouncy Castle's lightweight API.
+ * This avoids dependence on the platform JCA Ed25519 provider (API 33+).
+ * Publisher trust is supplied separately; package-supplied keys are never used.
  */
 public final class PluginSignatureVerifier {
-    /** Returns false on Android providers without Ed25519 support; never downgrades algorithms. */
     public boolean isEd25519Available() {
         try {
-            KeyFactory.getInstance("Ed25519");
-            Signature.getInstance("Ed25519");
+            new Ed25519Signer();
             return true;
-        } catch (GeneralSecurityException exception) {
+        } catch (LinkageError | RuntimeException exception) {
             return false;
         }
     }
-
-    // SubjectPublicKeyInfo prefix for an Ed25519 raw 32-byte public key.
-    private static final byte[] ED25519_X509_PREFIX = new byte[] {
-            0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00
-    };
 
     public VerificationResult verify(PluginArchiveValidator.ValidatedArchive archive,
             TrustedPublisherKey trustedKey) {
@@ -40,22 +31,18 @@ public final class PluginSignatureVerifier {
             return VerificationResult.failure("Ed25519 signature has an invalid length.");
         }
         try {
-            byte[] encodedKey = new byte[ED25519_X509_PREFIX.length + 32];
-            System.arraycopy(ED25519_X509_PREFIX, 0, encodedKey, 0, ED25519_X509_PREFIX.length);
-            System.arraycopy(trustedKey.getRawPublicKey(), 0, encodedKey,
-                    ED25519_X509_PREFIX.length, 32);
-            PublicKey publicKey = KeyFactory.getInstance("Ed25519")
-                    .generatePublic(new X509EncodedKeySpec(encodedKey));
-            Signature verifier = Signature.getInstance("Ed25519");
-            verifier.initVerify(publicKey);
-            verifier.update(payload);
-            if (!verifier.verify(signatureBytes)) {
+            Ed25519PublicKeyParameters publicKey =
+                    new Ed25519PublicKeyParameters(trustedKey.getRawPublicKey(), 0);
+            Ed25519Signer verifier = new Ed25519Signer();
+            verifier.init(false, publicKey);
+            verifier.update(payload, 0, payload.length);
+            if (!verifier.verifySignature(signatureBytes)) {
                 return VerificationResult.failure("Publisher signature is invalid.");
             }
             return VerificationResult.success(trustedKey.getFingerprint());
-        } catch (GeneralSecurityException | RuntimeException exception) {
+        } catch (LinkageError | RuntimeException exception) {
             return VerificationResult.unavailable(
-                    "Ed25519 verification is unavailable on this Android security provider.");
+                    "Ed25519 verification library is unavailable on this device.");
         }
     }
 
