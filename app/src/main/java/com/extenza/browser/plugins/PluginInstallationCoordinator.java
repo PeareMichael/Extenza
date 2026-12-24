@@ -10,9 +10,8 @@ import java.nio.file.Files;
  * Source-independent admission boundary for plugin installation.
  *
  * ZIP import, GitHub downloads and future catalogue adapters must submit a
- * private staged archive here. This coordinator owns structural validation
- * and signature-state decisions; the package store performs the final
- * trusted, atomic install. It never enables or executes a plugin.
+ * private staged archive here. This coordinator owns structural validation and signed/unsigned
+ * personal-use admission; the package store performs the final atomic install. It never enables or executes a plugin.
  */
 public final class PluginInstallationCoordinator {
     private final PluginPackageValidator validator;
