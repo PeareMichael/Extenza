@@ -64,4 +64,4 @@ Record material project decisions here. The master plan remains authoritative; t
 - **Rationale:** Prioritise a real usable deliverable, make progress measurable, reuse existing implementation, and defer advanced ecosystem work until the foundations are proven.
 - **Constraints preserved:** Android-first native browser; minimal independent core; explicit plugin trust and permission review; no debug APK handoff; retained user-controlled APK signing identity; explicit approval before signing, changing signing arrangements, or publishing.
 - **Authority:** Detailed tasks, dependencies, statuses and acceptance tests are in [docs/EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md). This changes delivery sequencing, not approved product scope.
-- **Status:** Recorded on the dedicated roadmap branch; pending repository read-back verification.
+- **Status:** Saved and read back successfully on `roadmap/five-phase-first-apk`; verified commit is recorded in the continuation checkpoint.
