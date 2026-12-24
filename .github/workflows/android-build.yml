@@ -153,4 +153,12 @@ jobs:
           echo "PERSONAL_UNSIGNED_APK_BUILD=PASS"
           echo "APK_SIZE_BYTES=$APK_SIZE_BYTES"
           echo "APK_SHA256=$APK_SHA256"
-          echo "APK retained only in runner workspace; no artifact is uploaded."
+          echo "APK verified; preparing private workflow artifact."
+
+      - name: Retain verified unsigned personal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ext​​enza-personal-unsigned-apk
+          path: app/build/outputs/apk/personalUnsigned/*.apk
+          if-no-files-found: error
+          retention-days: 7
