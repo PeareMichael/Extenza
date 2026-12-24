@@ -1,33 +1,32 @@
 # CURRENT EXECUTION BASELINE — 2026-12-24
 
-**Authoritative execution roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
-**Current priority:** Phase 1 / Milestone M1 — working personal-use APK with a usable Admin Diagnostics plugin.  
-**Roadmap branch:** `roadmap/five-phase-first-apk`  
-**Baseline main commit audited:** `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
+**Authoritative roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
+**Current phase:** Phase 1 — First usable personal-use APK  
+**Milestone:** M1 — Working browser APK with a usable Admin Diagnostics plugin  
+**Integration branch:** `phase1/m1-plugin-integration-ui`  
+**Installer candidate base:** PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`, stacked on PR #1 head `4840ff58731e177ebf6545f6ab11225878b9830e`  
+**Stable main baseline:** `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
 
-## Current verified position
+## Current progress
 
-- [x] Five-phase completion roadmap drafted from the repository and project-record audit.
-- [x] Master plan phase gates aligned with the five-phase roadmap.
-- [x] Existing approved product decisions and signing/security boundaries retained.
-- [x] Admin Diagnostics v0.1.0 release ZIP asset existence verified.
-- [x] Main-branch CI run 51447946369 verified as passing dependency-free tests, Android debug assembly, lint and artifact upload on commit 1f7ca34ab9e5dac792d3babe07663da890231d52.
-- [x] Audited both draft installer pull requests: PR #1 provides GitHub release ZIP installation and a CI no-APK policy; PR #2 adds explicit unsigned personal-use admission and direct repository/branch installation. PR #2 CI run 51482698545 passed tests, release compilation and lint. Both remain unmerged.
-- [ ] Perform focused code review and integrate the safe installer candidate on a dedicated development branch.
-- [ ] Adopt the PR #1/PR #2 CI policy (tests, release compilation and lint only); reject workflows that upload debug or unsigned APK artifacts. The current main workflow and test branch workflow are non-compliant.
-- [ ] Make the diagnostics interface accessible from the browser experience; current handler uses an Android AlertDialog and current browser launches Plugin Manager as a separate Activity.
-- [ ] Complete target-device browser and plugin end-to-end acceptance.
-- [ ] Complete personal APK signing/handoff using the retained user-controlled signing identity, only after explicit approval.
+- [x] Reviewed draft installer PR #1 and #2; both remain unmerged and open.
+- [x] Created an isolated Phase 1 integration branch based on the stacked PR #2 candidate.
+- [x] Retained the signed third-party publisher verification path and explicit unsigned personal-use confirmation path.
+- [x] Added a host-owned report state and native browser-screen panel for validated plugin text; no plugin HTML/JS is injected into websites.
+- [x] Added regression coverage for panel state, and explicit assertions that unsigned packages remain accepted for personal use but never publisher-verified.
+- [x] Updated CI push branch coverage; workflow runs dependency-free tests, release Java compilation and release lint without building, signing or uploading APKs.
+- [x] CI run 51507167379 passed the initial UI integration changes at commit 0753f2b73f4bff95d564acb6bd8eef88c791fcd5.
+- [ ] CI run 51507408493 is validating the latest commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570.
+- [ ] Verify final run result and read back all latest source/doc changes.
+- [ ] Install and exercise the full browser/plugin flow on the target Samsung Galaxy A14 / Android 15 device.
+- [ ] Prepare personal-use APK only after device acceptance and separate explicit signing approval.
 
-## Status interpretation
+## Important boundaries
 
-Source code and CI passing are not device acceptance. Browser, sandbox, Android Keystore and plugin installation/runtime behaviour remain device-unverified until the documented tests are run on the target handset. The full task list, dependencies and acceptance criteria are in the authoritative roadmap linked above.
-
-## Immediate next action
-
-Inspect the exact diffs and validation of draft PRs #1 and #2, reconcile signed third-party versus explicitly accepted unsigned personal-use plugin admission, then implement the minimal safe installer/UI integration on a development branch. Do not merge, sign or publish as part of this roadmap update.
+CI success is not target-device acceptance. No APK has been packaged or signed in this work. No release has been published, no draft PR merged, and no changes made to `main` or the user's APK signing arrangement. Keep the no-APK-artifact CI policy.
 
 ---
+
 
 # EXTENZA — Project Status
 
