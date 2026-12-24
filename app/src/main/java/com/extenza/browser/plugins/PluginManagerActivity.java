@@ -514,33 +514,85 @@ public final class PluginManagerActivity extends Activity {
     }
 
     private void showGitHubInstallDialog() {
-        EditText link = editor("GitHub repository or release URL",
+        EditText link = editor("Paste GitHub repository or release URL",
                 "https://github.com/owner/repository/releases/latest", false);
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Install plugin from GitHub")
-                .setMessage("Paste a public GitHub repository or release link. EXTENZA will download its .zip release asset, verify the publisher signature and keep the plugin disabled until you approve its permissions.")
+                .setMessage("1. Paste a public GitHub repository or release link.\n"
+                        + "2. Tap Go to find and check its latest plugin ZIP.\n"
+                        + "3. Tap Install to complete installation.\n\n"
+                        + "Publisher trust and requested permissions remain under your control.")
                 .setView(link)
-                .setPositiveButton("Download & verify", (dialog, which) -> {
-                    String address = link.getText().toString().trim();
-                    if (address.isEmpty()) {
-                        showStatus("Enter a GitHub repository or release link", true);
-                        return;
-                    }
-                    showStatus("Downloading plugin release from GitHub…", false);
-                    IO.execute(() -> {
-                        File archive = null;
-                        try {
-                            archive = GitHubReleasePackageDownloader.download(address, getCacheDir());
-                            inspectPackageFile(archive);
-                        } catch (Exception exception) {
-                            if (archive != null) archive.delete();
-                            runOnUiThread(() -> showStatus(
-                                    "GitHub install blocked: " + safeMessage(exception), true));
-                        }
-                    });
-                })
+                .setPositiveButton("Go", null)
                 .setNegativeButton("Cancel", null)
-                .show();
+                .create();
+        final File[] stagedArchive = new File[1];
+        final PluginPackageValidator.Result[] stagedPackage =
+                new PluginPackageValidator.Result[1];
+        dialog.setOnCancelListener(ignored -> {
+            if (stagedArchive[0] != null) stagedArchive[0].delete();
+        });
+        dialog.setOnDismissListener(ignored -> {
+            if (stagedArchive[0] != null) stagedArchive[0].delete();
+        });
+        dialog.setOnShowListener(ignored -> {
+            Button go = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            go.setOnClickListener(view -> {
+                if (stagedArchive[0] != null) {
+                    File archive = stagedArchive[0];
+                    PluginPackageValidator.Result validated = stagedPackage[0];
+                    stagedArchive[0] = null;
+                    stagedPackage[0] = null;
+                    dialog.dismiss();
+                    inspectPackageFile(archive);
+                    return;
+                }
+                String address = link.getText().toString().trim();
+                if (address.isEmpty()) {
+                    link.setError("Paste a GitHub repository or release link");
+                    return;
+                }
+                go.setEnabled(false);
+                showStatus("Finding and checking the GitHub plugin release…", false);
+                IO.execute(() -> {
+                    File archive = null;
+                    try {
+                        archive = GitHubReleasePackageDownloader.download(address, getCacheDir());
+                        PluginInstallationCoordinator.Admission admission =
+                                installationCoordinator.inspect(archive);
+                        PluginPackageValidator.Result validated = admission.getValidatedPackage();
+                        File ready = archive;
+                        runOnUiThread(() -> {
+                            if (!dialog.isShowing()) {
+                                ready.delete();
+                                return;
+                            }
+                            stagedArchive[0] = ready;
+                            stagedPackage[0] = validated;
+                            dialog.setMessage("Plugin found and package checks passed.\n\n"
+                                    + "Name: " + validated.getName() + "\n"
+                                    + "Version: " + validated.getVersion() + "\n"
+                                    + "Publisher: " + validated.getPublisherName() + "\n"
+                                    + "Signature: " + (admission.getStatus()
+                                            == PluginInstallationCoordinator.AdmissionStatus.TRUSTED
+                                            ? "trusted" : "valid; publisher trust needs your review")
+                                    + "\n\nTap Install to continue. The plugin will remain disabled.");
+                            link.setEnabled(false);
+                            go.setText("Install");
+                            go.setEnabled(true);
+                            showStatus("GitHub package checked. Ready for installation.", false);
+                        });
+                    } catch (Exception exception) {
+                        if (archive != null) archive.delete();
+                        runOnUiThread(() -> {
+                            if (dialog.isShowing()) go.setEnabled(true);
+                            showStatus("GitHub check blocked: " + safeMessage(exception), true);
+                        });
+                    }
+                });
+            });
+        });
+        dialog.show();
     }
 
     private void inspectPackage(Uri uri) {
