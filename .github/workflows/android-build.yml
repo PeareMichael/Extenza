@@ -127,12 +127,7 @@ jobs:
               }
           }
           JAVA
-          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" \\
-            app/src/main/java/com/extenza/browser/plugins/StrictJsonParser.java \\
-            app/src/main/java/com/extenza/browser/plugins/PluginCapabilityRegistry.java \\
-            app/src/main/java/com/extenza/browser/plugins/PluginPackageValidator.java \\
-            "$RUNNER_TEMP/PluginPackageSignatureVerifier.java" \\
-            tools/tests/ValidateExternalPluginArchive.java
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" app/src/main/java/com/extenza/browser/plugins/StrictJsonParser.java app/src/main/java/com/extenza/browser/plugins/PluginCapabilityRegistry.java app/src/main/java/com/extenza/browser/plugins/PluginPackageValidator.java "$RUNNER_TEMP/PluginPackageSignatureVerifier.java" tools/tests/ValidateExternalPluginArchive.java
 
       - name: Execute exact archive through PluginPackageValidator
         run: |
