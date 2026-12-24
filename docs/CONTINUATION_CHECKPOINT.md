@@ -1,8 +1,8 @@
 # EXTENZA — Continuation Checkpoint
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains untouched).
-**Latest application source checkpoint:** `eaf5ec659de4804801a2e5236cb34687b3751a8f`.
-**Latest completed CI:** run `51658674010`, attempt 2, passed on source commit `40c9c13c90140432991730ccfdae8570cffc6a14` (source tests, Android test-source compilation, debug assembly and lint). **Current CI:** run `51660433614` is pending for the strict Semantic Versioning parser/comparator and manifest tests at `eaf5ec659de4804801a2e5236cb34687b3751a8f`.
+**Latest application source checkpoint:** `922b078a75b8f757a6d90df51fa342d069b8af93`.
+**Latest completed CI:** run `51658674010`, attempt 2, passed on source commit `40c9c13c90140432991730ccfdae8570cffc6a14` (source tests, Android test-source compilation, debug assembly and lint). **Current CI:** run `51660582652` is pending for the integrated SemVer 2.0 parser/comparator, manifest validation, package-store version checks and precedence tests at `922b078a75b8f757a6d90df51fa342d069b8af93`.
 **Instrumentation tests:** AndroidX JUnit4 test sources compile successfully in CI; they have not been executed on an emulator or physical device.
 **Signing:** No APK signing has been performed or authorised. The user explicitly instructed: do not sign the APK.
 
@@ -10,7 +10,7 @@
 
 - Browser core: native Android shell, HTTP(S) navigation/search, essential navigation controls, TLS certificate failures blocked, renderer recovery and HTTP(S) downloads. Browser GitHub Releases updater and full device acceptance remain outstanding.
 - V2 acquisition: supported GitHub source resolution, official release asset selection, bounded HTTPS download and SHA-256 comparison.
-- V2 package validation: strict manifest and integrity JSON, duplicate-key rejection, bounded ZIP extraction, path traversal/case-collision rejection, Android/API compatibility checks, per-file hashes, and a strict SemVer 2.0 parser/comparator now used by manifest validation (new comparator tests await CI).
+- V2 package validation: strict manifest and integrity JSON, duplicate-key rejection, bounded ZIP extraction, path traversal/case-collision rejection, Android/API compatibility checks, per-file hashes, and a strict SemVer 2.0 parser/comparator used by manifest validation and package-store path validation (comparator tests await CI).
 - V2 publisher trust: Ed25519 verification via Bouncy Castle, manual raw-key entry for unknown publishers, exact SHA-256 fingerprint review, app-private trust storage, revocation tombstones and explicit re-trust of the exact revoked key. Different-key rotation is blocked until signed rotation is implemented.
 - V2 package manager: browser Plugins entry now opens `PluginV2ManagerActivity`. It accepts GitHub/local packages, validates and verifies them, requests explicit install confirmation, stores packages disabled, revalidates on every scan, quarantines trust loss/revocation and supports explicit removal.
 - The earlier `PluginManagerActivity` is retained as legacy/reference code and is no longer the browser Plugins entry point. Its runtime start path has a hard false gate.
