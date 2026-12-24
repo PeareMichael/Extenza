@@ -31,18 +31,23 @@ public final class PluginPackageBuilder {
     private final PluginPackageSignatureVerifier signatureVerifier;
 
     public PluginPackageBuilder(PluginPackageValidator validator,
-            PluginCapabilityRegistry capabilityRegistry, PluginPublisherSigner signer,
-            PluginPublisherTrustStore trustStore,
-            PluginPackageSignatureVerifier signatureVerifier) {
-        if (validator == null || capabilityRegistry == null || signer == null
-                || trustStore == null || signatureVerifier == null) {
+            PluginCapabilityRegistry capabilityRegistry) {
+        if (validator == null || capabilityRegistry == null) {
             throw new IllegalArgumentException("Plugin builder dependencies are required");
         }
         this.validator = validator;
         this.capabilityRegistry = capabilityRegistry;
-        this.signer = signer;
-        this.trustStore = trustStore;
-        this.signatureVerifier = signatureVerifier;
+        this.signer = null;
+        this.trustStore = null;
+        this.signatureVerifier = null;
+    }
+
+    /** Compatibility constructor; personal-use builds deliberately do not use signing services. */
+    public PluginPackageBuilder(PluginPackageValidator validator,
+            PluginCapabilityRegistry capabilityRegistry, PluginPublisherSigner signer,
+            PluginPublisherTrustStore trustStore,
+            PluginPackageSignatureVerifier signatureVerifier) {
+        this(validator, capabilityRegistry);
     }
 
     public BuildResult build(String pluginId, String name, String version, String description,
@@ -57,32 +62,15 @@ public final class PluginPackageBuilder {
             throw new IOException("Plugin description exceeds 256 characters");
         }
         List<CapabilitySpec> capabilities = validateCapabilities(requestedCapabilities);
-        byte[] publicKey = signer.getPublicKeyEncoded();
-        String fingerprint = PluginPackageSignatureVerifier.fingerprint(publicKey);
         String sourceHash = sha256(sourceBytes);
-        String placeholder = base64(PLACEHOLDER_SIGNATURE);
-
         byte[] unsignedArchive = zip(manifest(pluginId, name, version, description,
-                capabilities, sourceBytes.length, sourceHash, publicKey, fingerprint, placeholder),
-                sourceBytes);
-        PluginPackageValidator.Result unsigned = validator.validate(
-                new ByteArrayInputStream(unsignedArchive));
-        byte[] signature = signer.sign(unsigned.getSignaturePayload());
-        String signatureValue = base64(signature);
-
-        byte[] signedArchive = zip(manifest(pluginId, name, version, description,
-                capabilities, sourceBytes.length, sourceHash, publicKey, fingerprint, signatureValue),
-                sourceBytes);
-        if (signedArchive.length > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
+                capabilities, sourceBytes.length, sourceHash), sourceBytes);
+        if (unsignedArchive.length > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
             throw new IOException("Created plugin package exceeds compressed archive limit");
         }
         PluginPackageValidator.Result validated = validator.validate(
-                new ByteArrayInputStream(signedArchive));
-        ensureLocalPublisherTrusted(publicKey, fingerprint);
-        PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
-        if (!verification.isVerified()) {
-            throw new IOException("New plugin signature did not verify: " + verification.getStatus());
-        }
+                new ByteArrayInputStream(unsignedArchive));
+        String packageIdentity = validated.getPublisherKeyFingerprint();
 
         File canonicalDirectory = outputDirectory.getCanonicalFile();
         if (!canonicalDirectory.exists() && !canonicalDirectory.mkdirs()) {
@@ -98,7 +86,7 @@ public final class PluginPackageBuilder {
             archive.delete();
             throw exception;
         }
-        return new BuildResult(archive, validated, fingerprint);
+        return new BuildResult(archive, validated, packageIdentity);
     }
 
     private void ensureLocalPublisherTrusted(byte[] publicKey, String fingerprint) throws IOException {
@@ -135,8 +123,7 @@ public final class PluginPackageBuilder {
     }
 
     private String manifest(String id, String name, String version, String description,
-            List<CapabilitySpec> capabilities, int sourceBytes, String sourceHash,
-            byte[] publicKey, String fingerprint, String signature) throws IOException {
+            List<CapabilitySpec> capabilities, int sourceBytes, String sourceHash) throws IOException {
         StringBuilder json = new StringBuilder(2048);
         json.append('{')
                 .append("\"manifestVersion\":1,")
@@ -160,11 +147,7 @@ public final class PluginPackageBuilder {
         json.append("],\"dependencies\":[],")
                 .append("\"files\":[{\"path\":\"plugin/main.js\",\"size\":")
                 .append(sourceBytes).append(",\"sha256\":").append(quote(sourceHash)).append("}],")
-                .append("\"dataSchemaVersion\":1,")
-                .append("\"signature\":{\"algorithm\":\"SHA256withECDSA\",")
-                .append("\"keyFingerprint\":").append(quote(fingerprint)).append(',')
-                .append("\"publicKey\":").append(quote(base64(publicKey))).append(',')
-                .append("\"value\":").append(quote(signature)).append("}}");
+                .append("\"dataSchemaVersion\":1}");
         return json.toString();
     }
 
