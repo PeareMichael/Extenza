@@ -1,6 +1,10 @@
 package com.extenza.browser.plugins.v2;
 
-import android.test.AndroidTestCase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -16,7 +20,12 @@ import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-public final class PluginSignatureVerifierTest extends AndroidTestCase {
+@RunWith(AndroidJUnit4.class)
+public final class PluginSignatureVerifierTest {
+    private static android.content.Context tartargetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    }
+    @Test
     public void testTrustedPublisherSignaturePasses() throws Exception {
         SignedPackage signed = buildSignedPackage("sample-publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
@@ -33,6 +42,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
         }
     }
 
+    @Test
     public void testWrongPublisherKeyIsRejected() throws Exception {
         SignedPackage signed = buildSignedPackage("sample-publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
@@ -50,6 +60,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
         }
     }
 
+    @Test
     public void testPublisherIdentityMustMatchTrustedKey() throws Exception {
         SignedPackage signed = buildSignedPackage("sample-publisher");
         PluginArchiveValidator.ValidatedArchive archive = validate(signed.file);
@@ -68,7 +79,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
 
     private PluginArchiveValidator.ValidatedArchive validate(File file) throws Exception {
         return new PluginArchiveValidator().validateAndExtract(file,
-                new File(getContext().getCacheDir(), "v2-signature-stage"), 1, 35);
+                new File(targetContext().getCacheDir(), "v2-signature-stage"), 1, 35);
     }
 
     private SignedPackage buildSignedPackage(String publisherId) throws Exception {
@@ -113,7 +124,7 @@ public final class PluginSignatureVerifierTest extends AndroidTestCase {
         signer.update(payloadBytes, 0, payloadBytes.length);
         byte[] signature = signer.generateSignature();
 
-        File archive = new File(getContext().getCacheDir(),
+        File archive = new File(targetContext().getCacheDir(),
                 "signed-plugin-" + System.nanoTime() + ".extplugin");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(archive))) {
             add(zip, "plugin.json", manifestBytes);
