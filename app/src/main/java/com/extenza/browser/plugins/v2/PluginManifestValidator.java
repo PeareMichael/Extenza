@@ -22,9 +22,9 @@ public final class PluginManifestValidator {
     private static final Pattern PLUGIN_ID =
             Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+");
     private static final Pattern PUBLISHER_ID =
-            Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\\\.[a-z][a-z0-9_-]*)+");
+            Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?:\\.[a-z][a-z0-9_-]*)+");
     private static final Pattern VERSION =
-            Pattern.compile("(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?");
+            Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?");
     private static final Set<String> CAPABILITIES;
     private static final Set<String> KNOWN_FIELDS;
 
