@@ -1,8 +1,8 @@
 # EXTENZA — Continuation Checkpoint
 
 **Active branch:** `extenza-v2-foundation` (historical `main` remains untouched).
-**Latest application source checkpoint:** `40c9c13c90140432991730ccfdae8570cffc6a14`.
-**Latest CI:** run `51657786383` passed source tests, Android test-source compilation, debug assembly and lint for the V2 package-store batch. Run `51658674010` is pending for the integrated V2 manager and strict metadata/archive hardening.
+**Latest application source checkpoint:** `eaf5ec659de4804801a2e5236cb34687b3751a8f`.
+**Latest completed CI:** run `51658674010`, attempt 2, passed on source commit `40c9c13c90140432991730ccfdae8570cffc6a14` (source tests, Android test-source compilation, debug assembly and lint). **Current CI:** run `51660433614` is pending for the strict Semantic Versioning parser/comparator and manifest tests at `eaf5ec659de4804801a2e5236cb34687b3751a8f`.
 **Instrumentation tests:** AndroidX JUnit4 test sources compile successfully in CI; they have not been executed on an emulator or physical device.
 **Signing:** No APK signing has been performed or authorised. The user explicitly instructed: do not sign the APK.
 
@@ -10,7 +10,7 @@
 
 - Browser core: native Android shell, HTTP(S) navigation/search, essential navigation controls, TLS certificate failures blocked, renderer recovery and HTTP(S) downloads. Browser GitHub Releases updater and full device acceptance remain outstanding.
 - V2 acquisition: supported GitHub source resolution, official release asset selection, bounded HTTPS download and SHA-256 comparison.
-- V2 package validation: strict manifest and integrity JSON, duplicate-key rejection, bounded ZIP extraction, path traversal/case-collision rejection, Android/API compatibility checks and per-file hashes.
+- V2 package validation: strict manifest and integrity JSON, duplicate-key rejection, bounded ZIP extraction, path traversal/case-collision rejection, Android/API compatibility checks, per-file hashes, and a strict SemVer 2.0 parser/comparator now used by manifest validation (new comparator tests await CI).
 - V2 publisher trust: Ed25519 verification via Bouncy Castle, manual raw-key entry for unknown publishers, exact SHA-256 fingerprint review, app-private trust storage, revocation tombstones and explicit re-trust of the exact revoked key. Different-key rotation is blocked until signed rotation is implemented.
 - V2 package manager: browser Plugins entry now opens `PluginV2ManagerActivity`. It accepts GitHub/local packages, validates and verifies them, requests explicit install confirmation, stores packages disabled, revalidates on every scan, quarantines trust loss/revocation and supports explicit removal.
 - The earlier `PluginManagerActivity` is retained as legacy/reference code and is no longer the browser Plugins entry point. Its runtime start path has a hard false gate.
@@ -19,7 +19,7 @@
 
 ## Next exact work
 
-1. CI run `51658674010` attempt 2 is green; continue with plugin update lifecycle and browser updater implementation.
+1. Confirm CI run `51660433614` validates the new SemVer parser and manifest tests; fix any failure before proceeding.
 2. Add plugin update discovery and update/update-all using stored source provenance, semantic version comparisons, signature revalidation, capability-change consent, atomic replacement and rollback.
 3. Add persistent permission decisions and settings/data namespaces with backup/restore and migration; keep all packages disabled until those controls are validated.
 4. Implement and adversarially test the V2 isolated runtime and capability bridge. Keep the hard execution gate closed until acceptance evidence exists.
