@@ -18,7 +18,7 @@ EXTENZA is a native Android browser with a deliberately small browsing core and 
 The current implementation includes:
 
 - Bounded .extenza package validation and app-private atomic installation.
-- P-256 ECDSA/SHA-256 signed packages, publisher fingerprint review, trust enrollment, key rotation, and revocation.
+- Unsigned personal-use plugin packages that require no publisher signing key, plus optional P-256 ECDSA/SHA-256 publisher signatures for signed third-party packages.
 - Per-plugin capability grants with explicit grant/deny decisions and runtime checks.
 - An isolated AndroidX JavaScriptSandbox runtime with bounded resources and MessagePort communication.
 - Authenticated plugin enablement state bound to the exact publisher fingerprint and package archive hash.
@@ -26,7 +26,7 @@ The current implementation includes:
 - Host capabilities currently implemented: browser.navigation.read, storage.plugin.read, storage.plugin.write, ui.toast.show, and ui.panel.show. The panel capability displays bounded plain text in a host-owned native dialog, attributes it to the calling plugin, and never loads plugin HTML or browser-page content.
 - Navigation access is limited to the successfully loaded HTTP(S) origin and secure-transport status; it does not disclose paths, query strings, fragments, page content, cookies, or credentials.
 
-Only one plugin runtime is active at a time. A plugin must have a valid publisher signature and reviewed capability decisions before it can be started. Denied capabilities remain unavailable.
+Only one plugin runtime is active at a time. Unsigned personal-use packages require an explicit install confirmation and reviewed capability decisions before they can be started. Signed third-party packages continue through publisher signature verification and trust review. Denied capabilities remain unavailable.
 
 **Current completion gate:** deliver a refined, installable Android browser that is ready for plugin development and plugin installation from day one. This includes a consistent polished browser and Plugins manager UI, secure signed-package import/build, publisher trust and revocation, per-plugin permissions, isolated runtime, a documented and implemented host-rendered plugin UI contract, and a working sample plugin. Physical-device acceptance, Android Keystore behavior, and production release packaging must also pass before final handoff.
 
@@ -38,9 +38,9 @@ Open **Plugins → Install from GitHub link** and paste one of these public GitH
 - A release URL (uses that specific tagged release).
 - A direct GitHub release asset URL for the plugin ZIP.
 
-EXTENZA downloads the ZIP over HTTPS, applies a compressed-size limit, validates the package manifest and payload hashes, and verifies the publisher signature. A first-time publisher requires an explicit fingerprint trust decision. The plugin remains disabled until you review and save its requested permissions.
+EXTENZA fetches repository files or a release ZIP over HTTPS, validates the package manifest, paths, file inventory and SHA-256 payload hashes, and keeps the plugin disabled after installation. Unsigned personal-use packages need no publisher key or signature, but require an explicit install confirmation. Signed packages still require publisher signature verification and first-use fingerprint trust. Every plugin requires separate capability permission decisions before it can run.
 
-The link installer currently supports **public GitHub repositories only**. Private-repository authentication and automatic updates are not included. A GitHub release must contain a .zip asset in EXTENZA's signed plugin package format; source-code ZIP downloads are not installable plugin packages.
+The link installer currently supports **public GitHub repositories only**. Private-repository authentication and automatic updates are not included. Direct repository installation requires a root `manifest.json` whose file inventory points to the plugin payload files. Generic GitHub source-code archive ZIPs are not treated as installable packages.
 
 ## Build
 
@@ -63,7 +63,7 @@ The project includes its Gradle Wrapper. CI also runs the dependency-free securi
 
 ## Plugin development workflow
 
-Plugins are developed collaboratively with ChatGPT, maintained in separate GitHub repositories, and distributed as signed GitHub Release ZIP assets. See [docs/PLUGIN_AUTHORING_WORKFLOW.md](docs/PLUGIN_AUTHORING_WORKFLOW.md) for the repeatable workflow and security boundaries.
+Plugins are developed collaboratively with ChatGPT and maintained in separate GitHub repositories. For personal use, EXTENZA can package a branch's manifest and inventoried files directly; signed GitHub Release ZIP assets remain supported for publishers who want cryptographic signing. See [docs/PLUGIN_AUTHORING_WORKFLOW.md](docs/PLUGIN_AUTHORING_WORKFLOW.md) for the repeatable workflow and security boundaries.
 
 ## Security and project records
 
