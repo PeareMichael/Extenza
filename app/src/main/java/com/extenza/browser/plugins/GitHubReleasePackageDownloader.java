@@ -48,6 +48,14 @@ final class GitHubReleasePackageDownloader {
             throw new IOException("GitHub repository address is invalid");
         }
         String apiRoot = "https://api.github.com/repos/" + owner + "/" + repository;
+        if (parts.length >= 4 && "tree".equals(parts[2])) {
+            StringBuilder selectedBranch = new StringBuilder();
+            for (int index = 3; index < parts.length; index++) {
+                if (selectedBranch.length() > 0) selectedBranch.append('/');
+                selectedBranch.append(parts[index]);
+            }
+            return downloadRepositorySource(apiRoot, cacheDirectory, selectedBranch.toString());
+        }
         String apiUrl = apiRoot + "/releases/latest";
         boolean allowRepositorySource = parts.length == 2
                 || (parts.length == 4 && "releases".equals(parts[2])
@@ -117,13 +125,19 @@ final class GitHubReleasePackageDownloader {
      */
     private static File downloadRepositorySource(String apiRoot, File cacheDirectory)
             throws IOException {
+        return downloadRepositorySource(apiRoot, cacheDirectory, null);
+    }
+
+    private static File downloadRepositorySource(String apiRoot, File cacheDirectory,
+            String requestedBranch) throws IOException {
         final JSONObject repository;
         try {
             repository = new JSONObject(readText(apiRoot));
         } catch (org.json.JSONException exception) {
             throw new IOException("GitHub repository metadata is invalid", exception);
         }
-        String branch = repository.optString("default_branch", "");
+        String branch = requestedBranch == null || requestedBranch.isEmpty()
+                ? repository.optString("default_branch", "") : requestedBranch;
         if (branch.isEmpty() || branch.length() > 200) {
             throw new IOException("GitHub repository has no supported default branch");
         }
@@ -208,7 +222,7 @@ final class GitHubReleasePackageDownloader {
 
     private static boolean safePayloadPath(String path) {
         if (path == null || !path.startsWith("plugin/") || path.length() > 240
-                || path.contains("\\\\") || path.contains(":")) return false;
+                || path.contains("\\") || path.contains(":")) return false;
         String[] segments = path.split("/", -1);
         if (segments.length < 2 || segments.length > 8) return false;
         for (String segment : segments) {
