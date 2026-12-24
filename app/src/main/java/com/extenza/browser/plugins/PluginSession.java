@@ -70,8 +70,8 @@ public final class PluginSession {
             throw new IllegalArgumentException("Validated package and signature verifier are required");
         }
         PluginPackageSignatureVerifier.Result verification = verifier.verify(validatedPackage);
-        if (!verification.isVerified()) {
-            throw new IllegalArgumentException("Trusted publisher signature required: "
+        if (!verification.isAcceptedForPersonalUse()) {
+            throw new IllegalArgumentException("Package is not accepted for personal use: "
                     + verification.getStatus().name());
         }
         signedPackage = validatedPackage;
@@ -87,7 +87,7 @@ public final class PluginSession {
         entryPath = entry.getPath();
         entrySize = entry.getSize();
         entrySha256 = entry.getSha256();
-        publisherVerified = true;
+        publisherVerified = validatedPackage.hasSignature() && verification.isVerified();
         state = enabled ? State.ACTIVE : State.DISABLED;
     }
 
@@ -95,6 +95,12 @@ public final class PluginSession {
     public boolean isPublisherVerified() {
         return publisherVerified && signedPackage != null && signatureVerifier != null
                 && signatureVerifier.verify(signedPackage).isVerified();
+    }
+
+    /** True for cryptographically verified packages or explicitly accepted unsigned personal-use packages. */
+    public boolean isPackageAcceptedForPersonalUse() {
+        return signedPackage != null && signatureVerifier != null
+                && signatureVerifier.verify(signedPackage).isAcceptedForPersonalUse();
     }
 
     public String getEntryPath() { return entryPath; }

@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -16,33 +15,23 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Builds, signs and validates a self-contained EXTENZA JavaScript plugin package. */
+/** Builds and validates unsigned personal-use EXTENZA JavaScript plugin packages. */
 public final class PluginPackageBuilder {
     public static final String LOCAL_PUBLISHER_ID = "com.extenza.local.publisher";
     public static final String LOCAL_PUBLISHER_NAME = "EXTENZA Local Publisher";
     private static final int MAX_SOURCE_BYTES = 512 * 1024;
     private static final int MAX_CAPABILITIES = 16;
-    private static final byte[] PLACEHOLDER_SIGNATURE = new byte[70];
 
     private final PluginPackageValidator validator;
     private final PluginCapabilityRegistry capabilityRegistry;
-    private final PluginPublisherSigner signer;
-    private final PluginPublisherTrustStore trustStore;
-    private final PluginPackageSignatureVerifier signatureVerifier;
 
     public PluginPackageBuilder(PluginPackageValidator validator,
-            PluginCapabilityRegistry capabilityRegistry, PluginPublisherSigner signer,
-            PluginPublisherTrustStore trustStore,
-            PluginPackageSignatureVerifier signatureVerifier) {
-        if (validator == null || capabilityRegistry == null || signer == null
-                || trustStore == null || signatureVerifier == null) {
+            PluginCapabilityRegistry capabilityRegistry) {
+        if (validator == null || capabilityRegistry == null) {
             throw new IllegalArgumentException("Plugin builder dependencies are required");
         }
         this.validator = validator;
         this.capabilityRegistry = capabilityRegistry;
-        this.signer = signer;
-        this.trustStore = trustStore;
-        this.signatureVerifier = signatureVerifier;
     }
 
     public BuildResult build(String pluginId, String name, String version, String description,
@@ -57,32 +46,15 @@ public final class PluginPackageBuilder {
             throw new IOException("Plugin description exceeds 256 characters");
         }
         List<CapabilitySpec> capabilities = validateCapabilities(requestedCapabilities);
-        byte[] publicKey = signer.getPublicKeyEncoded();
-        String fingerprint = PluginPackageSignatureVerifier.fingerprint(publicKey);
         String sourceHash = sha256(sourceBytes);
-        String placeholder = base64(PLACEHOLDER_SIGNATURE);
-
-        byte[] unsignedArchive = zip(manifest(pluginId, name, version, description,
-                capabilities, sourceBytes.length, sourceHash, publicKey, fingerprint, placeholder),
-                sourceBytes);
-        PluginPackageValidator.Result unsigned = validator.validate(
-                new ByteArrayInputStream(unsignedArchive));
-        byte[] signature = signer.sign(unsigned.getSignaturePayload());
-        String signatureValue = base64(signature);
-
-        byte[] signedArchive = zip(manifest(pluginId, name, version, description,
-                capabilities, sourceBytes.length, sourceHash, publicKey, fingerprint, signatureValue),
-                sourceBytes);
-        if (signedArchive.length > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
+        byte[] packageArchive = zip(manifest(pluginId, name, version, description,
+                capabilities, sourceBytes.length, sourceHash), sourceBytes);
+        if (packageArchive.length > PluginPackageValidator.MAX_ARCHIVE_BYTES) {
             throw new IOException("Created plugin package exceeds compressed archive limit");
         }
         PluginPackageValidator.Result validated = validator.validate(
-                new ByteArrayInputStream(signedArchive));
-        ensureLocalPublisherTrusted(publicKey, fingerprint);
-        PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
-        if (!verification.isVerified()) {
-            throw new IOException("New plugin signature did not verify: " + verification.getStatus());
-        }
+                new ByteArrayInputStream(packageArchive));
+        String packageIdentity = validated.getPublisherKeyFingerprint();
 
         File canonicalDirectory = outputDirectory.getCanonicalFile();
         if (!canonicalDirectory.exists() && !canonicalDirectory.mkdirs()) {
@@ -91,28 +63,14 @@ public final class PluginPackageBuilder {
         if (!canonicalDirectory.isDirectory()) throw new IOException("Plugin build path is not a directory");
         File archive = File.createTempFile("extenza-created-plugin-", ".zip", canonicalDirectory);
         try (FileOutputStream output = new FileOutputStream(archive)) {
-            output.write(signedArchive);
+            output.write(packageArchive);
             output.flush();
             output.getFD().sync();
         } catch (IOException exception) {
             archive.delete();
             throw exception;
         }
-        return new BuildResult(archive, validated, fingerprint);
-    }
-
-    private void ensureLocalPublisherTrusted(byte[] publicKey, String fingerprint) throws IOException {
-        PluginPublisherTrustStore.TrustedPublisherKey trusted =
-                trustStore.find(LOCAL_PUBLISHER_ID, fingerprint);
-        if (trusted == null) {
-            trustStore.enroll(LOCAL_PUBLISHER_ID, publicKey, fingerprint, System.currentTimeMillis());
-            trusted = trustStore.find(LOCAL_PUBLISHER_ID, fingerprint);
-        }
-        if (trusted == null || trusted.getState()
-                != PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE
-                || !java.util.Arrays.equals(publicKey, trusted.getX509PublicKey())) {
-            throw new IOException("EXTENZA local publisher key is not active and trusted");
-        }
+        return new BuildResult(archive, validated, packageIdentity);
     }
 
     private List<CapabilitySpec> validateCapabilities(List<CapabilitySpec> requested)
@@ -135,8 +93,7 @@ public final class PluginPackageBuilder {
     }
 
     private String manifest(String id, String name, String version, String description,
-            List<CapabilitySpec> capabilities, int sourceBytes, String sourceHash,
-            byte[] publicKey, String fingerprint, String signature) throws IOException {
+            List<CapabilitySpec> capabilities, int sourceBytes, String sourceHash) throws IOException {
         StringBuilder json = new StringBuilder(2048);
         json.append('{')
                 .append("\"manifestVersion\":1,")
@@ -160,11 +117,7 @@ public final class PluginPackageBuilder {
         json.append("],\"dependencies\":[],")
                 .append("\"files\":[{\"path\":\"plugin/main.js\",\"size\":")
                 .append(sourceBytes).append(",\"sha256\":").append(quote(sourceHash)).append("}],")
-                .append("\"dataSchemaVersion\":1,")
-                .append("\"signature\":{\"algorithm\":\"SHA256withECDSA\",")
-                .append("\"keyFingerprint\":").append(quote(fingerprint)).append(',')
-                .append("\"publicKey\":").append(quote(base64(publicKey))).append(',')
-                .append("\"value\":").append(quote(signature)).append("}}");
+                .append("\"dataSchemaVersion\":1}");
         return json.toString();
     }
 
@@ -183,6 +136,20 @@ public final class PluginPackageBuilder {
         zip.putNextEntry(entry);
         zip.write(bytes);
         zip.closeEntry();
+    }
+
+    private String sha256(byte[] bytes) throws IOException {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(bytes);
+            StringBuilder value = new StringBuilder(64);
+            for (byte item : hash) {
+                value.append(Character.forDigit((item >>> 4) & 15, 16));
+                value.append(Character.forDigit(item & 15, 16));
+            }
+            return value.toString();
+        } catch (java.security.NoSuchAlgorithmException exception) {
+            throw new IOException("SHA-256 is unavailable", exception);
+        }
     }
 
     private String quote(String value) throws IOException {
@@ -212,21 +179,6 @@ public final class PluginPackageBuilder {
             }
         }
         return out.append('"').toString();
-    }
-
-    private String base64(byte[] bytes) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private String sha256(byte[] bytes) throws IOException {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(bytes);
-            StringBuilder out = new StringBuilder(64);
-            for (byte value : hash) out.append(String.format("%02x", value & 0xff));
-            return out.toString();
-        } catch (java.security.NoSuchAlgorithmException exception) {
-            throw new IOException("SHA-256 is unavailable", exception);
-        }
     }
 
     public static final class CapabilitySpec {

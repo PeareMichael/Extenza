@@ -48,13 +48,47 @@ public final class PluginPackageSignatureSelfTest {
         PluginPackageValidator.Result valid = validator.validate(
                 new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
                         signedManifest, PluginPackageValidatorSelfTest.payload())));
+        PluginPackageValidator.Result unsignedPackage = validator.validate(
+                new ByteArrayInputStream(PluginPackageValidatorSelfTest.zip(
+                        manifest, PluginPackageValidatorSelfTest.payload())));
         MemoryTrustStore store = new MemoryTrustStore();
         PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(store);
+        equal(PluginPackageSignatureVerifier.Status.PERSONAL_USE_UNSIGNED,
+                verifier.verify(unsignedPackage).getStatus(),
+                "unsigned package is identified as personal-use only");
+        equal(true, verifier.verify(unsignedPackage).isAcceptedForPersonalUse(),
+                "unsigned package passes personal-use acceptance");
+        equal(false, verifier.verify(unsignedPackage).isVerified(),
+                "unsigned package is not reported as cryptographically verified");
+        PluginSession unsignedSession = new PluginSession(unsignedPackage, verifier, true);
+        equal(false, unsignedSession.isPublisherVerified(),
+                "unsigned package is not misreported as publisher-verified");
+        equal(true, unsignedSession.isPackageAcceptedForPersonalUse(),
+                "personal-use accepted package can create a permission-gated session");
         equal(PluginPackageSignatureVerifier.Status.UNKNOWN_KEY,
                 verifier.verify(valid).getStatus(), "unknown key is not trusted");
         File temp = Files.createTempDirectory("extenza-trusted-install").toFile();
         PluginSession verifiedSession;
         try {
+            File unsignedArchive = new File(temp, "unsigned.extenza");
+            Files.write(unsignedArchive.toPath(), PluginPackageValidatorSelfTest.zip(
+                    manifest, PluginPackageValidatorSelfTest.payload()));
+            File unsignedRoot = new File(temp, "unsigned-personal-use");
+            PluginPackageStore unsignedStore = new PluginPackageStore(unsignedRoot, validator);
+            PluginPackageStore.InstalledPlugin unsignedInstalled =
+                    unsignedStore.installPersonalUse(unsignedArchive, verifier);
+            equal(true, unsignedInstalled.isPackageAccepted(),
+                    "unsigned package accepted under explicit personal-use mode");
+            PluginPackageRegistry unsignedRegistry =
+                    new PluginPackageRegistry(unsignedRoot, validator, verifier);
+            PluginPackageRegistry.ScanResult unsignedRecovery = unsignedRegistry.scan();
+            equal(1, unsignedRecovery.getInstalled().size(),
+                    "unsigned personal-use package survives registry recovery");
+            equal(0, unsignedRecovery.getIssues().size(),
+                    "unsigned personal-use recovery has no issues");
+            equal(false, unsignedRecovery.getInstalled().get(0).getValidatedPackage().hasSignature(),
+                    "recovered personal-use package remains unsigned");
+
             File archive = new File(temp, "signed.extenza");
             Files.write(archive.toPath(), PluginPackageValidatorSelfTest.zip(
                     signedManifest, PluginPackageValidatorSelfTest.payload()));

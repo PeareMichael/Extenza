@@ -7,10 +7,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.Signature;
-import java.security.spec.ECGenParameterSpec;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,21 +19,20 @@ public final class PluginPackageBuilderSelfTest {
     private static int assertions;
 
     public static void main(String[] args) throws Exception {
-        buildsAndVerifiesSignedPackage();
+        buildsUnsignedPersonalUsePackage();
         rejectsUnknownAndDuplicateCapabilities();
         rejectsOversizedSource();
         System.out.println("PluginPackageBuilder: " + assertions + " assertions passed");
     }
 
-    private static void buildsAndVerifiesSignedPackage() throws Exception {
+    private static void buildsUnsignedPersonalUsePackage() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-");
         try {
-            KeyPair pair = keyPair();
             MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageValidator validator = new PluginPackageValidator();
             PluginPackageSignatureVerifier verifier = new PluginPackageSignatureVerifier(trust);
             PluginPackageBuilder builder = new PluginPackageBuilder(validator,
-                    new PluginCapabilityRegistry(), new TestSigner(pair), trust, verifier);
+                    new PluginCapabilityRegistry());
             List<PluginPackageBuilder.CapabilitySpec> capabilities = new ArrayList<>();
             capabilities.add(new PluginPackageBuilder.CapabilitySpec(
                     "browser.navigation.read", 1, "Read the current page origin."));
@@ -47,28 +42,30 @@ public final class PluginPackageBuilderSelfTest {
                     + "'browser.navigation.read', 1, {}); await extenza.request("
                     + "'ui.toast.show', 1, {message: 'Hello from EXTENZA'}); })();";
             PluginPackageBuilder.BuildResult built = builder.build("com.example.hello",
-                    "Hello Plugin", "1.0.0", "A signed test plugin.", source,
+                    "Hello Plugin", "1.0.0", "A personal-use test plugin.", source,
                     capabilities, directory.toFile());
             File archive = built.getArchive();
             equal(true, archive.isFile() && archive.length() > 0, "builder creates archive");
             equal("com.example.hello", built.getValidatedPackage().getPluginId(),
                     "validated plugin ID");
-            equal(PluginPackageSignatureVerifier.Status.VERIFIED,
+            equal(PluginPackageSignatureVerifier.Status.PERSONAL_USE_UNSIGNED,
                     verifier.verify(built.getValidatedPackage()).getStatus(),
-                    "signature verifies against local publisher pin");
+                    "builder creates an unsigned package for personal use");
+            equal(true, verifier.verify(built.getValidatedPackage()).isAcceptedForPersonalUse(),
+                    "unsigned package is accepted only by personal-use policy");
+            equal(false, built.getValidatedPackage().hasSignature(),
+                    "builder does not add publisher signature");
             equal(built.getPublisherFingerprint(),
                     built.getValidatedPackage().getPublisherKeyFingerprint(),
                     "builder result fingerprint matches manifest");
-            PluginPublisherTrustStore.TrustedPublisherKey pin = trust.find(
-                    PluginPackageBuilder.LOCAL_PUBLISHER_ID, built.getPublisherFingerprint());
-            equal(PluginPublisherTrustStore.TrustedPublisherKey.State.ACTIVE,
-                    pin.getState(), "local publisher enrolled as active");
+            equal(null, trust.find(PluginPackageBuilder.LOCAL_PUBLISHER_ID,
+                    built.getPublisherFingerprint()), "builder does not create or enroll a signing key");
 
             Map<String, String> entries = readZip(archive);
             equal(true, entries.containsKey("manifest.json"), "manifest is packaged");
             equal(source, entries.get("plugin/main.js"), "exact source is packaged");
-            equal(true, entries.get("manifest.json").contains("SHA256withECDSA"),
-                    "signature algorithm is declared");
+            equal(false, entries.get("manifest.json").contains("\"signature\""),
+                    "manifest contains no signature block");
             archive.delete();
         } finally { deleteTree(directory); }
     }
@@ -76,11 +73,8 @@ public final class PluginPackageBuilderSelfTest {
     private static void rejectsUnknownAndDuplicateCapabilities() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-invalid-");
         try {
-            KeyPair pair = keyPair();
-            MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageBuilder builder = new PluginPackageBuilder(
-                    new PluginPackageValidator(), new PluginCapabilityRegistry(),
-                    new TestSigner(pair), trust, new PluginPackageSignatureVerifier(trust));
+                    new PluginPackageValidator(), new PluginCapabilityRegistry());
             List<PluginPackageBuilder.CapabilitySpec> unknown = new ArrayList<>();
             unknown.add(new PluginPackageBuilder.CapabilitySpec(
                     "device.camera.capture", 1, "This capability is not available."));
@@ -101,22 +95,13 @@ public final class PluginPackageBuilderSelfTest {
     private static void rejectsOversizedSource() throws Exception {
         Path directory = Files.createTempDirectory("extenza-plugin-builder-size-");
         try {
-            KeyPair pair = keyPair();
-            MemoryTrustStore trust = new MemoryTrustStore();
             PluginPackageBuilder builder = new PluginPackageBuilder(
-                    new PluginPackageValidator(), new PluginCapabilityRegistry(),
-                    new TestSigner(pair), trust, new PluginPackageSignatureVerifier(trust));
+                    new PluginPackageValidator(), new PluginCapabilityRegistry());
             String oversized = repeat('x', 512 * 1024 + 1);
             expectIo(() -> builder.build("com.example.large", "Large", "1.0.0",
                     "Oversized source", oversized, new ArrayList<>(), directory.toFile()),
                     "oversized source rejected");
         } finally { deleteTree(directory); }
-    }
-
-    private static KeyPair keyPair() throws Exception {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-        generator.initialize(new ECGenParameterSpec("secp256r1"));
-        return generator.generateKeyPair();
     }
 
     private static Map<String, String> readZip(File archive) throws IOException {
@@ -166,24 +151,6 @@ public final class PluginPackageBuilderSelfTest {
     }
 
     private interface IoAction { void run() throws Exception; }
-
-    private static final class TestSigner implements PluginPublisherSigner {
-        private final KeyPair pair;
-        TestSigner(KeyPair pair) { this.pair = pair; }
-        @Override public byte[] getPublicKeyEncoded() {
-            return pair.getPublic().getEncoded().clone();
-        }
-        @Override public byte[] sign(byte[] payload) throws IOException {
-            try {
-                Signature signer = Signature.getInstance("SHA256withECDSA");
-                signer.initSign(pair.getPrivate());
-                signer.update(payload);
-                return signer.sign();
-            } catch (java.security.GeneralSecurityException exception) {
-                throw new IOException("Test signing failed", exception);
-            }
-        }
-    }
 
     private static final class MemoryTrustStore implements PluginPublisherTrustStore {
         private final Map<String, TrustedPublisherKey> records = new HashMap<>();

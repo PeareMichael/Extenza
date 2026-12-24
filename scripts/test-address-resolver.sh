@@ -37,7 +37,6 @@ javac -encoding UTF-8 -d "$TEMP_DIR" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPermissionBroker.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginCapabilityDispatcher.java" \
   "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPackageBuilder.java" \
-  "$ROOT_DIR/app/src/main/java/com/extenza/browser/plugins/PluginPublisherSigner.java" \
   "$ROOT_DIR/tools/tests/PluginPackageValidatorSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPackageStoreSelfTest.java" \
   "$ROOT_DIR/tools/tests/PluginPackageSignatureSelfTest.java" \

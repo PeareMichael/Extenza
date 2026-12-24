@@ -20,8 +20,9 @@ import java.util.zip.ZipInputStream;
 
 /**
  * Immutable app-private package store. Installation is atomic and never
- * enables or executes a plugin. Replacement/updates are intentionally disabled
- * until publisher signatures, rollback and update-consent policy are complete.
+ * enables or executes a plugin. Signed installs require trusted signatures;
+ * unsigned installs use the separate personal-use admission method. Replacement
+ * and updates remain disabled until rollback/update-consent policy is complete.
  */
 public final class PluginPackageStore {
     private static final Object LOCK = new Object();
@@ -47,7 +48,7 @@ public final class PluginPackageStore {
 
     public InstalledPlugin install(File source) throws IOException,
             PluginPackageValidator.ValidationException {
-        return installInternal(source, null, false);
+        return installInternal(source, null, false, false);
     }
 
     /**
@@ -57,11 +58,19 @@ public final class PluginPackageStore {
     public InstalledPlugin installTrusted(File source, PluginPackageSignatureVerifier verifier)
             throws IOException, PluginPackageValidator.ValidationException {
         if (verifier == null) throw new IllegalArgumentException("Signature verifier is required");
-        return installInternal(source, verifier, true);
+        return installInternal(source, verifier, true, false);
+    }
+
+    /** Installs an unsigned package under the explicit personal-use confirmation flow. */
+    public InstalledPlugin installPersonalUse(File source, PluginPackageSignatureVerifier verifier)
+            throws IOException, PluginPackageValidator.ValidationException {
+        if (verifier == null) throw new IllegalArgumentException("Package verifier is required");
+        return installInternal(source, verifier, true, true);
     }
 
     private InstalledPlugin installInternal(File source, PluginPackageSignatureVerifier verifier,
-                                             boolean requireTrustedSignature) throws IOException,
+                                             boolean requireTrustedSignature,
+                                             boolean allowUnsignedPersonalUse) throws IOException,
             PluginPackageValidator.ValidationException {
         if (source == null || !source.isFile() || Files.isSymbolicLink(source.toPath())) {
             throw new IOException("A regular package archive is required");
@@ -77,8 +86,10 @@ public final class PluginPackageStore {
                 }
                 if (requireTrustedSignature) {
                     PluginPackageSignatureVerifier.Result signature = verifier.verify(result);
-                    if (!signature.isVerified()) {
-                        throw new IOException("Trusted publisher signature required: "
+                    boolean accepted = allowUnsignedPersonalUse
+                            ? signature.isAcceptedForPersonalUse() : signature.isVerified();
+                    if (!accepted) {
+                        throw new IOException("Package acceptance failed: "
                                 + signature.getStatus().name());
                     }
                 }
@@ -318,7 +329,10 @@ public final class PluginPackageStore {
         public long getExpandedBytes() { return result.getExpandedBytes(); }
         public File getDirectory() { return directory; }
         public boolean isEnabled() { return false; }
-        public boolean isPublisherVerified() { return publisherVerified; }
+        public boolean isPublisherVerified() {
+            return publisherVerified && result.hasSignature();
+        }
+        public boolean isPackageAccepted() { return publisherVerified; }
         public PluginPackageValidator.Result getValidatedPackage() { return result; }
     }
 }

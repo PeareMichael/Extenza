@@ -10,9 +10,8 @@ import java.nio.file.Files;
  * Source-independent admission boundary for plugin installation.
  *
  * ZIP import, GitHub downloads and future catalogue adapters must submit a
- * private staged archive here. This coordinator owns structural validation
- * and signature-state decisions; the package store performs the final
- * trusted, atomic install. It never enables or executes a plugin.
+ * private staged archive here. This coordinator owns structural validation and signed/unsigned
+ * personal-use admission; the package store performs the final atomic install. It never enables or executes a plugin.
  */
 public final class PluginInstallationCoordinator {
     private final PluginPackageValidator validator;
@@ -50,7 +49,7 @@ public final class PluginInstallationCoordinator {
             validated = validator.validate(input);
         }
         if (!validated.hasSignature()) {
-            throw new IOException("Unsigned packages cannot be trusted or installed");
+            return new Admission(validated, AdmissionStatus.PERSONAL_USE_UNSIGNED);
         }
         PluginPackageSignatureVerifier.Result verification = signatureVerifier.verify(validated);
         if (verification.isVerified()) {
@@ -63,13 +62,14 @@ public final class PluginInstallationCoordinator {
     }
 
     /** Final admission gate. Installation remains disabled and non-executable. */
-    public PluginPackageStore.InstalledPlugin installTrusted(File candidate) throws IOException,
+    public PluginPackageStore.InstalledPlugin installAccepted(File candidate) throws IOException,
             PluginPackageValidator.ValidationException {
-        return packageStore.installTrusted(candidate, signatureVerifier);
+        return packageStore.installPersonalUse(candidate, signatureVerifier);
     }
 
     public enum AdmissionStatus {
         TRUSTED,
+        PERSONAL_USE_UNSIGNED,
         UNKNOWN_PUBLISHER
     }
 
