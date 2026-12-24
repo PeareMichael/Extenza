@@ -3,7 +3,7 @@
 **Authoritative roadmap:** [EXTENZA_COMPLETION_ROADMAP.md](EXTENZA_COMPLETION_ROADMAP.md)  
 **Current phase:** Phase 1 — First usable personal-use APK  
 **Milestone:** M1 — Working browser APK with a usable Admin Diagnostics plugin  
-**Integration branch:** `phase1/m1-plugin-integration-ui`  
+**Integration branch:** `phase1/m1-plugin-integration-ui` at documentation commit `ff808cb92da46a00020058849a4a522cb802d7c1`  
 **Installer candidate base:** PR #2 head `46f2758504c9cc6dfec5bcc1c95a3f1c5fdb2d8b`, stacked on PR #1 head `4840ff58731e177ebf6545f6ab11225878b9830e`  
 **Stable main baseline:** `d9f3a0ef02f5cd50690bdeeb8bbc808a94cc3660`
 
@@ -16,14 +16,14 @@
 - [x] Added regression coverage for panel state, and explicit assertions that unsigned packages remain accepted for personal use but never publisher-verified.
 - [x] Updated CI push branch coverage; workflow runs dependency-free tests, release Java compilation and release lint without building, signing or uploading APKs.
 - [x] CI run 51507167379 passed the initial UI integration changes at commit 0753f2b73f4bff95d564acb6bd8eef88c791fcd5.
-- [ ] CI run 51507408493 is validating the latest commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570.
-- [ ] Verify final run result and read back all latest source/doc changes.
+- [x] CI run 51507408493 passed for source commit 34f2d5ad3b2ce5b7cb9a7121146cab4142b2d570: dependency-free tests, release Java compilation, release lint, and the explicit no-APK-output check all succeeded.
+- [x] Verified final CI result and read back the integration branch source and project records.
 - [ ] Install and exercise the full browser/plugin flow on the target Samsung Galaxy A14 / Android 15 device.
 - [ ] Prepare personal-use APK only after device acceptance and separate explicit signing approval.
 
 ## Important boundaries
 
-CI success is not target-device acceptance. No APK has been packaged or signed in this work. No release has been published, no draft PR merged, and no changes made to `main` or the user's APK signing arrangement. Keep the no-APK-artifact CI policy.
+CI success is not target-device acceptance. No APK has been packaged or signed in this work. The CI job's final no-APK-output check passed. No release has been published, no draft PR merged, and no changes made to `main` or the user's APK signing arrangement. Keep the no-APK-artifact CI policy.
 
 ---
 
