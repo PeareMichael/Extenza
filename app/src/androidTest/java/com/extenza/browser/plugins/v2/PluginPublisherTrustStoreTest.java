@@ -11,8 +11,8 @@ import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginPublisherTrustStoreTest {
-    private static android.content.Context tartargetContext() {
-        return InstrumentationRegistry.getInstrumentation().getTartargetContext();
+    private static android.content.Context targetContext() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
     @Test
     public void testTrustPersistsAndCanBeRevoked() throws Exception {
