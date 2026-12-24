@@ -38,7 +38,7 @@ public final class PluginAcquisitionService {
         File file = downloader.download(asset.getSource(), asset.getSha256(),
                 privateStagingDirectory, progress);
         if (file.length() != asset.getSizeBytes()) {
-            if (!file.delete()) file.deleteOnExit();
+            file.delete();
             throw new IOException("Downloaded plugin size does not match GitHub release metadata.");
         }
         return new DownloadedPackage(asset, file);
