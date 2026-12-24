@@ -1,5 +1,7 @@
 package com.extenza.browser.plugins.v2;
 
+import com.extenza.browser.plugins.StrictJsonParser;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -177,8 +179,16 @@ public final class PluginArchiveValidator {
 
     private static void verifyIntegrity(byte[] integrityBytes,
             TreeMap<String, byte[]> extractedHashes) throws IOException, JSONException {
-        JSONObject root = new JSONObject(decodeUtf8(integrityBytes));
-        if (root.getInt("formatVersion") != 1) throw new IOException("Unsupported integrity format.");
+        String integrityJson = decodeUtf8(integrityBytes);
+        try {
+            StrictJsonParser.parse(integrityJson);
+        } catch (StrictJsonParser.ParseException exception) {
+            throw new IOException("Plugin integrity JSON is invalid or ambiguous.", exception);
+        }
+        JSONObject root = new JSONObject(integrityJson);
+        if (root.length() != 2 || root.getInt("formatVersion") != 1) {
+            throw new IOException("Unsupported or ambiguous integrity format.");
+        }
         JSONObject declared = root.getJSONObject("files");
         Set<String> actualNames = new HashSet<>(extractedHashes.keySet());
         actualNames.remove("integrity.json");
