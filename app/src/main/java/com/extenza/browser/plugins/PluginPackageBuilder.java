@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -16,7 +15,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Builds, signs and validates a self-contained EXTENZA JavaScript plugin package. */
+/** Builds and validates unsigned personal-use EXTENZA JavaScript plugin packages. */
 public final class PluginPackageBuilder {
     public static final String LOCAL_PUBLISHER_ID = "com.extenza.local.publisher";
     public static final String LOCAL_PUBLISHER_NAME = "EXTENZA Local Publisher";
@@ -145,6 +144,20 @@ public final class PluginPackageBuilder {
         zip.putNextEntry(entry);
         zip.write(bytes);
         zip.closeEntry();
+    }
+
+    private String sha256(byte[] bytes) throws IOException {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(bytes);
+            StringBuilder value = new StringBuilder(64);
+            for (byte item : hash) {
+                value.append(Character.forDigit((item >>> 4) & 15, 16));
+                value.append(Character.forDigit(item & 15, 16));
+            }
+            return value.toString();
+        } catch (java.security.NoSuchAlgorithmException exception) {
+            throw new IOException("SHA-256 is unavailable", exception);
+        }
     }
 
     private String quote(String value) throws IOException {
